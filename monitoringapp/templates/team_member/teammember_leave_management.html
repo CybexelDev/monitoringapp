@@ -1,5 +1,4 @@
 {% extends "team_member/base3.html" %}
-{# {% extends %} MUST stay the very first line (nothing above it). #}
 {% block title %}Team Member Leave - Cybexel{% endblock %}
 {% block content %}
 <style>
@@ -46,9 +45,391 @@
 .lm .leave-note{margin:10px 0 0;padding:9px 12px;border-left:3px solid #8b5cf6;border-radius:6px;font-size:12px;color:#d9ccf3;background:rgba(139,92,246,.08);overflow-wrap:anywhere}
 .lm .empty-state{padding:60px 10px;text-align:center;color:#77727e;font-size:13px;border-radius:20px;border:1px dashed rgba(255,255,255,.10)}
 @media(max-width:768px){.lm .dashboard-header{min-height:auto;padding:25px 20px}.lm .dashboard-header h1{font-size:30px;letter-spacing:-1px}.lm .grid2,.lm .leave-grid{grid-template-columns:1fr}.lm .report-role-tab{font-size:11px;padding:8px 4px}}
+
+
+/* =========================================================
+   TEAM MEMBER LEAVE - CUSTOM PURPLE CALENDAR
+   Same Team Reports / Team Lead Leave Theme
+========================================================= */
+
+.lm .report-date-picker {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+}
+
+.lm .report-date-picker .custom-date-input {
+    width: 100%;
+    min-height: 42px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 13px;
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 12px;
+    background: rgba(5,5,11,.78);
+    color: #f7f3ff;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .2s, box-shadow .2s, background .2s;
+}
+
+.lm .report-date-picker .custom-date-input:hover,
+.lm .report-date-picker .custom-date-input:focus {
+    outline: none;
+    border-color: rgba(139,92,246,.70);
+    background: rgba(11,9,19,.95);
+    box-shadow: 0 0 0 3px rgba(139,92,246,.10);
+}
+
+.lm .report-date-picker .custom-date-input span {
+    color: #f2effa;
+    white-space: nowrap;
+}
+
+.lm .report-date-picker .custom-date-input span.is-placeholder {
+    color: rgba(255,255,255,.36);
+}
+
+.lm .report-date-picker .custom-date-input svg {
+    width: 17px;
+    height: 17px;
+    flex: 0 0 auto;
+    color: #c4b5fd;
+    pointer-events: none;
+}
+
+.lm .report-date-picker .custom-calendar {
+    position: absolute;
+    z-index: 9999;
+    top: calc(100% + 9px);
+    left: 0;
+    width: 300px;
+    max-width: calc(100vw - 28px);
+    padding: 12px;
+    box-sizing: border-box;
+    border: 1px solid rgba(255,255,255,.13);
+    border-radius: 17px;
+    background:
+        radial-gradient(circle at 90% 0%, rgba(96,165,250,.13), transparent 32%),
+        radial-gradient(circle at 0% 0%, rgba(139,92,246,.20), transparent 38%),
+        rgba(12,11,20,.97);
+    box-shadow:
+        0 28px 65px rgba(0,0,0,.58),
+        inset 0 1px 0 rgba(255,255,255,.06);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    display: none;
+}
+
+.lm .report-date-picker.open .custom-calendar {
+    display: block;
+    animation: teamMemberCalendarIn .16s ease-out;
+}
+
+@keyframes teamMemberCalendarIn {
+    from { opacity: 0; transform: translateY(-5px) scale(.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.lm .report-date-picker .calendar-header {
+    display: grid;
+    grid-template-columns: 34px 1fr 34px;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 11px;
+}
+
+.lm .report-date-picker .calendar-month-title {
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+    text-align: center;
+}
+
+.lm .report-date-picker .calendar-nav {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 9px;
+    background: rgba(255,255,255,.045);
+    color: #ddd6fe;
+    cursor: pointer;
+}
+
+.lm .report-date-picker .calendar-nav:hover {
+    background: rgba(139,92,246,.18);
+    border-color: rgba(139,92,246,.45);
+}
+
+.lm .report-date-picker .calendar-nav svg {
+    width: 16px;
+    height: 16px;
+}
+
+.lm .report-date-picker .calendar-weekdays,
+.lm .report-date-picker .calendar-days {
+    display: grid;
+    grid-template-columns: repeat(7,1fr);
+    gap: 4px;
+}
+
+.lm .report-date-picker .calendar-weekdays {
+    margin-bottom: 5px;
+}
+
+.lm .report-date-picker .calendar-weekdays span {
+    height: 28px;
+    display: grid;
+    place-items: center;
+    color: rgba(255,255,255,.45);
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.lm .report-date-picker .calendar-day {
+    width: 100%;
+    aspect-ratio: 1;
+    min-height: 30px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: rgba(255,255,255,.86);
+    font-size: 12px;
+    cursor: pointer;
+    transition: .15s ease;
+}
+
+.lm .report-date-picker .calendar-day:hover:not(:disabled) {
+    background: rgba(139,92,246,.18);
+    border-color: rgba(139,92,246,.36);
+}
+
+.lm .report-date-picker .calendar-day.is-muted {
+    color: rgba(255,255,255,.22);
+}
+
+.lm .report-date-picker .calendar-day.is-today {
+    border-color: rgba(96,165,250,.55);
+    color: #bfdbfe;
+}
+
+.lm .report-date-picker .calendar-day.is-selected {
+    background: linear-gradient(135deg,#7c3aed,#4f46e5);
+    border-color: rgba(196,181,253,.80);
+    color: #fff;
+    font-weight: 800;
+    box-shadow: 0 7px 18px rgba(124,58,237,.28);
+}
+
+.lm .report-date-picker .calendar-day:disabled {
+    opacity: .20;
+    cursor: not-allowed;
+}
+
+.lm .report-date-picker .calendar-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255,255,255,.08);
+}
+
+.lm .report-date-picker .calendar-footer-btn {
+    border: 0;
+    background: transparent;
+    color: #c4b5fd;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    padding: 5px 7px;
+    border-radius: 7px;
+}
+
+.lm .report-date-picker .calendar-footer-btn:hover {
+    color: #fff;
+    background: rgba(139,92,246,.14);
+}
+
+@media(max-width:430px) {
+    .lm .report-date-picker .custom-calendar {
+        left: 50%;
+        transform: translateX(-50%);
+    }
+
+    .lm .report-date-picker.open .custom-calendar {
+        animation: teamMemberCalendarInMobile .16s ease-out;
+    }
+}
+
+@keyframes teamMemberCalendarInMobile {
+    from { opacity: 0; transform: translateX(-50%) translateY(-5px) scale(.985); }
+    to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+
+.lm .report-date-picker.date-error .custom-date-input {
+    border-color: #f87171;
+    box-shadow: 0 0 0 3px rgba(248,113,113,.10);
+}
+
+/* =========================================
+   TEAM MEMBER LEAVE - CUSTOM LEAVE DROPDOWN
+   Same Team Lead Leave Dropdown
+========================================= */
+
+.lm .leave-type-field {
+    position: relative;
+    z-index: 30;
+}
+
+.lm .leave-custom-select {
+    position: relative;
+    width: 100%;
+}
+
+.lm .leave-native-select {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    overflow: hidden !important;
+}
+
+.lm .leave-custom-select .tl-dashboard-select-button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    height: 42px;
+    min-height: 42px;
+    box-sizing: border-box;
+    padding: 0 13px;
+    border: 1px solid rgba(255,255,255,.13);
+    border-radius: 12px;
+    background: rgba(7,7,11,.72);
+    color: #f4f4f5;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 400;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.lm .leave-custom-select .tl-dashboard-select-button:hover,
+.lm .leave-custom-select .tl-dashboard-select-button[aria-expanded="true"] {
+    outline: none;
+    border-color: rgba(139,92,246,.5);
+    background: rgba(10,9,15,.90);
+    box-shadow: 0 0 0 2px rgba(139,92,246,.10);
+}
+
+.lm .leave-custom-select .tl-dashboard-select-arrow {
+    width: 7px;
+    height: 7px;
+    flex: 0 0 7px;
+    border-right: 1.5px solid #a99cce;
+    border-bottom: 1.5px solid #a99cce;
+    transform: rotate(45deg);
+    transition: transform .2s;
+}
+
+.lm .leave-custom-select .tl-dashboard-select-button[aria-expanded="true"] .tl-dashboard-select-arrow {
+    transform: rotate(225deg);
+}
+
+.lm .leave-custom-select .tl-dashboard-options {
+    position: absolute;
+    top: calc(100% + 7px);
+    left: 0;
+    right: 0;
+    z-index: 100;
+    padding: 8px;
+    border: 1px solid rgba(255,255,255,.13);
+    border-radius: 14px;
+    background:
+        radial-gradient(circle at 90% 0%, rgba(96,165,250,.13), transparent 32%),
+        radial-gradient(circle at 0% 0%, rgba(139,92,246,.20), transparent 38%),
+        rgba(12,11,20,.98);
+    box-shadow: 0 20px 45px rgba(0,0,0,.45),
+                inset 0 1px 0 rgba(255,255,255,.06);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    max-height: 190px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(139,92,246,.50) transparent;
+}
+
+.lm .leave-custom-select .tl-dashboard-options[hidden] {
+    display: none !important;
+}
+
+.lm .leave-custom-select .tl-dashboard-option {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #eeebf5;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 400;
+    text-align: left;
+    cursor: pointer;
+    transition: background .18s, color .18s;
+}
+
+.lm .leave-custom-select .tl-dashboard-option:hover,
+.lm .leave-custom-select .tl-dashboard-option.is-focused {
+    background: rgba(139,92,246,.12);
+    color: #fff;
+}
+
+.lm .leave-custom-select .tl-dashboard-option[aria-selected="true"] {
+    background: rgba(139,92,246,.18);
+    color: #ede9fe;
+    font-weight: 600;
+}
+
+.lm .leave-custom-select .tl-dashboard-options::-webkit-scrollbar {
+    width: 6px;
+}
+
+.lm .leave-custom-select .tl-dashboard-options::-webkit-scrollbar-thumb {
+    background: rgba(139,92,246,.50);
+    border-radius: 8px;
+}
+
+@media(max-width:640px) {
+    .lm .leave-custom-select .tl-dashboard-select-button {
+        min-height: 44px;
+        font-size: 14px;
+    }
+
+    .lm .leave-custom-select .tl-dashboard-option {
+        min-height: 44px;
+        font-size: 14px;
+    }
+}
+
 </style>
 
-<div class="dashboard-box lm">
+<div class="lm">
 
     <section class="dashboard-header">
         <div class="dashboard-header-content">
@@ -88,16 +469,89 @@
                 </div>
             </div>
 
-            <div class="grid2">
-                <div class="field">
-                    <label for="from_date" id="fromLabel">From</label>
-                    <input type="date" id="from_date" name="from_date" min="{{ today }}" value="{{ form.from_date }}" required>
+           
+<div class="grid2">
+    <div class="field">
+        <label for="from_date" id="fromLabel">From</label>
+
+        <div class="custom-date-picker report-date-picker" data-date-picker>
+            <input type="hidden"
+                   id="from_date"
+                   name="from_date"
+                   value="{{ form.from_date|default:'' }}">
+
+            <button type="button" class="custom-date-input"
+                    data-date-toggle aria-haspopup="dialog"
+                    aria-expanded="false">
+                <span data-date-display>dd-mm-yyyy</span>
+                <i data-lucide="calendar-days"></i>
+            </button>
+
+            <div class="custom-calendar" data-calendar
+                 role="dialog" aria-label="Choose from date">
+                <div class="calendar-header">
+                    <button type="button" class="calendar-nav" data-prev-month aria-label="Previous month">
+                        <i data-lucide="chevron-left"></i>
+                    </button>
+                    <button type="button" class="calendar-month-title" data-month-title></button>
+                    <button type="button" class="calendar-nav" data-next-month aria-label="Next month">
+                        <i data-lucide="chevron-right"></i>
+                    </button>
                 </div>
-                <div class="field" id="toField">
-                    <label for="to_date">To</label>
-                    <input type="date" id="to_date" name="to_date" min="{{ today }}" value="{{ form.to_date }}">
+                <div class="calendar-weekdays">
+                    <span>Su</span><span>Mo</span><span>Tu</span>
+                    <span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                </div>
+                <div class="calendar-days" data-calendar-days></div>
+                <div class="calendar-footer">
+                    <button type="button" class="calendar-footer-btn" data-clear-date>Clear</button>
+                    <button type="button" class="calendar-footer-btn" data-today-date>Today</button>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <div class="field" id="toField">
+        <label for="to_date">To</label>
+
+        <div class="custom-date-picker report-date-picker" data-date-picker>
+            <input type="hidden"
+                   id="to_date"
+                   name="to_date"
+                   value="{{ form.to_date|default:'' }}">
+
+            <button type="button" class="custom-date-input"
+                    data-date-toggle aria-haspopup="dialog"
+                    aria-expanded="false">
+                <span data-date-display>dd-mm-yyyy</span>
+                <i data-lucide="calendar-days"></i>
+            </button>
+
+            <div class="custom-calendar" data-calendar
+                 role="dialog" aria-label="Choose to date">
+                <div class="calendar-header">
+                    <button type="button" class="calendar-nav" data-prev-month aria-label="Previous month">
+                        <i data-lucide="chevron-left"></i>
+                    </button>
+                    <button type="button" class="calendar-month-title" data-month-title></button>
+                    <button type="button" class="calendar-nav" data-next-month aria-label="Next month">
+                        <i data-lucide="chevron-right"></i>
+                    </button>
+                </div>
+                <div class="calendar-weekdays">
+                    <span>Su</span><span>Mo</span><span>Tu</span>
+                    <span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+                </div>
+                <div class="calendar-days" data-calendar-days></div>
+                <div class="calendar-footer">
+                    <button type="button" class="calendar-footer-btn" data-clear-date>Clear</button>
+                    <button type="button" class="calendar-footer-btn" data-today-date>Today</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 
             <div class="field" id="sessionField" hidden>
                 <label>Session</label>
@@ -107,14 +561,51 @@
                 </div>
             </div>
 
-            <div class="field">
-                <label for="leave_type">Leave type</label>
-                <select id="leave_type" name="leave_type">
-                    <option value="Casual" {% if form.leave_type == 'Casual' %}selected{% endif %}>Casual</option>
-                    <option value="Sick" {% if form.leave_type == 'Sick' %}selected{% endif %}>Sick</option>
-                    <option value="LOP" {% if form.leave_type == 'LOP' %}selected{% endif %}>Loss of Pay</option>
-                </select>
-            </div>
+         
+<div class="field leave-type-field">
+    <label for="leave_type">Leave type</label>
+
+    <!-- Original select retained for Django POST -->
+    <select id="leave_type" name="leave_type" class="leave-native-select">
+        <option value="Casual" {% if form.leave_type == 'Casual' or not form.leave_type %}selected{% endif %}>Casual</option>
+        <option value="Sick" {% if form.leave_type == 'Sick' %}selected{% endif %}>Sick</option>
+        <option value="LOP" {% if form.leave_type == 'LOP' %}selected{% endif %}>Loss of Pay</option>
+    </select>
+
+    <div class="leave-custom-select">
+        <button type="button"
+                class="tl-dashboard-select-button"
+                id="leaveTypeButton"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+                aria-controls="leaveTypeOptions">
+            <span id="leaveTypeText">
+                {% if form.leave_type == 'Sick' %}
+                    Sick
+                {% elif form.leave_type == 'LOP' %}
+                    Loss of Pay
+                {% else %}
+                    Casual
+                {% endif %}
+            </span>
+            <span class="tl-dashboard-select-arrow"></span>
+        </button>
+
+        <div class="tl-dashboard-options"
+             id="leaveTypeOptions"
+             role="listbox"
+             aria-label="Leave type"
+             hidden>
+            <button type="button" class="tl-dashboard-option"
+                    role="option" data-value="Casual">Casual</button>
+            <button type="button" class="tl-dashboard-option"
+                    role="option" data-value="Sick">Sick</button>
+            <button type="button" class="tl-dashboard-option"
+                    role="option" data-value="LOP">Loss of Pay</button>
+        </div>
+    </div>
+</div>
+
 
             <div class="field">
                 <label for="reason">Reason</label>
@@ -147,25 +638,446 @@
         {% endif %}
 
     </section>
-</div>
 
 <script>
+
 (function () {
     var form = document.getElementById("leaveForm");
-    if (form) {
-        var toField = document.getElementById("toField"), sessionField = document.getElementById("sessionField"),
-            fromLabel = document.getElementById("fromLabel"), fromDate = document.getElementById("from_date"), toDate = document.getElementById("to_date");
-        function sync() {
-            var half = form.querySelector('input[name="duration"]:checked').value === "Half Day";
-            toField.hidden = half; sessionField.hidden = !half;
-            fromLabel.textContent = half ? "Date" : "From";
-            if (half) toDate.value = "";
-        }
-        form.querySelectorAll('input[name="duration"]').forEach(function (r) { r.addEventListener("change", sync); });
-        fromDate.addEventListener("change", function () { toDate.min = fromDate.value || toDate.min; });
-        sync();
+    if (!form) return;
+
+    var toField = document.getElementById("toField");
+    var sessionField = document.getElementById("sessionField");
+    var fromLabel = document.getElementById("fromLabel");
+
+    var fromDate = document.getElementById("from_date");
+    var toDate = document.getElementById("to_date");
+
+    var pickers = Array.from(
+        form.querySelectorAll("[data-date-picker]")
+    );
+
+    function parseDate(value) {
+        if (!value) return null;
+
+        var parts = value.split("-").map(Number);
+        if (parts.length !== 3) return null;
+
+        return new Date(parts[0], parts[1] - 1, parts[2]);
     }
+
+    function formatDate(date) {
+        var year = date.getFullYear();
+        var month = String(date.getMonth() + 1).padStart(2, "0");
+        var day = String(date.getDate()).padStart(2, "0");
+
+        return year + "-" + month + "-" + day;
+    }
+
+    function formatDisplay(value) {
+        var date = parseDate(value);
+        if (!date) return "dd-mm-yyyy";
+
+        return String(date.getDate()).padStart(2, "0") + "-" +
+            String(date.getMonth() + 1).padStart(2, "0") + "-" +
+            date.getFullYear();
+    }
+
+    var today = parseDate(
+        "{{ today|date:'Y-m-d' }}"
+    ) || new Date();
+
+    today.setHours(0, 0, 0, 0);
+
+    function getMinimum(input) {
+        if (input === toDate) {
+            var from = parseDate(fromDate.value);
+            return from && from > today ? from : today;
+        }
+
+        return today;
+    }
+
+    function sync() {
+        var selectedDuration = form.querySelector(
+            'input[name="duration"]:checked'
+        );
+
+        var half = selectedDuration &&
+            selectedDuration.value === "Half Day";
+
+        toField.hidden = !!half;
+        sessionField.hidden = !half;
+        fromLabel.textContent = half ? "Date" : "From";
+
+        if (half && toDate.value) {
+            toDate.value = "";
+            toDate.dispatchEvent(
+                new Event("change", { bubbles: true })
+            );
+        }
+
+        refreshPickers();
+    }
+
+    form.querySelectorAll('input[name="duration"]').forEach(function (radio) {
+        radio.addEventListener("change", sync);
+    });
+
+    function refreshPickers() {
+        pickers.forEach(function (picker) {
+            var input = picker.querySelector("[data-date-value]");
+            if (!input) {
+                input = picker.querySelector('input[type="hidden"]');
+            }
+
+            if (!input) return;
+
+            var display = picker.querySelector("[data-date-display]");
+            var minDate = getMinimum(input);
+
+            picker.dataset.minDate = formatDate(minDate);
+
+            if (display) {
+                display.textContent = formatDisplay(input.value);
+                display.classList.toggle("is-placeholder", !input.value);
+            }
+
+            renderCalendar(picker);
+        });
+    }
+
+    function closePickers(exceptPicker) {
+        pickers.forEach(function (picker) {
+            if (picker !== exceptPicker) {
+                picker.classList.remove("open");
+
+                var toggle = picker.querySelector("[data-date-toggle]");
+                if (toggle) toggle.setAttribute("aria-expanded", "false");
+            }
+        });
+    }
+
+    function renderCalendar(picker) {
+        var input = picker.querySelector('input[type="hidden"]');
+        var calendar = picker.querySelector("[data-calendar]");
+var monthTitle = picker.querySelector("[data-month-title]");
+        var daysContainer = picker.querySelector("[data-calendar-days]");
+
+        if (!input || !calendar || !monthTitle || !daysContainer) return;
+
+        var viewDate = picker._viewDate || parseDate(input.value) || new Date();
+        var year = viewDate.getFullYear();
+        var month = viewDate.getMonth();
+
+        monthTitle.textContent = viewDate.toLocaleDateString("en-US", {
+            month: "long",
+            year: "numeric"
+        });
+
+        daysContainer.innerHTML = "";
+
+        var firstDay = new Date(year, month, 1);
+        var startDay = firstDay.getDay();
+        var daysInMonth = new Date(year, month + 1, 0).getDate();
+
+        var previousMonthDays = new Date(year, month, 0).getDate();
+        var minDate = getMinimum(input);
+        var selectedDate = parseDate(input.value);
+        var todayString = formatDate(today);
+
+        for (var i = 0; i < 42; i++) {
+            var dayNumber = i - startDay + 1;
+            var date;
+            var muted = false;
+
+            if (dayNumber < 1) {
+                date = new Date(year, month - 1, previousMonthDays + dayNumber);
+                muted = true;
+            } else if (dayNumber > daysInMonth) {
+                date = new Date(year, month + 1, dayNumber - daysInMonth);
+                muted = true;
+            } else {
+                date = new Date(year, month, dayNumber);
+            }
+
+            var dateString = formatDate(date);
+            var button = document.createElement("button");
+
+            button.type = "button";
+            button.className = "calendar-day";
+            button.textContent = date.getDate();
+
+            if (muted) button.classList.add("is-muted");
+            if (dateString === todayString) button.classList.add("is-today");
+
+            if (selectedDate && dateString === formatDate(selectedDate)) {
+                button.classList.add("is-selected");
+            }
+
+            if (date < minDate) {
+                button.disabled = true;
+            }
+
+            button.addEventListener("click", function (selectedValue) {
+                return function () {
+                    selectDate(picker, selectedValue);
+                };
+            }(dateString));
+
+            daysContainer.appendChild(button);
+        }
+    }
+
+    function selectDate(picker, value) {
+        var input = picker.querySelector('input[type="hidden"]');
+        if (!input) return;
+
+        var selected = parseDate(value);
+        if (!selected || selected < getMinimum(input)) return;
+
+        input.value = value;
+        input.dispatchEvent(
+            new Event("change", { bubbles: true })
+        );
+
+        picker._viewDate = selected;
+        picker.classList.remove("open");
+
+        var toggle = picker.querySelector("[data-date-toggle]");
+        if (toggle) toggle.setAttribute("aria-expanded", "false");
+
+        if (input === fromDate) {
+            var selectedTo = parseDate(toDate.value);
+
+            if (selectedTo && selectedTo < selected) {
+                toDate.value = "";
+                toDate.dispatchEvent(
+                    new Event("change", { bubbles: true })
+                );
+            }
+        }
+
+        refreshPickers();
+    }
+
+    pickers.forEach(function (picker) {
+        var input = picker.querySelector('input[type="hidden"]');
+        var toggle = picker.querySelector("[data-date-toggle]");
+var previous = picker.querySelector("[data-prev-month]");
+    var next = picker.querySelector("[data-next-month]");
+        var clear = picker.querySelector("[data-clear-date]");
+        var todayButton = picker.querySelector("[data-today-date]");
+
+        if (!input || !toggle) return;
+
+        picker._viewDate = parseDate(input.value) || new Date();
+
+        toggle.addEventListener("click", function () {
+            var opening = !picker.classList.contains("open");
+
+            closePickers(picker);
+            picker.classList.toggle("open", opening);
+            toggle.setAttribute("aria-expanded", String(opening));
+
+            if (opening) {
+                picker._viewDate = parseDate(input.value) || new Date();
+                renderCalendar(picker);
+            }
+        });
+
+        if (previous) {
+            previous.addEventListener("click", function () {
+                picker._viewDate = new Date(
+                    picker._viewDate.getFullYear(),
+                    picker._viewDate.getMonth() - 1,
+                    1
+                );
+                renderCalendar(picker);
+            });
+        }
+
+        if (next) {
+            next.addEventListener("click", function () {
+                picker._viewDate = new Date(
+                    picker._viewDate.getFullYear(),
+                    picker._viewDate.getMonth() + 1,
+                    1
+                );
+                renderCalendar(picker);
+            });
+        }
+
+        if (clear) {
+            clear.addEventListener("click", function () {
+                input.value = "";
+                input.dispatchEvent(
+                    new Event("change", { bubbles: true })
+                );
+
+                if (input === fromDate && toDate.value) {
+                    toDate.value = "";
+                    toDate.dispatchEvent(
+                        new Event("change", { bubbles: true })
+                    );
+                }
+
+                refreshPickers();
+            });
+        }
+
+        if (todayButton) {
+            todayButton.addEventListener("click", function () {
+                var minimum = getMinimum(input);
+                var targetDate = today < minimum ? minimum : today;
+
+                selectDate(picker, formatDate(targetDate));
+            });
+        }
+
+        input.addEventListener("change", function () {
+            if (input === fromDate) {
+                var selectedFrom = parseDate(fromDate.value);
+                var selectedTo = parseDate(toDate.value);
+
+                if (selectedFrom && selectedTo && selectedTo < selectedFrom) {
+                    toDate.value = "";
+                }
+            }
+
+            refreshPickers();
+        });
+    });
+
+    document.addEventListener("click", function (event) {
+        if (!event.target.closest("[data-date-picker]")) {
+            closePickers(null);
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+            closePickers(null);
+        }
+    });
+
+    form.addEventListener("submit", function (event) {
+        if (!fromDate.value) {
+            event.preventDefault();
+
+            var fromPicker = fromDate.closest("[data-date-picker]");
+            var fromToggle = fromPicker.querySelector("[data-date-toggle]");
+
+            fromPicker.classList.add("date-error");
+            fromToggle.focus();
+
+            fromToggle.addEventListener("click", function () {
+                fromPicker.classList.remove("date-error");
+            }, { once: true });
+        }
+    });
+
+    sync();
+    refreshPickers();
+
+/* =====================================
+   TEAM MEMBER LEAVE TYPE DROPDOWN
+===================================== */
+
+var leaveSelect = document.getElementById("leave_type");
+var leaveButton = document.getElementById("leaveTypeButton");
+var leaveText = document.getElementById("leaveTypeText");
+var leaveOptions = document.getElementById("leaveTypeOptions");
+
+if (leaveSelect && leaveButton && leaveText && leaveOptions) {
+    var optionButtons = leaveOptions.querySelectorAll(".tl-dashboard-option");
+
+    function closeLeaveDropdown() {
+        leaveOptions.hidden = true;
+        leaveButton.setAttribute("aria-expanded", "false");
+    }
+
+    function syncLeaveDropdown() {
+        optionButtons.forEach(function(option) {
+            var active = option.dataset.value === leaveSelect.value;
+
+            option.setAttribute("aria-selected", active ? "true" : "false");
+            option.classList.toggle("is-focused", active);
+        });
+
+        var selectedOption = leaveSelect.options[leaveSelect.selectedIndex];
+
+        if (selectedOption) {
+            leaveText.textContent = selectedOption.textContent.trim();
+        }
+    }
+
+    leaveButton.addEventListener("click", function() {
+        var opening = leaveOptions.hidden;
+        leaveOptions.hidden = !opening;
+        leaveButton.setAttribute("aria-expanded", String(opening));
+
+        if (opening) {
+            var selected = leaveOptions.querySelector('[aria-selected="true"]');
+            if (selected) selected.focus();
+        }
+    });
+
+    optionButtons.forEach(function(option, index) {
+        option.addEventListener("click", function() {
+            leaveSelect.value = option.dataset.value;
+            leaveSelect.dispatchEvent(new Event("change", { bubbles: true }));
+
+            syncLeaveDropdown();
+            closeLeaveDropdown();
+            leaveButton.focus();
+        });
+
+        option.addEventListener("keydown", function(event) {
+            if (event.key === "Escape") {
+                closeLeaveDropdown();
+                leaveButton.focus();
+            }
+
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                event.preventDefault();
+
+                var next = event.key === "ArrowDown"
+                    ? (index + 1) % optionButtons.length
+                    : (index - 1 + optionButtons.length) % optionButtons.length;
+
+                optionButtons[next].focus();
+            }
+
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                option.click();
+            }
+        });
+    });
+
+    document.addEventListener("click", function(event) {
+        if (!event.target.closest(".leave-custom-select")) {
+            closeLeaveDropdown();
+        }
+    });
+
+    leaveButton.addEventListener("keydown", function(event) {
+        if (event.key === "Escape") {
+            closeLeaveDropdown();
+        }
+
+        if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            leaveButton.click();
+        }
+    });
+
+    syncLeaveDropdown();
+}
+
+
     window.lucide && lucide.createIcons();
 })();
+
 </script>
 {% endblock %}
