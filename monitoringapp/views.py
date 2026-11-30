@@ -7359,171 +7359,45 @@ def teamlead_reminder_delete(request, pk):
     reminder.delete()
     return JsonResponse({"ok": True, "message": "Reminder deleted."})
 
-# from datetime import datetime
-# from decimal import Decimal
 
-# from django.contrib import messages
-# from django.shortcuts import redirect, render
-# from django.urls import reverse
-# from django.utils import timezone
-# from django.views.decorators.cache import never_cache
-# from django.views.decorators.http import require_http_methods
+def _clean_leave(user, form, today):
+    """Validate the form. Returns (error_message, values). error_message is "" when valid."""
+    if user.branch_id is None:
+        return "Your account has no branch, so HR can’t receive this request. Contact HR.", None
+    if form["duration"] not in ("Full Day", "Half Day"):
+        return "Choose Full Day or Half Day.", None
 
-# LEAVE_TYPES = {"Casual", "Sick", "LOP"}
+    start = _parse_date(form["from_date"])
+    if start is None:
+        return "Choose a valid date.", None
+    if start < today:
+        return "You can’t request leave for a past date.", None
 
+    if form["duration"] == "Half Day":
+        if form["session"] not in ("Morning", "Afternoon"):
+            return "Choose Morning or Afternoon for a half day.", None
+        end, days, session = start, Decimal("0.5"), form["session"]
+    else:
+        end = _parse_date(form["to_date"]) or start
+        if end < start:
+            return "The end date can’t be before the start date.", None
+        days, session = Decimal((end - start).days + 1), ""
 
-# # def _leave_user(request, position):
-# #     """
-# #     !!! REPLACE THE BODY OF THIS FUNCTION !!!
-# #     Copy the way your teamlead_reports view finds the logged-in user
-# #     (I could not see that code, so the session key below is a guess).
-# #     Must return the User, or None if not logged in / not this position.
-# #     """
-# #     uid = request.session.get("user_id")                     # <- check this key
-# #     user = User.objects.filter(pk=uid).first() if uid else None
-# #     if user and (user.job_Position or "").strip().lower() == position.lower():
-# #         return user
-# #     return None
+    if not form["reason"]:
+        return "Write a short reason.", None
+    if len(form["reason"]) > 500:
+        return "Keep the reason under 500 characters.", None
 
+    clash = LeaveRequest.objects.filter(
+        user=user, status__in=["Pending", "Approved"],
+        from_date__lte=end, to_date__gte=start,
+    ).exists()
+    if clash:
+        return "You already have a pending or approved leave on these dates.", None
 
-# # def _leave_user(request, position):
-# #     uid = request.session.get("user_id")
-
-# #     user = User.objects.filter(pk=uid).first() if uid else None
-
-# #     if not user:
-# #         return None
-
-# #     actual_position = (user.job_Position or "").strip().lower()
-# #     expected_position = position.replace("_", " ").strip().lower()
-
-# #     if actual_position == expected_position:
-# #         return user
-
-# #     return None
-
-# def _leave_user(request, position):
-#     uid = request.session.get("user_id")
-#     user = User.objects.filter(pk=uid).first() if uid else None
-
-#     print("SESSION:", dict(request.session))                                   # താൽക്കാലികം
-#     print("USER:", user, "| job_Position =", repr(user.job_Position) if user else None)   # താൽക്കാലികം
-
-#     if not user:
-#         return None
-
-#     actual_position = (user.job_Position or "").strip().lower()
-#     expected_position = position.replace("_", " ").strip().lower()
-
-#     if actual_position == expected_position:
-#         return user
-
-#     return None
-
-# def _parse_date(value):
-#     try:
-#         return datetime.strptime(value, "%Y-%m-%d").date()
-#     except (TypeError, ValueError):
-#         return None
+    return "", {"from_date": start, "to_date": end, "days": days, "session": session}
 
 
-# def _clean_leave(user, form, today):
-#     """Validate the form. Returns (error_message, values). error_message is "" when valid."""
-#     if user.branch_id is None:
-#         return "Your account has no branch, so HR can’t receive this request. Contact HR.", None
-#     if form["duration"] not in ("Full Day", "Half Day"):
-#         return "Choose Full Day or Half Day.", None
-#     if form["leave_type"] not in LEAVE_TYPES:
-#         return "Choose a leave type.", None
-
-#     start = _parse_date(form["from_date"])
-#     if start is None:
-#         return "Choose a valid date.", None
-#     if start < today:
-#         return "You can’t request leave for a past date.", None
-
-#     if form["duration"] == "Half Day":
-#         if form["session"] not in ("Morning", "Afternoon"):
-#             return "Choose Morning or Afternoon for a half day.", None
-#         end, days, session = start, Decimal("0.5"), form["session"]
-#     else:
-#         end = _parse_date(form["to_date"]) or start
-#         if end < start:
-#             return "The end date can’t be before the start date.", None
-#         days, session = Decimal((end - start).days + 1), ""
-
-#     if not form["reason"]:
-#         return "Write a short reason.", None
-#     if len(form["reason"]) > 500:
-#         return "Keep the reason under 500 characters.", None
-
-#     clash = LeaveRequest.objects.filter(
-#         user=user, status__in=["Pending", "Approved"],
-#         from_date__lte=end, to_date__gte=start,
-#     ).exists()
-#     if clash:
-#         return "You already have a pending or approved leave on these dates.", None
-
-#     return "", {"from_date": start, "to_date": end, "days": days, "session": session}
-
-
-# def _my_leave_page(request, user, *, sidebar, url_name, eyebrow):
-#     today = timezone.localdate()
-#     tab = request.GET.get("tab", "request")
-#     if tab not in ("request", "mine"):
-#         tab = "request"
-
-#     form = {"duration": "Full Day", "session": "Morning", "leave_type": "Casual",
-#             "from_date": "", "to_date": "", "reason": ""}
-
-#     if request.method == "POST":
-#         tab = "request"
-#         form.update({key: request.POST.get(key, "").strip() for key in form})
-#         error, values = _clean_leave(user, form, today)
-#         if error:
-#             messages.error(request, error)
-#         else:
-#             LeaveRequest.objects.create(
-#                 user=user,
-#                 branch=user.branch,            # taken from the account, never from the form
-#                 leave_type=form["leave_type"],
-#                 duration=form["duration"],
-#                 reason=form["reason"],
-#                 **values,
-#             )
-#             messages.success(request, "Leave request sent to HR.")
-#             return redirect(f"{reverse(url_name)}?tab=mine")
-
-#     mine = LeaveRequest.objects.filter(user=user).order_by("-created_at")
-#     return render(request, "team_lead/teamlead_leave_management.html", {
-#         "current_user": user,
-#         "sidebar": sidebar, "url_name": url_name, "eyebrow": eyebrow,
-#         "tab": tab, "form": form, "today": today.isoformat(),
-#         "branch_name": user.branch.name if user.branch_id else "",
-#         "leaves": list(mine) if tab == "mine" else [],
-#         "pending_count": mine.filter(status="Pending").count(),
-#     })
-
-
-# @never_cache
-# @require_http_methods(["GET", "POST"])
-# def teamlead_leave(request):
-#     user = _leave_user(request, "Team Lead")
-#     if user is None:
-#         return redirect("/login/")
-#     return _my_leave_page(
-#         request, user,
-#         sidebar="components/teamlead_sidebar.html",
-#         url_name="teamlead_leave",
-#         eyebrow="CYBEXEL TEAM LEAD PANEL",
-#     )
-
-
-
-# ============================================================
-# Replace these 4 functions in views.py.
-# _parse_date and _clean_leave stay exactly as they are.
-# ============================================================
 
 def _leave_user(request, position):
     """Logged-in User whose job_Position matches ("Team Lead" / "team_member"), else None."""
@@ -7542,7 +7416,7 @@ def _my_leave_page(request, user, *, template, url_name, eyebrow):
     if tab not in ("request", "mine"):
         tab = "request"
 
-    form = {"duration": "Full Day", "session": "Morning", "leave_type": "Casual",
+    form = {"duration": "Full Day", "session": "Morning", 
             "from_date": "", "to_date": "", "reason": ""}
 
     if request.method == "POST":
@@ -7554,8 +7428,7 @@ def _my_leave_page(request, user, *, template, url_name, eyebrow):
         else:
             LeaveRequest.objects.create(
                 user=user,
-                branch=user.branch,            # taken from the account, never from the form
-                leave_type=form["leave_type"],
+                branch=user.branch,
                 duration=form["duration"],
                 reason=form["reason"],
                 **values,
@@ -18156,63 +18029,217 @@ def hr_chat(request):
     return render(request, "hr/hr_chat.html", context)
 
 
+# from django.contrib import messages
+# from django.http import Http404
+# from django.shortcuts import get_object_or_404, redirect, render
+# from django.urls import reverse
+# from django.utils import timezone
+# from django.views.decorators.cache import never_cache
+# from django.views.decorators.http import require_http_methods, require_POST
+
+# LEAVE_TABS = {"pending": "Pending", "approved": "Approved", "rejected": "Rejected"}
+
+
+# def _leave_back(tab="pending"):
+#     return redirect(f"{reverse('hr_leave_management')}?tab={tab}")
+
+
+# @never_cache
+# @require_http_methods(["GET"])
+# def hr_leave_management(request):
+#     hr = _hr_user(request)
+#     if hr is None:
+#         return _hr_report_denied(request)
+
+#     scope = _hr_scope(hr)                      # None when HR has no branch
+#     branch = scope["branch"] if scope else None
+
+#     # Only this HR's own branch is ever queried (enforced on the server).
+#     if branch is None:
+#         base = LeaveRequest.objects.none()
+#     else:
+#         base = LeaveRequest.objects.filter(branch=branch)
+#     base = base.select_related("user", "actioned_by")
+
+#     tab = request.GET.get("tab", "pending")
+#     if tab not in LEAVE_TABS:
+#         tab = "pending"
+
+#     order = "created_at" if tab == "pending" else "-actioned_at"
+#     leaves = list(base.filter(status=LEAVE_TABS[tab]).order_by(order))
+
+#     if tab == "pending":                       # clash warning shown on each card
+#         approved = base.filter(status="Approved")
+#         for leave in leaves:
+#             leave.others_on_leave = (
+#                 approved.filter(from_date__lte=leave.to_date, to_date__gte=leave.from_date)
+#                 .exclude(user=leave.user).count()
+#             )
+
+#     counts = {key: base.filter(status=label).count() for key, label in LEAVE_TABS.items()}
+
+#     return render(request, "hr/hr_leave_management.html", {
+#         "current_user": hr, "hr_active": "leave",
+#         "no_branch": branch is None,
+#         "branch_name": branch.name if branch else "",
+#         "tab": tab, "leaves": leaves, "counts": counts,
+#     })
+
+
+# @never_cache
+# @require_POST
+# def hr_leave_approve(request, pk):
+#     hr = _hr_user(request)
+#     if hr is None:
+#         return _hr_report_denied(request)
+#     scope = _hr_scope(hr)
+#     if scope is None:
+#         raise Http404
+
+#     # 404 if the request is from another branch or already decided.
+#     leave = get_object_or_404(LeaveRequest, pk=pk, branch=scope["branch"], status="Pending")
+#     leave.status = "Approved"
+#     leave.actioned_by = hr
+#     leave.actioned_at = timezone.now()
+#     leave.save(update_fields=["status", "actioned_by", "actioned_at"])
+#     messages.success(request, f"Approved leave for {leave.user.name}.")
+#     return _leave_back("pending")
+
+
+# @never_cache
+# @require_POST
+# def hr_leave_reject(request, pk):
+#     hr = _hr_user(request)
+#     if hr is None:
+#         return _hr_report_denied(request)
+#     scope = _hr_scope(hr)
+#     if scope is None:
+#         raise Http404
+
+#     leave = get_object_or_404(LeaveRequest, pk=pk, branch=scope["branch"], status="Pending")
+#     note = request.POST.get("note", "").strip()
+#     if not note:
+#         messages.error(request, "Write a reason to reject this leave.")
+#         return _leave_back("pending")
+
+#     leave.status = "Rejected"
+#     leave.hr_note = note[:300]
+#     leave.actioned_by = hr
+#     leave.actioned_at = timezone.now()
+#     leave.save(update_fields=["status", "hr_note", "actioned_by", "actioned_at"])
+#     messages.success(request, f"Rejected leave for {leave.user.name}.")
+#     return _leave_back("pending")
+
+from datetime import datetime
+from urllib.parse import urlencode
+ 
 from django.contrib import messages
-from django.http import Http404
+from django.core.paginator import Paginator
+from django.db.models import Count, Q
+from django.http import Http404, QueryDict
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
-
-LEAVE_TABS = {"pending": "Pending", "approved": "Approved", "rejected": "Rejected"}
-
-
-def _leave_back(tab="pending"):
-    return redirect(f"{reverse('hr_leave_management')}?tab={tab}")
-
-
+ 
+# Status tabs. "all" shows every status. The Status dropdown in the filter bar
+# and the tabs both use the same ?tab= value.
+LEAVE_TABS = {"pending": "Pending", "approved": "Approved", "rejected": "Rejected", "all": None}
+HR_FILTER_KEYS = ("q", "from", "to")
+HR_LEAVE_PAGE_SIZE = 20
+ 
+ 
+def _hr_leave_date(value):
+    try:
+        return datetime.strptime(value, "%Y-%m-%d").date()
+    except (TypeError, ValueError):
+        return None
+ 
+ 
+def _hr_leave_filters(params):
+    """Read + validate search and dates from a QueryDict. Bad values are dropped."""
+    f = {"q": params.get("q", "").strip()[:200], "from": "", "to": ""}
+    d_from = _hr_leave_date(params.get("from"))
+    d_to = _hr_leave_date(params.get("to"))
+    if d_from and d_to and d_from > d_to:
+        d_from, d_to = d_to, d_from
+    f["from"] = d_from.isoformat() if d_from else ""
+    f["to"] = d_to.isoformat() if d_to else ""
+    return f
+ 
+ 
+def _apply_hr_leave_filters(qs, f):
+    if f["q"]:
+        qs = qs.filter(Q(user__name__icontains=f["q"]) | Q(user__employee_id__icontains=f["q"]))
+    if f["from"]:                                   # leave ends on/after "from"
+        qs = qs.filter(to_date__gte=f["from"])
+    if f["to"]:                                     # leave starts on/before "to"
+        qs = qs.filter(from_date__lte=f["to"])
+    return qs
+ 
+ 
+def _leave_back(tab="pending", qs=""):
+    """Redirect to the list, keeping the HR's search/dates. Only known keys are kept."""
+    params = QueryDict(qs or "")
+    keep = {k: params.get(k, "") for k in HR_FILTER_KEYS if params.get(k, "")}
+    keep["tab"] = tab if tab in LEAVE_TABS else "pending"
+    return redirect(f"{reverse('hr_leave_management')}?{urlencode(keep)}")
+ 
+ 
 @never_cache
 @require_http_methods(["GET"])
 def hr_leave_management(request):
     hr = _hr_user(request)
     if hr is None:
         return _hr_report_denied(request)
-
+ 
     scope = _hr_scope(hr)                      # None when HR has no branch
     branch = scope["branch"] if scope else None
-
+ 
     # Only this HR's own branch is ever queried (enforced on the server).
     if branch is None:
         base = LeaveRequest.objects.none()
     else:
         base = LeaveRequest.objects.filter(branch=branch)
     base = base.select_related("user", "actioned_by")
-
+ 
+    filters = _hr_leave_filters(request.GET)
+    base = _apply_hr_leave_filters(base, filters)
+ 
     tab = request.GET.get("tab", "pending")
     if tab not in LEAVE_TABS:
         tab = "pending"
-
-    order = "created_at" if tab == "pending" else "-actioned_at"
-    leaves = list(base.filter(status=LEAVE_TABS[tab]).order_by(order))
-
-    if tab == "pending":                       # clash warning shown on each card
-        approved = base.filter(status="Approved")
+ 
+    listing = base if tab == "all" else base.filter(status=LEAVE_TABS[tab])
+    order = "created_at" if tab == "pending" else "-created_at"
+    page = Paginator(listing.order_by(order, "-pk"), HR_LEAVE_PAGE_SIZE).get_page(request.GET.get("page"))
+    leaves = list(page.object_list)
+ 
+    if branch is not None:                     # clash warning: ALL approved leave in the branch
+        approved = LeaveRequest.objects.filter(branch=branch, status="Approved")
         for leave in leaves:
-            leave.others_on_leave = (
-                approved.filter(from_date__lte=leave.to_date, to_date__gte=leave.from_date)
-                .exclude(user=leave.user).count()
-            )
-
-    counts = {key: base.filter(status=label).count() for key, label in LEAVE_TABS.items()}
-
+            if leave.status == "Pending":
+                leave.others_on_leave = (
+                    approved.filter(from_date__lte=leave.to_date, to_date__gte=leave.from_date)
+                    .exclude(user=leave.user).count()
+                )
+ 
+    raw = {row["status"]: row["n"] for row in base.order_by().values("status").annotate(n=Count("pk"))}
+    counts = {key: raw.get(label, 0) for key, label in LEAVE_TABS.items() if label}
+    counts["all"] = sum(raw.values())
+ 
     return render(request, "hr/hr_leave_management.html", {
         "current_user": hr, "hr_active": "leave",
         "no_branch": branch is None,
         "branch_name": branch.name if branch else "",
-        "tab": tab, "leaves": leaves, "counts": counts,
+        "tab": tab, "leaves": leaves, "page_obj": page, "counts": counts,
+        "query": filters["q"], "date_from": filters["from"], "date_to": filters["to"],
+        "has_filters": any(filters.values()),
+        "filter_params": urlencode({k: v for k, v in filters.items() if v}),
     })
-
-
+ 
+ 
 @never_cache
 @require_POST
 def hr_leave_approve(request, pk):
@@ -18222,7 +18249,7 @@ def hr_leave_approve(request, pk):
     scope = _hr_scope(hr)
     if scope is None:
         raise Http404
-
+ 
     # 404 if the request is from another branch or already decided.
     leave = get_object_or_404(LeaveRequest, pk=pk, branch=scope["branch"], status="Pending")
     leave.status = "Approved"
@@ -18230,9 +18257,9 @@ def hr_leave_approve(request, pk):
     leave.actioned_at = timezone.now()
     leave.save(update_fields=["status", "actioned_by", "actioned_at"])
     messages.success(request, f"Approved leave for {leave.user.name}.")
-    return _leave_back("pending")
-
-
+    return _leave_back(request.POST.get("tab", "pending"), request.POST.get("qs", ""))
+ 
+ 
 @never_cache
 @require_POST
 def hr_leave_reject(request, pk):
@@ -18242,20 +18269,23 @@ def hr_leave_reject(request, pk):
     scope = _hr_scope(hr)
     if scope is None:
         raise Http404
-
+ 
     leave = get_object_or_404(LeaveRequest, pk=pk, branch=scope["branch"], status="Pending")
+    back_tab, back_qs = request.POST.get("tab", "pending"), request.POST.get("qs", "")
     note = request.POST.get("note", "").strip()
     if not note:
         messages.error(request, "Write a reason to reject this leave.")
-        return _leave_back("pending")
-
+        return _leave_back(back_tab, back_qs)
+ 
     leave.status = "Rejected"
     leave.hr_note = note[:300]
     leave.actioned_by = hr
     leave.actioned_at = timezone.now()
     leave.save(update_fields=["status", "hr_note", "actioned_by", "actioned_at"])
     messages.success(request, f"Rejected leave for {leave.user.name}.")
-    return _leave_back("pending")
+    return _leave_back(back_tab, back_qs)
+ 
+
 
 
 @never_cache

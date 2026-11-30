@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title> HR Leave Management - Cybexel</title>
+    <title>HR Leave Management - Cybexel</title>
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="{% static 'css/admin.css' %}">
@@ -46,7 +46,7 @@ body {
 .leave-count span { color:#85818d; font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; }
 
 /* ===== Tabs (same look as the Team Reports role tabs) ===== */
-.report-role-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:0 0 20px; padding:6px; border:1px solid rgba(171,140,244,.15); border-radius:15px; background:rgba(255,255,255,.035); }
+.report-role-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:0 0 20px; padding:6px; border:1px solid rgba(171,140,244,.15); border-radius:15px; background:rgba(255,255,255,.035); }
 .report-role-tab { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:48px; padding:9px 14px; border:1px solid transparent; border-radius:10px; color:#a9a2b8; font-size:13px; font-weight:700; text-decoration:none; transition:background .2s, color .2s; }
 .report-role-tab:hover { color:#f5f0ff; background:rgba(139,92,246,.10); }
 .report-role-tab.is-active { color:#fff; background:linear-gradient(110deg, rgba(116,68,200,.34), rgba(81,68,167,.24)); border-color:rgba(181,146,255,.28); }
@@ -94,6 +94,18 @@ body {
     .report-role-tab { font-size:11px; padding:8px 4px; }
 }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+
+/* ===== Search / filters / pager ===== */
+.filter-bar { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; align-items:end; margin-bottom:20px; padding:18px; border-radius:20px; background:linear-gradient(145deg, rgba(27,26,34,.90), rgba(16,16,22,.92)); border:1px solid rgba(255,255,255,.09); }
+.filter-bar .f-search { grid-column:span 2; }
+.filter-bar label { display:block; margin-bottom:7px; color:#85818d; font-size:10px; font-weight:800; letter-spacing:1px; text-transform:uppercase; }
+.filter-bar input, .filter-bar select { width:100%; height:42px; padding:0 13px; box-sizing:border-box; border-radius:12px; color:#f7f3ff; font:inherit; font-size:12px; outline:none; color-scheme:dark; background:rgba(5,5,11,.78); border:1px solid rgba(255,255,255,.10); }
+.filter-bar input:focus, .filter-bar select:focus { border-color:rgba(139,92,246,.70); box-shadow:0 0 0 3px rgba(139,92,246,.10); }
+.filter-actions { display:flex; gap:9px; flex-wrap:wrap; }
+a.glass-button { text-decoration:none; }
+.pager { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:16px; color:#85818d; font-size:12px; }
+.pager-links { display:flex; gap:9px; }
+@media (max-width:768px) { .filter-bar .f-search { grid-column:1 / -1; } }
 </style>
 </head>
 
@@ -127,15 +139,46 @@ body {
             <div class="leave-count"><b>{{ counts.rejected }}</b><span>Rejected</span></div>
         </div>
 
+        <form method="get" action="{% url 'hr_leave_management' %}" class="filter-bar">
+            <div class="f-search">
+                <label for="f-q">Search</label>
+                <input type="text" id="f-q" name="q" value="{{ query }}" maxlength="200" placeholder="Name or Employee ID">
+            </div>
+                        <div>
+                <label for="f-status">Status</label>
+                <select id="f-status" name="tab">
+                    <option value="all" {% if tab == "all" %}selected{% endif %}>All</option>
+                    <option value="pending" {% if tab == "pending" %}selected{% endif %}>Pending</option>
+                    <option value="approved" {% if tab == "approved" %}selected{% endif %}>Approved</option>
+                    <option value="rejected" {% if tab == "rejected" %}selected{% endif %}>Rejected</option>
+                </select>
+            </div>
+<div>
+                <label for="f-from">Leave from</label>
+                <input type="date" id="f-from" name="from" value="{{ date_from }}">
+            </div>
+            <div>
+                <label for="f-to">Leave to</label>
+                <input type="date" id="f-to" name="to" value="{{ date_to }}">
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="glass-button primary"><i data-lucide="search"></i> Search</button>
+                <a href="{% url 'hr_leave_management' %}?tab={{ tab }}" class="glass-button"><i data-lucide="rotate-ccw"></i> Reset</a>
+            </div>
+        </form>
+
         <nav class="report-role-tabs" aria-label="Leave status">
-            <a href="{% url 'hr_leave_management' %}?tab=pending" class="report-role-tab{% if tab == 'pending' %} is-active{% endif %}" {% if tab == 'pending' %}aria-current="page"{% endif %}>
+            <a href="{% url 'hr_leave_management' %}?tab=pending{% if filter_params %}&amp;{{ filter_params }}{% endif %}" class="report-role-tab{% if tab == 'pending' %} is-active{% endif %}" {% if tab == 'pending' %}aria-current="page"{% endif %}>
                 <i data-lucide="clock-3"></i> Pending <span class="tab-count">{{ counts.pending }}</span>
             </a>
-            <a href="{% url 'hr_leave_management' %}?tab=approved" class="report-role-tab{% if tab == 'approved' %} is-active{% endif %}" {% if tab == 'approved' %}aria-current="page"{% endif %}>
+            <a href="{% url 'hr_leave_management' %}?tab=approved{% if filter_params %}&amp;{{ filter_params }}{% endif %}" class="report-role-tab{% if tab == 'approved' %} is-active{% endif %}" {% if tab == 'approved' %}aria-current="page"{% endif %}>
                 <i data-lucide="check-circle-2"></i> Approved <span class="tab-count">{{ counts.approved }}</span>
             </a>
-            <a href="{% url 'hr_leave_management' %}?tab=rejected" class="report-role-tab{% if tab == 'rejected' %} is-active{% endif %}" {% if tab == 'rejected' %}aria-current="page"{% endif %}>
+            <a href="{% url 'hr_leave_management' %}?tab=rejected{% if filter_params %}&amp;{{ filter_params }}{% endif %}" class="report-role-tab{% if tab == 'rejected' %} is-active{% endif %}" {% if tab == 'rejected' %}aria-current="page"{% endif %}>
                 <i data-lucide="x-circle"></i> Rejected <span class="tab-count">{{ counts.rejected }}</span>
+            </a>
+            <a href="{% url 'hr_leave_management' %}?tab=all{% if filter_params %}&amp;{{ filter_params }}{% endif %}" class="report-role-tab{% if tab == 'all' %} is-active{% endif %}" {% if tab == 'all' %}aria-current="page"{% endif %}>
+                <i data-lucide="list"></i> All <span class="tab-count">{{ counts.all }}</span>
             </a>
         </nav>
 
@@ -152,7 +195,7 @@ body {
                 </div>
 
                 <div class="leave-when">{{ leave.period_label }}</div>
-                <div class="leave-type">{{ leave.get_leave_type_display }} leave · Applied {{ leave.created_at|date:"d M, h:i A" }}</div>
+                <div class="leave-type">Applied {{ leave.created_at|date:"d M, h:i A" }}</div>
                 <p class="leave-reason">{{ leave.reason }}</p>
 
                 {% if leave.status == "Pending" and leave.others_on_leave %}
@@ -167,6 +210,8 @@ body {
                 <div class="leave-actions">
                     <form method="post" action="{% url 'hr_leave_approve' leave.pk %}">
                         {% csrf_token %}
+                        <input type="hidden" name="tab" value="{{ tab }}">
+                        <input type="hidden" name="qs" value="{{ filter_params }}">
                         <button type="submit" class="glass-button primary"><i data-lucide="check"></i> Approve</button>
                     </form>
 
@@ -174,6 +219,8 @@ body {
                         <summary><span class="glass-button danger"><i data-lucide="x"></i> Reject</span></summary>
                         <form method="post" action="{% url 'hr_leave_reject' leave.pk %}">
                             {% csrf_token %}
+                            <input type="hidden" name="tab" value="{{ tab }}">
+                        <input type="hidden" name="qs" value="{{ filter_params }}">
                             <textarea name="note" required maxlength="300" placeholder="Reason for rejecting"></textarea>
                             <button type="submit" class="glass-button danger">Confirm reject</button>
                         </form>
@@ -188,7 +235,17 @@ body {
             {% endfor %}
         </div>
         {% else %}
-        <div class="empty-state">No {{ tab }} leave requests.</div>
+        <div class="empty-state">{% if has_filters %}No {{ tab }} leave requests match your search or filters.{% else %}No {{ tab }} leave requests.{% endif %}</div>
+        {% endif %}
+
+        {% if page_obj.paginator.num_pages > 1 %}
+        <div class="pager">
+            <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} · {{ page_obj.paginator.count }} requests</span>
+            <div class="pager-links">
+                {% if page_obj.has_previous %}<a class="glass-button" href="?tab={{ tab }}{% if filter_params %}&amp;{{ filter_params }}{% endif %}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+                {% if page_obj.has_next %}<a class="glass-button" href="?tab={{ tab }}{% if filter_params %}&amp;{{ filter_params }}{% endif %}&amp;page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+            </div>
+        </div>
         {% endif %}
 
     </section>

@@ -1676,7 +1676,6 @@ from django.db import models
 
 
 class LeaveRequest(models.Model):
-    TYPE_CHOICES = [("Casual", "Casual"), ("Sick", "Sick"), ("LOP", "Loss of Pay")]
     DURATION_CHOICES = [("Full Day", "Full Day"), ("Half Day", "Half Day")]
     SESSION_CHOICES = [("Morning", "Morning"), ("Afternoon", "Afternoon")]
     STATUS_CHOICES = [("Pending", "Pending"), ("Approved", "Approved"), ("Rejected", "Rejected")]
@@ -1684,9 +1683,8 @@ class LeaveRequest(models.Model):
     user = models.ForeignKey("User", on_delete=models.CASCADE, related_name="leave_requests")
     # Copied from user.branch when the request is created. Never taken from the form.
     branch = models.ForeignKey("Branch", on_delete=models.PROTECT, related_name="leave_requests")
-    leave_type = models.CharField(max_length=10, choices=TYPE_CHOICES)
     duration = models.CharField(max_length=10, choices=DURATION_CHOICES, default="Full Day")
-    session = models.CharField(max_length=10, choices=SESSION_CHOICES, blank=True)  # Half Day only
+    session = models.CharField(max_length=10, choices=SESSION_CHOICES, blank=True) 
     from_date = models.DateField()
     to_date = models.DateField()  # same as from_date for Half Day
     days = models.DecimalField(max_digits=4, decimal_places=1, default=1)  # 0.5 for Half Day
