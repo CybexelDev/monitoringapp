@@ -1,14 +1,9 @@
+{% extends "hr/base.html" %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HR Leave Management - Cybexel</title>
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="{% static 'css/admin.css' %}">
-    <script src="https://unpkg.com/lucide@latest"></script>
+{% block title %}HR Leave Management - Cybexel{% endblock %}
+
+{% block extra_css %}
 
 <style>
 /* ===== Same base as Team Lead / Admin Reports ===== */
@@ -106,15 +101,627 @@ a.glass-button { text-decoration:none; }
 .pager { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:16px; color:#85818d; font-size:12px; }
 .pager-links { display:flex; gap:9px; }
 @media (max-width:768px) { .filter-bar .f-search { grid-column:1 / -1; } }
+
+/* ===== HR CUSTOM DATE PICKER ===== */
+.hr-date-field {
+    position: relative;
+    width: 100%;
+}
+
+.hr-date-display {
+    cursor: pointer;
+    padding-right: 38px !important;
+}
+
+.hr-date-field::after {
+    content: "";
+    position: absolute;
+    right: 14px;
+    bottom: 13px;
+    width: 16px;
+    height: 16px;
+    pointer-events: none;
+    opacity: .8;
+    background: no-repeat center / contain;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23c4b5fd' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E");
+}
+
+.hr-calendar-popup {
+    position: fixed;
+    z-index: 99999;
+    width: 310px;
+    padding: 16px;
+    border: 1px solid rgba(167,139,250,.30);
+    border-radius: 17px;
+    background:
+        radial-gradient(circle at 90% 0%,rgba(96,165,250,.13),transparent 32%),
+        radial-gradient(circle at 0% 0%,rgba(139,92,246,.20),transparent 38%),
+        rgba(12,11,20,.98);
+    box-shadow: 0 18px 45px rgba(0,0,0,.55);
+    backdrop-filter: blur(18px);
+    color: #f7f3ff;
+    display: none;
+}
+
+.hr-calendar-popup.open {
+    display: block;
+}
+
+.hr-calendar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 17px;
+}
+
+.hr-calendar-month {
+    font-size: 14px;
+    font-weight: 800;
+    color: #f5f0ff;
+}
+
+.hr-calendar-nav {
+    display: flex;
+    gap: 7px;
+}
+
+.hr-calendar-nav button {
+    width: 30px;
+    height: 30px;
+    border: 1px solid rgba(167,139,250,.20);
+    border-radius: 9px;
+    background: rgba(139,92,246,.10);
+    color: #d8c8ff;
+    font-size: 19px;
+    cursor: pointer;
+}
+
+.hr-calendar-nav button:hover {
+    background: rgba(139,92,246,.25);
+    border-color: rgba(167,139,250,.45);
+}
+
+.hr-calendar-weekdays,
+.hr-calendar-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0,1fr));
+    gap: 5px;
+}
+
+.hr-calendar-weekdays {
+    margin-bottom: 8px;
+}
+
+.hr-calendar-weekdays span {
+    text-align: center;
+    color: #8f879e;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 5px 0;
+}
+
+.hr-calendar-day {
+    height: 34px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: #e9e2f5;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.hr-calendar-day:hover {
+    background: rgba(139,92,246,.20);
+    border-color: rgba(167,139,250,.25);
+}
+
+.hr-calendar-day.muted {
+    color: #575160;
+}
+
+.hr-calendar-day.today {
+    border-color: rgba(167,139,250,.65);
+    color: #c4b5fd;
+    font-weight: 800;
+}
+
+.hr-calendar-day.selected {
+    background: linear-gradient(135deg,#8050d5,#5934a5);
+    border-color: rgba(196,181,253,.65);
+    color: #fff;
+    font-weight: 800;
+    box-shadow: 0 5px 14px rgba(124,75,212,.25);
+}
+
+.hr-calendar-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 13px;
+    padding-top: 11px;
+    border-top: 1px solid rgba(255,255,255,.08);
+}
+
+.hr-calendar-footer button {
+    border: 0;
+    background: transparent;
+    color: #c4b5fd;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+@media(max-width:420px) {
+    .hr-calendar-popup {
+        width: min(310px, calc(100vw - 20px));
+    }
+}
+
+/* ===== HR CUSTOM DROPDOWN - SAME AS ADMIN ===== */
+
+.filter-field {
+    position: relative;
+    min-width: 0;
+}
+
+.lh-dropdown {
+    position: relative;
+    width: 100%;
+    font-size: 14px;
+}
+
+.lh-dropdown summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 13px;
+    box-sizing: border-box;
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 11px;
+    background: rgba(5,5,11,.78);
+    color: #f7f3ff;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.lh-dropdown summary::-webkit-details-marker {
+    display: none;
+}
+
+.lh-dropdown summary::after {
+    content: "";
+    display: block;
+    width: 6px;
+    height: 6px;
+    flex-shrink: 0;
+    margin-right: 5px;
+    border-right: 1.5px solid #c4b5fd;
+    border-bottom: 1.5px solid #c4b5fd;
+    border-radius: 1px;
+    transform: translateY(-1px) rotate(45deg);
+    transition: transform .2s ease, border-color .2s ease;
+}
+
+.lh-dropdown[open] summary::after {
+    transform: translateY(2px) rotate(225deg);
+    border-color: #a78bfa;
+}
+
+.lh-dropdown summary:hover::after {
+    border-color: #ddd6fe;
+}
+
+.lh-dropdown summary span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lh-dropdown[open] summary {
+    border-color: #8b5cf6;
+}
+
+.lh-dropdown-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 1000;
+    max-height: 260px;
+    overflow-y: auto;
+    padding: 6px;
+    border: 1px solid rgba(167,139,250,.3);
+    border-radius: 12px;
+    background:
+        radial-gradient(circle at 90% 0%,rgba(96,165,250,.13),transparent 32%),
+        radial-gradient(circle at 0% 0%,rgba(139,92,246,.20),transparent 38%),
+        #0c0b14;
+    box-shadow: 0 16px 35px #0006;
+    scrollbar-width: thin;
+    scrollbar-color: #7650bc transparent;
+}
+
+.lh-dropdown-menu button {
+    display: block;
+    width: 100%;
+    border: 0 !important;
+    background: transparent !important;
+    color: #eee8f8 !important;
+    text-align: left;
+    padding: 11px 12px;
+    font-size: 14px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.lh-dropdown-menu button:hover,
+.lh-dropdown-menu button:focus-visible,
+.lh-dropdown-menu button[aria-pressed="true"] {
+    background: rgba(139,92,246,.2) !important;
+    color: #ede9fe !important;
+    outline: none;
+}
+
+
+/* =========================================
+   HR LEAVE MANAGEMENT - RESPONSIVE FIX
+========================================= */
+
+/* Main layout */
+.main-area {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.dashboard-box {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.dashboard-content,
+.dashboard-header,
+.filter-bar,
+.leave-grid {
+    min-width: 0;
+}
+
+/* Search and filters */
+.filter-bar {
+    grid-template-columns:
+        minmax(200px, 2fr)
+        repeat(3, minmax(125px, 1fr))
+        auto;
+    gap: 12px;
+}
+
+.filter-bar .f-search {
+    grid-column: auto;
+    min-width: 0;
+}
+
+.filter-field,
+.hr-date-field {
+    min-width: 0;
+}
+
+.filter-field > label,
+.hr-date-field > label {
+    display: block;
+    margin-bottom: 7px;
+    color: #85818d;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.filter-bar input,
+.filter-bar select,
+.hr-date-display {
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    box-sizing: border-box;
+}
+
+.filter-bar input[type="hidden"] {
+    display: none;
+}
+
+.lh-dropdown,
+.lh-dropdown summary {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.filter-actions {
+    align-self: end;
+    min-width: 0;
+}
+
+.filter-actions .glass-button {
+    white-space: nowrap;
+}
+
+/* Counts */
+.leave-count {
+    min-width: 0;
+}
+
+/* Tabs */
+.report-role-tabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.report-role-tab {
+    min-width: 0;
+    white-space: nowrap;
+}
+
+/* Leave cards */
+.leave-card {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.leave-card-top,
+.user-name {
+    min-width: 0;
+}
+
+.user-name {
+    flex-wrap: wrap;
+}
+
+.leave-actions {
+    min-width: 0;
+}
+
+.leave-actions form,
+.reject-box {
+    max-width: 100%;
+}
+
+/* Calendar should stay inside the viewport */
+.hr-calendar-popup {
+    max-width: calc(100vw - 20px);
+    max-height: calc(100vh - 20px);
+    overflow-y: auto;
+    box-sizing: border-box;
+}
+
+/* Tablet */
+@media (max-width: 1100px) {
+    .filter-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .filter-bar .f-search {
+        grid-column: 1 / -1;
+    }
+
+    .filter-actions {
+        grid-column: 1 / -1;
+    }
+
+    .filter-actions .glass-button {
+        flex: 1;
+    }
+
+    .leave-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+    html,
+    body {
+        overflow: hidden !important;
+    }
+
+    .main-area {
+        inset: 0;
+        padding: 10px;
+        width: 100%;
+    }
+
+    .dashboard-box {
+        height: 100%;
+        padding: 12px;
+        border-radius: 20px;
+    }
+
+    .dashboard-header {
+        min-height: auto;
+        padding: 22px 18px;
+    }
+
+    .dashboard-header-content {
+        align-items: flex-start;
+        gap: 16px;
+    }
+
+    .dashboard-header h1 {
+        font-size: clamp(25px, 7vw, 34px);
+        line-height: 1.15;
+        letter-spacing: -1px;
+    }
+
+    .dashboard-header p {
+        margin-top: 10px;
+        font-size: 12px;
+        line-height: 1.5;
+    }
+
+    .system-status {
+        padding: 8px 12px;
+        font-size: 11px;
+    }
+
+    .dashboard-content {
+        padding-top: 18px;
+    }
+
+    .leave-counts {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .leave-count {
+        padding: 13px 9px;
+        text-align: center;
+    }
+
+    .leave-count b {
+        font-size: 24px;
+    }
+
+    .leave-count span {
+        font-size: 9px;
+        letter-spacing: .5px;
+    }
+
+    .filter-bar {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 13px;
+        gap: 13px;
+    }
+
+    .filter-bar .f-search,
+    .filter-actions {
+        grid-column: auto;
+    }
+
+    .filter-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .filter-actions .glass-button {
+        width: 100%;
+        padding: 0 8px;
+        font-size: 11px;
+    }
+
+    .report-role-tabs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        padding: 5px;
+    }
+
+    .report-role-tab {
+        min-height: 43px;
+        padding: 8px 5px;
+        font-size: 11px;
+        gap: 5px;
+    }
+
+    .tab-count {
+        padding: 1px 6px;
+        font-size: 10px;
+    }
+
+    .leave-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .leave-card {
+        padding: 15px;
+    }
+
+    .leave-actions {
+        gap: 8px;
+    }
+
+    .leave-actions .glass-button {
+        min-height: 38px;
+        padding: 0 12px;
+        font-size: 11px;
+    }
+
+    .pager {
+        align-items: flex-start;
+    }
+
+    .pager-links {
+        width: 100%;
+    }
+
+    .pager-links .glass-button {
+        flex: 1;
+        text-align: center;
+    }
+}
+
+/* Small mobile */
+@media (max-width: 420px) {
+    .main-area {
+        padding: 7px;
+    }
+
+    .dashboard-box {
+        padding: 10px;
+    }
+
+    .dashboard-header {
+        padding: 19px 14px;
+    }
+
+    .dashboard-eyebrow {
+        font-size: 9px;
+        letter-spacing: 2px;
+    }
+
+    .dashboard-header h1 {
+        font-size: 25px;
+    }
+
+    .leave-counts {
+        gap: 6px;
+    }
+
+    .leave-count {
+        padding: 12px 5px;
+    }
+
+    .leave-count b {
+        font-size: 21px;
+    }
+
+    .leave-card-top {
+        align-items: flex-start;
+    }
+
+    .status-badge {
+        font-size: 9px;
+        padding: 4px 7px;
+    }
+
+    .filter-actions {
+        grid-template-columns: 1fr;
+    }
+
+    .report-role-tab {
+        font-size: 10px;
+    }
+}
+
+
 </style>
-</head>
+{% endblock %}
 
-<body class="admin-workspace">
+{% block content %}
 
-{# The sidebar file already contains the mobile menu button and overlay #}
-{% include "components/hr_sidebar.html" %}
-
-<main class="main-area">
 <div class="dashboard-box">
 
     <section class="dashboard-header">
@@ -144,23 +751,54 @@ a.glass-button { text-decoration:none; }
                 <label for="f-q">Search</label>
                 <input type="text" id="f-q" name="q" value="{{ query }}" maxlength="200" placeholder="Name or Employee ID">
             </div>
-                        <div>
-                <label for="f-status">Status</label>
-                <select id="f-status" name="tab">
-                    <option value="all" {% if tab == "all" %}selected{% endif %}>All</option>
-                    <option value="pending" {% if tab == "pending" %}selected{% endif %}>Pending</option>
-                    <option value="approved" {% if tab == "approved" %}selected{% endif %}>Approved</option>
-                    <option value="rejected" {% if tab == "rejected" %}selected{% endif %}>Rejected</option>
-                </select>
-            </div>
-<div>
-                <label for="f-from">Leave from</label>
-                <input type="date" id="f-from" name="from" value="{{ date_from }}">
-            </div>
-            <div>
-                <label for="f-to">Leave to</label>
-                <input type="date" id="f-to" name="to" value="{{ date_to }}">
-            </div>
+          
+<div class="filter-field">
+    <label>Status</label>
+    <details class="lh-dropdown" id="hr-status-dropdown">
+        <summary>
+            <span>
+                {% if tab == "pending" %}Pending
+                {% elif tab == "approved" %}Approved
+                {% elif tab == "rejected" %}Rejected
+                {% else %}All{% endif %}
+            </span>
+        </summary>
+
+        <div class="lh-dropdown-menu">
+            <button type="button" data-value="all" aria-pressed="{% if tab == 'all' %}true{% else %}false{% endif %}">All</button>
+            <button type="button" data-value="pending" aria-pressed="{% if tab == 'pending' %}true{% else %}false{% endif %}">Pending</button>
+            <button type="button" data-value="approved" aria-pressed="{% if tab == 'approved' %}true{% else %}false{% endif %}">Approved</button>
+            <button type="button" data-value="rejected" aria-pressed="{% if tab == 'rejected' %}true{% else %}false{% endif %}">Rejected</button>
+        </div>
+    </details>
+    <input type="hidden" name="tab" id="f-status" value="{{ tab }}">
+</div>
+
+
+<div class="hr-date-field">
+    <label for="f-from-display">Leave from</label>
+    <input type="text"
+           id="f-from-display"
+           class="hr-date-display"
+           placeholder="Select start date"
+           value=""
+           readonly
+           autocomplete="off">
+    <input type="hidden" id="f-from" name="from" value="{{ date_from }}">
+</div>
+
+<div class="hr-date-field">
+    <label for="f-to-display">Leave to</label>
+    <input type="text"
+           id="f-to-display"
+           class="hr-date-display"
+           placeholder="Select end date"
+           value=""
+           readonly
+           autocomplete="off">
+    <input type="hidden" id="f-to" name="to" value="{{ date_to }}">
+</div>
+
             <div class="filter-actions">
                 <button type="submit" class="glass-button primary"><i data-lucide="search"></i> Search</button>
                 <a href="{% url 'hr_leave_management' %}?tab={{ tab }}" class="glass-button"><i data-lucide="rotate-ccw"></i> Reset</a>
@@ -250,11 +888,249 @@ a.glass-button { text-decoration:none; }
 
     </section>
 </div>
-</main>
-
-<script src="{% static 'js/admin.js' %}"></script>
 <script src="{% static 'js/activity.js' %}"></script>
 {% include "components/toast_notification.html" %}
-<script>window.lucide && lucide.createIcons();</script>
-</body>
-</html>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+window.lucide && lucide.createIcons();
+
+/* ===== HR STATUS CUSTOM DROPDOWN ===== */
+(() => {
+    const dropdown = document.getElementById("hr-status-dropdown");
+    const hiddenInput = document.getElementById("f-status");
+
+    if (!dropdown || !hiddenInput) return;
+
+    dropdown.querySelectorAll(".lh-dropdown-menu button").forEach(button => {
+        button.addEventListener("click", () => {
+            const value = button.dataset.value;
+            const summaryText = dropdown.querySelector("summary span");
+
+            hiddenInput.value = value;
+            summaryText.textContent = button.textContent.trim();
+
+            dropdown.querySelectorAll(".lh-dropdown-menu button").forEach(item => {
+                item.setAttribute(
+                    "aria-pressed",
+                    item === button ? "true" : "false"
+                );
+            });
+
+            dropdown.open = false;
+        });
+    });
+
+    document.addEventListener("click", event => {
+        if (!dropdown.contains(event.target)) {
+            dropdown.open = false;
+        }
+    });
+})();
+
+/* ===== HR LEAVE CUSTOM CALENDAR ===== */
+(() => {
+    const fields = [
+        {
+            display: document.getElementById("f-from-display"),
+            hidden: document.getElementById("f-from")
+        },
+        {
+            display: document.getElementById("f-to-display"),
+            hidden: document.getElementById("f-to")
+        }
+    ].filter(field => field.display && field.hidden);
+
+    if (!fields.length) return;
+
+    const popup = document.createElement("div");
+    popup.className = "hr-calendar-popup";
+    popup.setAttribute("role", "dialog");
+    popup.setAttribute("aria-label", "Choose a date");
+    document.body.appendChild(popup);
+
+    let activeField = null;
+    let currentMonth = new Date();
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const pad = n => String(n).padStart(2, "0");
+
+    function parseDate(value) {
+        if (!value) return null;
+        const parts = value.split("-").map(Number);
+        if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+
+        const date = new Date(parts[0], parts[1] - 1, parts[2]);
+        date.setHours(0, 0, 0, 0);
+        return date;
+    }
+
+    function toISO(date) {
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    }
+
+    function formatDate(date) {
+        return new Intl.DateTimeFormat("en-IN", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric"
+        }).format(date);
+    }
+
+    function syncDisplay(field) {
+        const date = parseDate(field.hidden.value);
+        field.display.value = date ? formatDate(date) : "";
+    }
+
+    fields.forEach(syncDisplay);
+
+    function renderCalendar() {
+        const year = currentMonth.getFullYear();
+        const month = currentMonth.getMonth();
+        const startDay = new Date(year, month, 1).getDay();
+
+        const selected = activeField
+            ? parseDate(activeField.hidden.value)
+            : null;
+
+        const monthLabel = currentMonth.toLocaleDateString("en-IN", {
+            month: "long",
+            year: "numeric"
+        });
+
+        let daysHTML = "";
+
+        for (let i = 0; i < 42; i++) {
+            const date = new Date(year, month, 1 - startDay + i);
+            date.setHours(0, 0, 0, 0);
+
+            const classes = ["hr-calendar-day"];
+
+            if (date.getMonth() !== month) classes.push("muted");
+            if (date.getTime() === today.getTime()) classes.push("today");
+            if (selected && date.getTime() === selected.getTime()) {
+                classes.push("selected");
+            }
+
+            daysHTML += `
+                <button type="button"
+                    class="${classes.join(" ")}"
+                    data-date="${toISO(date)}">
+                    ${date.getDate()}
+                </button>`;
+        }
+
+        popup.innerHTML = `
+            <div class="hr-calendar-header">
+                <div class="hr-calendar-month">${monthLabel}</div>
+                <div class="hr-calendar-nav">
+                    <button type="button" data-action="prev">‹</button>
+                    <button type="button" data-action="next">›</button>
+                </div>
+            </div>
+
+            <div class="hr-calendar-weekdays">
+                <span>Su</span><span>Mo</span><span>Tu</span>
+                <span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+            </div>
+
+            <div class="hr-calendar-days">${daysHTML}</div>
+
+            <div class="hr-calendar-footer">
+                <button type="button" data-action="today">Today</button>
+                <button type="button" data-action="clear">Clear date</button>
+            </div>`;
+    }
+
+function positionCalendar(field) {
+    const rect = field.display.getBoundingClientRect();
+    const width = Math.min(310, window.innerWidth - 20);
+
+    popup.style.width = `${width}px`;
+    popup.style.left = `${Math.max(10, Math.min(rect.left, window.innerWidth - width - 10))}px`;
+
+    const top = rect.bottom + 7;
+
+    popup.style.top = `${top}px`;
+}
+
+    function openCalendar(field) {
+        activeField = field;
+
+        const selected = parseDate(field.hidden.value);
+        currentMonth = selected
+            ? new Date(selected.getFullYear(), selected.getMonth(), 1)
+            : new Date(today.getFullYear(), today.getMonth(), 1);
+
+        renderCalendar();
+        popup.classList.add("open");
+        positionCalendar(field);
+    }
+
+    function closeCalendar() {
+        popup.classList.remove("open");
+        activeField = null;
+    }
+
+    fields.forEach(field => {
+        field.display.addEventListener("click", () => {
+            if (activeField === field && popup.classList.contains("open")) {
+                closeCalendar();
+            } else {
+                openCalendar(field);
+            }
+        });
+    });
+
+    popup.addEventListener("click", event => {
+        const button = event.target.closest("button");
+        if (!button || !activeField) return;
+
+        const action = button.dataset.action;
+
+        if (action === "prev" || action === "next") {
+            currentMonth.setMonth(
+                currentMonth.getMonth() + (action === "next" ? 1 : -1)
+            );
+            renderCalendar();
+            positionCalendar(activeField);
+            return;
+        }
+
+        if (action === "today") {
+            activeField.hidden.value = toISO(today);
+        } else if (action === "clear") {
+            activeField.hidden.value = "";
+        } else if (button.dataset.date) {
+            activeField.hidden.value = button.dataset.date;
+        } else {
+            return;
+        }
+
+        syncDisplay(activeField);
+        closeCalendar();
+    });
+
+    document.addEventListener("click", event => {
+        if (
+            popup.classList.contains("open") &&
+            !popup.contains(event.target) &&
+            !fields.some(field => field.display.contains(event.target))
+        ) {
+            closeCalendar();
+        }
+    });
+
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") closeCalendar();
+    });
+
+    window.addEventListener("resize", closeCalendar);
+    window.addEventListener("scroll", closeCalendar, true);
+})();
+
+</script>
+{% endblock %}
