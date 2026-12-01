@@ -1755,3 +1755,308 @@ class HRNotification(models.Model):
 
     def __str__(self):
         return f"{self.recipient.name}: {self.title}"
+
+
+
+# =====================================================
+# DEPARTMENT REQUESTS MODULE
+# =====================================================
+
+class DepartmentRequest(models.Model):
+
+    STATUS_CHOICES = [
+        ("pending", "Pending"),
+        ("approved", "Approved"),
+        ("rejected", "Rejected"),
+        ("delayed", "Delayed"),
+    ]
+
+    sender = models.ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+        related_name="department_requests_sent",
+    )
+
+    recipient = models.ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+        related_name="department_requests_received",
+    )
+
+    sender_department = models.ForeignKey(
+        Department,
+        on_delete=models.PROTECT,
+        related_name="outgoing_department_requests",
+    )
+
+    recipient_department = models.ForeignKey(
+        Department,
+        on_delete=models.PROTECT,
+        related_name="incoming_department_requests",
+    )
+
+    subject = models.CharField(max_length=255)
+
+    purpose = models.TextField()
+
+    amount = models.DecimalField(
+        max_digits=14,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[
+            MinValueValidator(Decimal("0.01"))
+        ],
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="pending",
+        db_index=True,
+    )
+
+    status_reason = models.TextField(blank=True)
+
+    recipient_read_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    status_updated_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True
+    )
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+
+        indexes = [
+            models.Index(
+                fields=["recipient", "status"],
+                name="dept_req_rec_status_idx",
+            ),
+            models.Index(
+                fields=["sender", "status"],
+                name="dept_req_send_status_idx",
+            ),
+        ]
+
+        constraints = [
+            models.CheckConstraint(
+                condition=~models.Q(
+                    sender=models.F("recipient")
+                ),
+                name="dept_req_no_self_request",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(amount__isnull=True)
+                    | models.Q(amount__gt=0)
+                ),
+                name="dept_req_valid_amount",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    ~models.Q(
+                        status__in=["rejected", "delayed"]
+                    )
+                    | ~models.Q(status_reason="")
+                ),
+                name="dept_req_reason_required",
+            ),
+        ]
+
+    def __str__(self):
+        return (
+            f"DR-{self.pk} | "
+            f"{self.sender.name} → "
+            f"{self.recipient.name}"
+        )
+
+
+class DepartmentRequestReply(models.Model):
+
+    request = models.ForeignKey(
+        DepartmentRequest,
+        on_delete=models.CASCADE,
+        related_name="replies",
+    )
+
+    sender = models.ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+        related_name="department_request_replies",
+    )
+
+    message = models.TextField()
+
+    read_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+
+    def __str__(self):
+        return (
+            f"DR-{self.request_id} | "
+            f"{self.sender.name}"
+        )
+
+
+class DepartmentRequestHistory(models.Model):
+
+    ACTION_CHOICES = [
+        ("created", "Created"),
+        ("approved", "Approved"),
+        ("rejected", "Rejected"),
+        ("delayed", "Delayed"),
+        ("replied", "Replied"),
+    ]
+
+    request = models.ForeignKey(
+        DepartmentRequest,
+        on_delete=models.CASCADE,
+        related_name="history",
+    )
+
+    actor = models.ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+        related_name="department_request_actions",
+    )
+
+    action = models.CharField(
+        max_length=20,
+        choices=ACTION_CHOICES,
+    )
+
+    previous_status = models.CharField(
+        max_length=20,
+        blank=True,
+    )
+
+    new_status = models.CharField(
+        max_length=20,
+        blank=True,
+    )
+
+    reason = models.TextField(blank=True)
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+
+    def __str__(self):
+        return (
+            f"DR-{self.request_id} | "
+            f"{self.action}"
+        )
+
+
+@deconstructible
+class DepartmentRequestStorage(FileSystemStorage):
+
+    def __init__(self):
+        super().__init__(
+            location=(
+                Path(settings.BASE_DIR)
+                / "private_department_requests"
+            )
+        )
+
+
+def department_request_upload_path(instance, filename):
+
+    extension = Path(filename).suffix.lower()
+
+    return (
+        f"attachments/"
+        f"{instance.request_id}/"
+        f"{uuid4().hex}{extension}"
+    )
+
+
+class DepartmentRequestAttachment(models.Model):
+
+    request = models.ForeignKey(
+        DepartmentRequest,
+        on_delete=models.CASCADE,
+        related_name="attachments",
+    )
+
+    reply = models.ForeignKey(
+        DepartmentRequestReply,
+        on_delete=models.CASCADE,
+        related_name="attachments",
+        null=True,
+        blank=True,
+    )
+
+    uploaded_by = models.ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+        related_name="department_request_uploads",
+    )
+
+    file = models.FileField(
+        upload_to=department_request_upload_path,
+        storage=DepartmentRequestStorage(),
+        max_length=500,
+    )
+
+    original_name = models.CharField(
+        max_length=255
+    )
+
+    file_size = models.PositiveBigIntegerField(
+        default=0
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    def __str__(self):
+        return self.original_name
+
+
+@deconstructible
+class DepartmentRequestStorage(FileSystemStorage):
+
+    def __init__(self):
+        super().__init__(
+            location=(
+                Path(settings.BASE_DIR)
+                / "private_department_requests"
+            )
+        )
+
+
+def department_request_upload_path(instance, filename):
+
+    extension = Path(filename).suffix.lower()
+
+    return (
+        f"attachments/"
+        f"{instance.request_id}/"
+        f"{uuid4().hex}{extension}"
+    )
+
