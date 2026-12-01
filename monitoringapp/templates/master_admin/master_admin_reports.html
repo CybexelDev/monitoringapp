@@ -1012,7 +1012,7 @@ body.admin-reports-page .report-reset-btn:hover {
 }
         body.admin-reports-page .report-role-tabs {
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 6px;
             width: 100%;
             margin: 0 0 20px;
@@ -2328,6 +2328,10 @@ body.admin-reports-page .filter-area > .glass-button {
        class="report-role-tab{% if report_tab == 'members' %} is-active{% endif %}" {% if report_tab == 'members' %}aria-current="page"{% endif %}>
        <i data-lucide="users-round"></i> Team Members’ Reports
     </a>
+    <a href="{% url 'master_admin_reports' %}?tab=hr{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if show_all %}&amp;all=1{% endif %}{% if filter_date %}&amp;date={{ filter_date }}{% endif %}"
+       class="report-role-tab{% if report_tab == 'hr' %} is-active{% endif %}" {% if report_tab == 'hr' %}aria-current="page"{% endif %}>
+       <i data-lucide="briefcase-business"></i> HR Reports
+    </a>
 </nav>
 
 <div class="report-toolbar">
@@ -2337,7 +2341,7 @@ body.admin-reports-page .filter-area > .glass-button {
                     {% if show_all %}
 
                         <a
-                            href="{% url 'master_admin_reports' %}?tab={{ report_tab }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}"
+                            href="{% url 'master_admin_reports' %}?tab={{ report_tab }}{% if branch %}&amp;branch={{ branch }}{% endif %}{% if query %}&amp;q={{ query|urlencode }}{% endif %}"
                             class="glass-button primary"
                         >
                             <i data-lucide="calendar-days"></i>
@@ -2347,7 +2351,7 @@ body.admin-reports-page .filter-area > .glass-button {
                     {% else %}
 
                         <a
-                            href="{% url 'master_admin_reports' %}?tab={{ report_tab }}&amp;all=1{% if query %}&amp;q={{ query|urlencode }}{% endif %}"
+                            href="{% url 'master_admin_reports' %}?tab={{ report_tab }}{% if branch %}&amp;branch={{ branch }}{% endif %}&amp;all=1{% if query %}&amp;q={{ query|urlencode }}{% endif %}"
                             class="glass-button primary"
                         >
                             <i data-lucide="files"></i>
@@ -2358,7 +2362,7 @@ body.admin-reports-page .filter-area > .glass-button {
 
 <!-- Daily Excel Export -->
 <a
-    href="{% url 'master_admin_reports' %}?tab={{ report_tab }}&amp;date={% if filter_date %}{{ filter_date }}{% else %}{{ today_date }}{% endif %}{% if query %}&amp;q={{ query|urlencode }}{% endif %}&amp;export=daily"
+    href="{% url 'master_admin_reports' %}?tab={{ report_tab }}{% if branch %}&amp;branch={{ branch }}{% endif %}&amp;date={% if filter_date %}{{ filter_date }}{% else %}{{ today_date }}{% endif %}{% if query %}&amp;q={{ query|urlencode }}{% endif %}&amp;export=daily"
     class="glass-button export"
 >
     <i data-lucide="file-spreadsheet"></i>
@@ -2373,6 +2377,7 @@ body.admin-reports-page .filter-area > .glass-button {
 >
     <input type="hidden" name="tab" value="{{ report_tab }}">
     <input type="hidden" name="export" value="monthly">
+    {% if branch %}<input type="hidden" name="branch" value="{{ branch }}">{% endif %}
 <input
     type="hidden"
     name="month"
@@ -2446,6 +2451,7 @@ body.admin-reports-page .filter-area > .glass-button {
                 >
                     <input type="hidden" name="tab" value="{{ report_tab }}">
 <input class="report-search-input" type="search" name="q" value="{{ query }}" maxlength="200" placeholder="Search by employee name…" aria-label="Search reports by employee name">
+<div data-hr-branch-filter>{% if report_tab == 'hr' %}<select name="branch" class="report-search-input" aria-label="Filter HR reports by branch" style="color-scheme:dark"><option value="">All Branches</option>{% for item in branches %}<option value="{{ item.pk }}" {% if branch == item.pk|stringformat:"s" %}selected{% endif %}>{{ item.name }}</option>{% endfor %}</select>{% endif %}</div>
 
                     <div class="custom-date-picker report-date-picker" data-date-picker>
                         <input
@@ -2607,7 +2613,7 @@ body.admin-reports-page .filter-area > .glass-button {
 
                                             <span class="user-dot"></span>
 
-                                            {{ report.user.name }}
+                                            {{ report.user.name }}{% if report_tab == 'hr' %} <small>({{ report.user.branch.name|default:"No branch" }})</small>{% endif %}
 
                                         </div>
 
@@ -2738,7 +2744,7 @@ body.admin-reports-page .filter-area > .glass-button {
 
                                             <span class="user-dot"></span>
 
-                                            {{ report.user.name }}
+                                            {{ report.user.name }}{% if report_tab == 'hr' %} <small>({{ report.user.branch.name|default:"No branch" }})</small>{% endif %}
 
                                         </div>
 
@@ -3174,6 +3180,9 @@ document.addEventListener('DOMContentLoaded', () => {
      const input = freshForm.querySelector(`input[name="${name}"]`);
      if (input) filter.append(input.cloneNode(true));
     }
+    const branchBox = filter.querySelector('[data-hr-branch-filter]');
+    const nextBranchBox = freshForm.querySelector('[data-hr-branch-filter]');
+    if (branchBox && nextBranchBox) branchBox.replaceChildren(...Array.from(nextBranchBox.childNodes));
     const search = filter.querySelector('input[name="q"]');
     if(search) search.value = freshForm.querySelector('input[name="q"]')?.value || '';
     const date = filter.querySelector('input[name="date"]');
