@@ -1012,7 +1012,7 @@ body.admin-reports-page .report-reset-btn:hover {
 }
         body.admin-reports-page .report-role-tabs {
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 6px;
             width: 100%;
             margin: 0 0 20px;
@@ -1501,6 +1501,52 @@ body.admin-reports-page .month-calendar-footer button:hover {
     }
 }
 
+body.admin-reports-page [data-hr-branch-filter] { flex: 1 1 190px; min-width: 0; }
+body.admin-reports-page [data-hr-branch-filter]:empty { display:none; }
+body.admin-reports-page .hr-branch-select { width:100%; height:42px; box-sizing:border-box; color-scheme:dark; }
+body.admin-reports-page .hr-branch-select option { background:#171220; color:#fff; }
+
+/* Responsive toolbar and purple glass branch dropdown */
+body.admin-reports-page .report-toolbar {display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;container-type:inline-size;overflow:visible;position:relative;z-index:5;}
+body.admin-reports-page .report-toolbar .report-actions,
+body.admin-reports-page .report-toolbar .filter-area {display:flex;flex-direction:row;align-items:center;gap:8px;flex-wrap:nowrap;width:auto;min-width:0;flex:1 1 auto;}
+body.admin-reports-page .report-toolbar .filter-area {justify-content:flex-end;}
+body.admin-reports-page .report-toolbar .monthly-export-form {display:flex;flex-direction:row;align-items:center;flex-wrap:nowrap;gap:8px;width:auto;flex:1 1 auto;}
+body.admin-reports-page .report-toolbar .glass-button {height:44px!important;min-height:44px!important;box-sizing:border-box;flex:0 0 auto;width:auto;white-space:nowrap;padding:0 12px!important;font-size:12px!important;}
+body.admin-reports-page .report-toolbar .report-date-picker,
+body.admin-reports-page .report-toolbar .report-month-picker {width:auto;min-width:130px;flex:1 1 150px;max-width:none;}
+body.admin-reports-page .report-toolbar .custom-date-input,
+body.admin-reports-page .report-toolbar .custom-month-input,
+body.admin-reports-page .branch-toggle {height:44px;min-height:44px;font-size:12px;}
+body.admin-reports-page .report-toolbar [data-hr-branch-filter] {flex:1 1 150px;min-width:125px;position:relative;}
+body.admin-reports-page .report-toolbar [data-hr-branch-filter]:empty {display:none;}
+body.admin-reports-page .branch-toggle {display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:0 13px;box-sizing:border-box;border:1px solid rgba(255,255,255,.10);border-radius:12px;background:rgba(5,5,11,.78);color:#f2effa;cursor:pointer;text-align:left;}
+body.admin-reports-page .branch-toggle span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+body.admin-reports-page .branch-toggle svg {width:16px;height:16px;flex:none;color:#c4b5fd;}
+body.admin-reports-page .branch-toggle:focus-visible,body.admin-reports-page .branch-toggle[aria-expanded=true] {outline:none;border-color:#9872df;box-shadow:0 0 0 3px rgba(139,92,246,.12);}
+body.admin-reports-page .branch-options {position:absolute;top:calc(100% + 7px);left:0;right:0;min-width:100%;z-index:10001;padding:6px;box-sizing:border-box;border:1px solid #49385f;border-radius:13px;background:linear-gradient(120deg,#1b142b,#10131d);box-shadow:0 18px 40px #0008;max-height:250px;overflow-y:auto;}
+body.admin-reports-page .branch-options[hidden] {display:none!important;}
+body.admin-reports-page .branch-option {display:block;width:100%;border:0;border-radius:8px;background:transparent;color:#e9e1f5;text-align:left;padding:12px;font-size:12px;font-weight:650;cursor:pointer;}
+body.admin-reports-page .branch-option:hover,body.admin-reports-page .branch-option:focus-visible,body.admin-reports-page .branch-option[aria-selected=true] {background:linear-gradient(110deg,#362450,#292544);outline:none;}
+@container (max-width: 1150px) {body.admin-reports-page .report-toolbar .report-actions,body.admin-reports-page .report-toolbar .filter-area {flex:1 1 100%;justify-content:flex-start;} }
+@container (max-width: 560px) {body.admin-reports-page .report-toolbar .report-actions,body.admin-reports-page .report-toolbar .filter-area {flex-wrap:wrap;} body.admin-reports-page .report-toolbar .monthly-export-form {flex:1 1 100%;} body.admin-reports-page .report-toolbar .glass-button {flex:1 1 auto;} body.admin-reports-page .report-toolbar [data-hr-branch-filter],body.admin-reports-page .report-toolbar .report-date-picker {flex:1 1 100%;} }
+
+body.admin-reports-page .hr-branch-select[hidden] {display:none!important;}
+body.admin-reports-page .branch-toggle svg {
+    width: 16px !important;
+    height: 16px !important;
+    min-width: 16px;
+    flex-shrink: 0;
+    color: #c4b5fd;
+    display: block;
+    margin-left: auto;
+    transition: transform 0.2s ease;
+}
+
+body.admin-reports-page
+.branch-toggle[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+}
 </style>
 {% endblock %}
 {% block content %}
@@ -1569,6 +1615,10 @@ body.admin-reports-page .month-calendar-footer button:hover {
        class="report-role-tab{% if report_tab == 'members' %} is-active{% endif %}" {% if report_tab == 'members' %}aria-current="page"{% endif %}>
        <i data-lucide="users-round"></i> Team Members’ Reports
     </a>
+<a href="{% url 'admin_reports' %}?tab=hr{% if show_all %}&amp;all=1{% endif %}{% if filter_date %}&amp;date={{ filter_date }}{% endif %}"
+       class="report-role-tab{% if report_tab == 'hr' %} is-active{% endif %}" {% if report_tab == 'hr' %}aria-current="page"{% endif %}>
+       <i data-lucide="briefcase-business"></i> HR Reports
+    </a>
 </nav>
 
 <div class="report-toolbar">
@@ -1578,7 +1628,7 @@ body.admin-reports-page .month-calendar-footer button:hover {
                     {% if show_all %}
 
                         <a
-                            href="{% url 'admin_reports' %}?tab={{ report_tab }}"
+                            href="{% url 'admin_reports' %}?tab={{ report_tab }}{% if branch %}&amp;branch={{ branch }}{% endif %}"
                             class="glass-button primary"
                         >
                             <i data-lucide="calendar-days"></i>
@@ -1588,7 +1638,7 @@ body.admin-reports-page .month-calendar-footer button:hover {
                     {% else %}
 
                         <a
-                            href="{% url 'admin_reports' %}?tab={{ report_tab }}&amp;all=1"
+                            href="{% url 'admin_reports' %}?tab={{ report_tab }}&amp;all=1{% if branch %}&amp;branch={{ branch }}{% endif %}"
                             class="glass-button primary"
                         >
                             <i data-lucide="files"></i>
@@ -1600,7 +1650,7 @@ body.admin-reports-page .month-calendar-footer button:hover {
 
 <!-- Daily Excel Export -->
 <a
-    href="{% url 'admin_reports' %}?tab={{ report_tab }}&amp;date={{ report_date|date:'Y-m-d' }}&amp;export=daily"
+    href="{% url 'admin_reports' %}?tab={{ report_tab }}&amp;date={{ report_date|date:'Y-m-d' }}&amp;export=daily{% if branch %}&amp;branch={{ branch }}{% endif %}"
     class="glass-button export"
 >
     <i data-lucide="file-spreadsheet"></i>
@@ -1615,6 +1665,7 @@ body.admin-reports-page .month-calendar-footer button:hover {
 >
     <input type="hidden" name="tab" value="{{ report_tab }}">
     <input type="hidden" name="export" value="monthly">
+    {% if branch %}<input type="hidden" name="branch" value="{{ branch }}">{% endif %}
 
     <div class="report-month-picker" data-month-picker>
         <input
@@ -1680,6 +1731,10 @@ body.admin-reports-page .month-calendar-footer button:hover {
                 >
                     <input type="hidden" name="tab" value="{{ report_tab }}">
 
+                    <div data-hr-branch-filter>{% if report_tab == 'hr' %}<select name="branch" class="date-input hr-branch-select" aria-label="Filter HR reports by branch">
+<option value="">All Branches</option>
+{% for item in branches %}<option value="{{ item.pk }}" {% if branch == item.pk|stringformat:'s' %}selected{% endif %}>{{ item.name }}</option>{% endfor %}
+</select>{% endif %}</div>
                     <div class="custom-date-picker report-date-picker" data-date-picker>
                         <input
                             type="hidden"
@@ -1842,7 +1897,7 @@ body.admin-reports-page .month-calendar-footer button:hover {
 
                                             <span class="user-dot"></span>
 
-                                            {{ report.user.name }}
+                                            {{ report.user.name }}{% if report_tab == 'hr' and report.user.branch %} <small>({{ report.user.branch.name }})</small>{% endif %}
 
                                         </div>
 
@@ -1973,7 +2028,7 @@ body.admin-reports-page .month-calendar-footer button:hover {
 
                                             <span class="user-dot"></span>
 
-                                            {{ report.user.name }}
+                                            {{ report.user.name }}{% if report_tab == 'hr' and report.user.branch %} <small>({{ report.user.branch.name }})</small>{% endif %}
 
                                         </div>
 
@@ -2544,6 +2599,44 @@ monthNames.forEach((name, index) => {
 
   initAdminMonthlyPicker();
 
+  function initBranchDropdown() {
+    const select = filter.querySelector('.hr-branch-select');
+    if (!select || select.dataset.customReady) return;
+    select.dataset.customReady = '1';
+    select.hidden = true;
+    const host = select.parentElement;
+    const toggle = document.createElement('button');
+    toggle.type = 'button'; toggle.className = 'branch-toggle';
+    toggle.setAttribute('aria-label','Select branch'); toggle.setAttribute('aria-haspopup','listbox'); toggle.setAttribute('aria-expanded','false');
+    const label = document.createElement('span');
+const arrow = document.createElementNS(
+    'http://www.w3.org/2000/svg', 'svg'
+);
+
+arrow.setAttribute('viewBox', '0 0 24 24');
+arrow.setAttribute('fill', 'none');
+arrow.setAttribute('stroke', 'currentColor');
+arrow.setAttribute('stroke-width', '2');
+arrow.setAttribute('stroke-linecap', 'round');
+arrow.setAttribute('stroke-linejoin', 'round');
+arrow.setAttribute('aria-hidden', 'true');
+
+arrow.innerHTML = '<path d="m6 9 6 6 6-6"/>';
+    toggle.append(label,arrow);
+    const menu = document.createElement('div'); menu.className = 'branch-options'; menu.hidden = true; menu.setAttribute('role','listbox'); menu.setAttribute('aria-label','Branches');
+    const close = () => { menu.hidden = true; toggle.setAttribute('aria-expanded','false'); };
+    const sync = () => { label.textContent = select.selectedOptions[0]?.textContent || 'All Branches'; [...menu.children].forEach((b,i)=>b.setAttribute('aria-selected',String(i===select.selectedIndex))); };
+    [...select.options].forEach((option,i)=>{
+      const b=document.createElement('button'); b.type='button'; b.className='branch-option'; b.setAttribute('role','option'); b.textContent=option.textContent;
+      b.addEventListener('click',()=>{select.selectedIndex=i;select.dispatchEvent(new Event('change',{bubbles:true}));sync();close();toggle.focus();}); menu.append(b);
+    });
+    toggle.addEventListener('click',()=>{if(!menu.hidden){close();return;} menu.hidden=false;toggle.setAttribute('aria-expanded','true');menu.children[select.selectedIndex]?.focus();});
+    menu.addEventListener('keydown',event=>{if(event.key==='Escape'){close();toggle.focus();} if(!menu.hidden && ['ArrowDown','ArrowUp'].includes(event.key)){event.preventDefault();const items=[...menu.children];const i=items.indexOf(document.activeElement);items[(i+(event.key==='ArrowDown'?1:-1)+items.length)%items.length]?.focus();}});
+    host.append(toggle,menu);sync();
+  }
+  initBranchDropdown();
+  document.addEventListener('click',event=>{const host=filter.querySelector('[data-hr-branch-filter]');if(host&&!host.contains(event.target)){const menu=host.querySelector('.branch-options');if(menu)menu.hidden=true;host.querySelector('.branch-toggle')?.setAttribute('aria-expanded','false');}});
+
   document.addEventListener("click", event => {
     root.querySelectorAll(".report-month-picker.open").forEach(picker => {
       if (!picker.contains(event.target)) {
@@ -2673,6 +2766,9 @@ monthNames.forEach((name, index) => {
       initAdminMonthlyPicker();
       const freshForm = doc.querySelector('.filter-area');
       if (freshForm) {
+        const branchBox = filter.querySelector('[data-hr-branch-filter]');
+        const nextBranchBox = freshForm.querySelector('[data-hr-branch-filter]');
+        if (branchBox && nextBranchBox) { branchBox.replaceChildren(...Array.from(nextBranchBox.childNodes)); initBranchDropdown(); }
         for (const name of ['tab','all']) {
           filter.querySelector(`input[name="${name}"]`)?.remove();
           const input = freshForm.querySelector(`input[name="${name}"]`);

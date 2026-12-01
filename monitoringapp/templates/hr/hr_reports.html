@@ -350,7 +350,15 @@ body.tl-reports-page .dashboard-content{padding-top:26px}
 body.tl-reports-page .hr-form-card{display:grid;gap:16px;max-width:760px;margin:0 0 26px;padding:22px;border-radius:20px;background:linear-gradient(145deg,rgba(27,26,34,.90),rgba(16,16,22,.92));border:1px solid rgba(255,255,255,.09);box-shadow:0 20px 50px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.035)}
 body.tl-reports-page .hr-form-card label{display:flex;flex-direction:column;gap:8px;color:#bcb1cc;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
 body.tl-reports-page .hr-form-card :is(select,textarea){width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid rgba(255,255,255,.10);border-radius:12px;background:rgba(5,5,11,.78);color:#f7f3ff;font:inherit;font-size:13px;text-transform:none;letter-spacing:0;outline:none;color-scheme:dark}
-body.tl-reports-page .hr-form-card textarea{min-height:150px;resize:vertical;line-height:1.7}
+body.tl-reports-page .hr-form-card textarea {
+    min-height: 150px;
+    resize: vertical;
+    line-height: 1.7;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 400;
+    color: #e4e0eb;
+}
 body.tl-reports-page .hr-form-card :is(select,textarea):focus{border-color:rgba(139,92,246,.70);box-shadow:0 0 0 3px rgba(139,92,246,.10)}
 body.tl-reports-page .hr-form-card select option{background:#171526;color:#fff}
 body.tl-reports-page .hr-form-card textarea::placeholder{color:#77727e}
@@ -396,24 +404,162 @@ body.tl-reports-page .report-table td:nth-child(-n+2){white-space:nowrap}
 body.tl-reports-page .report-table td .report-text{max-width:520px}
 body.tl-reports-page .report-table td .user-name{margin-bottom:3px}
 body.tl-reports-page .hr-pager .glass-button{min-width:110px}
-/* custom dropdown */
-body.tl-reports-page .hr-dd{position:relative;width:100%}
-body.tl-reports-page .hr-dd>select{position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important;min-width:0!important;padding:0!important;border:0!important}
-body.tl-reports-page .hr-dd-btn{width:100%;height:42px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 13px;border-radius:12px;border:1px solid rgba(255,255,255,.10);background:rgba(7,7,11,.60);color:#fff;font:inherit;font-size:11px;font-weight:600;text-transform:none;letter-spacing:0;text-align:left;cursor:pointer;transition:border-color .2s,box-shadow .2s,background .2s}
-body.tl-reports-page .hr-form-card .hr-dd-btn{height:46px;font-size:13px;background:rgba(5,5,11,.78)}
-body.tl-reports-page .hr-dd-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-body.tl-reports-page .hr-dd-btn::after{content:"";flex:0 0 7px;height:7px;margin-top:-3px;border-right:2px solid #c4b5fd;border-bottom:2px solid #c4b5fd;transform:rotate(45deg);transition:transform .2s}
-body.tl-reports-page .hr-dd.open .hr-dd-btn::after{transform:rotate(-135deg);margin-top:3px}
-body.tl-reports-page .hr-dd-btn:hover,body.tl-reports-page .hr-dd.open .hr-dd-btn,body.tl-reports-page .hr-dd-btn:focus-visible{outline:none;border-color:rgba(139,92,246,.70);background:rgba(11,9,19,.95);box-shadow:0 0 0 3px rgba(139,92,246,.10)}
-body.tl-reports-page .hr-dd.is-disabled .hr-dd-btn{opacity:.5;cursor:not-allowed}
-body.tl-reports-page .hr-dd-menu{display:none;position:absolute;z-index:60;left:0;right:0;top:calc(100% + 7px);max-height:250px;overflow-y:auto;padding:6px;border-radius:14px;border:1px solid rgba(255,255,255,.13);background:radial-gradient(circle at 0 0,rgba(139,92,246,.18),transparent 40%),rgba(12,11,20,.98);box-shadow:0 24px 55px rgba(0,0,0,.55);scrollbar-width:thin;scrollbar-color:#8061b4 transparent}
-body.tl-reports-page .hr-dd.open .hr-dd-menu{display:block;animation:hrDdIn .14s ease-out}
-body.tl-reports-page .hr-dd.up .hr-dd-menu{top:auto;bottom:calc(100% + 7px)}
-@keyframes hrDdIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
-body.tl-reports-page .hr-dd-opt{padding:10px 12px;border-radius:9px;color:rgba(255,255,255,.86);font-size:12px;font-weight:600;cursor:pointer;text-transform:none;letter-spacing:0}
-body.tl-reports-page .hr-dd-opt.is-active{background:rgba(139,92,246,.18)}
-body.tl-reports-page .hr-dd-opt.is-selected{background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff}
-body.tl-reports-page .hr-dd-opt.is-disabled{opacity:.4;cursor:not-allowed}
+
+/* ===== HR REPORTS DROPDOWN - MATCH LEAVE MANAGEMENT THEME ===== */
+
+body.tl-reports-page .hr-dd {
+    position: relative;
+    width: 100%;
+}
+
+body.tl-reports-page .hr-dd > select {
+    position: absolute !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    width: 1px !important;
+    height: 1px !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+}
+
+body.tl-reports-page .hr-dd-btn {
+    width: 100%;
+    height: 44px;
+    min-height: 44px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 13px;
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 11px;
+    background: rgba(5,5,11,.78);
+    color: #f7f3ff;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+}
+
+body.tl-reports-page .hr-form-card .hr-dd-btn {
+    height: 46px;
+    font-size: 13px;
+}
+
+body.tl-reports-page .hr-dd-btn span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.tl-reports-page .hr-dd-btn::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    flex-shrink: 0;
+    margin-right: 5px;
+    border-right: 1.5px solid #c4b5fd;
+    border-bottom: 1.5px solid #c4b5fd;
+    transform: translateY(-1px) rotate(45deg);
+    transition: transform .2s ease, border-color .2s ease;
+}
+
+body.tl-reports-page .hr-dd.open .hr-dd-btn::after {
+    transform: translateY(2px) rotate(225deg);
+    border-color: #a78bfa;
+}
+
+body.tl-reports-page .hr-dd-btn:hover::after {
+    border-color: #ddd6fe;
+}
+
+body.tl-reports-page .hr-dd-btn:hover,
+body.tl-reports-page .hr-dd.open .hr-dd-btn,
+body.tl-reports-page .hr-dd-btn:focus-visible {
+    outline: none;
+    border-color: #8b5cf6;
+    background: rgba(5,5,11,.90);
+    box-shadow: 0 0 0 3px rgba(139,92,246,.10);
+}
+
+body.tl-reports-page .hr-dd.is-disabled .hr-dd-btn {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+body.tl-reports-page .hr-dd-menu {
+    display: none;
+    position: absolute;
+    z-index: 1000;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    max-height: 260px;
+    overflow-y: auto;
+    padding: 6px;
+    border: 1px solid rgba(167,139,250,.30);
+    border-radius: 12px;
+    background:
+        radial-gradient(circle at 90% 0%,rgba(96,165,250,.13),transparent 32%),
+        radial-gradient(circle at 0% 0%,rgba(139,92,246,.20),transparent 38%),
+        #0c0b14;
+    box-shadow: 0 16px 35px #0006;
+    scrollbar-width: thin;
+    scrollbar-color: #7650bc transparent;
+}
+
+body.tl-reports-page .hr-dd.open .hr-dd-menu {
+    display: block;
+    animation: hrDdIn .14s ease-out;
+}
+
+body.tl-reports-page .hr-dd.up .hr-dd-menu {
+    top: auto;
+    bottom: calc(100% + 7px);
+}
+
+@keyframes hrDdIn {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+body.tl-reports-page .hr-dd-opt {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 11px 12px;
+    border-radius: 8px;
+    color: #eee8f8;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-transform: none;
+    letter-spacing: 0;
+    transition: background .18s ease, color .18s ease;
+}
+
+body.tl-reports-page .hr-dd-opt:hover,
+body.tl-reports-page .hr-dd-opt.is-active,
+body.tl-reports-page .hr-dd-opt.is-selected {
+    background: rgba(139,92,246,.20);
+    color: #ede9fe;
+}
+
+body.tl-reports-page .hr-dd-opt.is-disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
 /* responsive */
 @media(max-width:1100px){body.tl-reports-page .hr-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:768px){
@@ -435,6 +581,164 @@ body.tl-reports-page .hr-dd-opt.is-disabled{opacity:.4;cursor:not-allowed}
  body.tl-reports-page .report-role-tabs{gap:4px;padding:4px}
  body.tl-reports-page .report-role-tab{min-height:42px}
 }
+/* ===== HR REPORTS ALIGNMENT & RESPONSIVE FIX ===== */
+
+body.tl-reports-page .report-toolbar {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+body.tl-reports-page .filter-area {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: end;
+    gap: 14px;
+    width: 100%;
+}
+
+body.tl-reports-page .hr-filter-field {
+    width: 100%;
+    min-width: 0;
+}
+
+body.tl-reports-page .hr-filter-field input,
+body.tl-reports-page .hr-filter-field select {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+body.tl-reports-page .hr-filter-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+/* Tablet */
+@media (max-width: 900px) {
+    body.tl-reports-page .filter-area {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Mobile */
+@media (max-width: 560px) {
+    body.tl-reports-page .filter-area {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    body.tl-reports-page .hr-filter-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: 100%;
+    }
+
+    body.tl-reports-page .hr-filter-actions .glass-button {
+        width: 100%;
+        min-width: 0;
+    }
+}
+
+/* HR date picker only */
+body.tl-reports-page .hr-filter-field .report-date-picker{width:100%;min-width:0;flex:none;letter-spacing:normal;text-transform:none;font-weight:400;}
+body.tl-reports-page .hr-filter-field .custom-calendar{width:300px;max-width:calc(100vw - 44px);}
+body.tl-reports-page .hr-filter-field .calendar-day{font-family:inherit;font-weight:400;padding:0;}
+body.tl-reports-page .hr-filter-field .calendar-day.is-selected{font-weight:800;}
+body.tl-reports-page .hr-filter-field .custom-date-input{font-family:inherit;font-weight:400;}
+body.tl-reports-page .hr-filter-field .report-date-picker.up .custom-calendar{top:auto;bottom:calc(100% + 9px);}
+/* Calendar alignment fix */
+
+body.tl-reports-page .hr-filter-field {
+    width: 100%;
+    min-width: 0;
+    gap: 6px;
+}
+
+body.tl-reports-page .hr-filter-field .report-date-picker {
+    width: 100%;
+    min-width: 0;
+    flex: none;
+}
+
+body.tl-reports-page .hr-filter-field .custom-date-input,
+body.tl-reports-page .hr-filter-field .hr-dd-btn,
+body.tl-reports-page .hr-filter-field input[type="search"] {
+    width: 100%;
+    height: 44px;
+    min-height: 44px;
+    box-sizing: border-box;
+    border-radius: 12px;
+}
+
+body.tl-reports-page .hr-filter-field .custom-calendar {
+    left: 0;
+    right: auto;
+    width: 300px;
+    max-width: calc(100vw - 44px);
+    transform: none;
+}
+
+body.tl-reports-page .report-date-picker.open {
+    z-index: 1001;
+}
+
+body.tl-reports-page .report-date-picker.open .custom-calendar {
+    animation: teamReportCalendarIn .16s ease-out;
+}
+
+body.tl-reports-page .report-date-picker .calendar-day {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    line-height: 1;
+} 
+body.tl-reports-page .hr-filter-actions .report-month-picker {flex:0 1 230px; min-width:0; width:230px;}
+body.tl-reports-page .hr-filter-actions .report-month-picker .custom-date-input {width:100%;height:44px;min-height:44px;}
+body.tl-reports-page .hr-filter-actions .glass-button.export {min-height:44px;}
+body.tl-reports-page .hr-filter-actions .report-month-picker .custom-calendar {left:auto;right:0;max-width:calc(100vw - 32px);}
+
+/* Final responsive layout overrides */
+body.tl-reports-page .dashboard-box, body.tl-reports-page .dashboard-content, body.tl-reports-page .report-section, body.tl-reports-page #hrRegion {min-width:0;max-width:100%;box-sizing:border-box;}
+body.tl-reports-page .filter-area {grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));}
+body.tl-reports-page .hr-filter-actions {display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;}
+body.tl-reports-page .hr-filter-actions .glass-button {box-sizing:border-box;min-height:44px;white-space:nowrap;}
+body.tl-reports-page .hr-filter-actions .report-month-picker {flex:0 1 210px;min-width:0;}
+body.tl-reports-page .hr-filter-field input {height:44px;}
+body.tl-reports-page .report-table {min-width:720px;}
+body.tl-reports-page .report-table td .report-text {min-width:150px;overflow-wrap:anywhere;}
+body.tl-reports-page .report-role-tab {overflow-wrap:anywhere;}
+@media(max-width:768px){
+ body.tl-reports-page .hr-filter-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+ body.tl-reports-page .hr-filter-actions .glass-button, body.tl-reports-page .hr-filter-actions .report-month-picker {width:100%;min-width:0;}
+ body.tl-reports-page .hr-filter-actions .report-month-picker {grid-column:1/-1;}
+ body.tl-reports-page .hr-filter-actions button[value="monthly"] {grid-column:1/-1;}
+ body.tl-reports-page .report-table {min-width:680px;}
+}
+@media(max-width:480px){
+ body.tl-reports-page .filter-area {grid-template-columns:1fr;}
+ body.tl-reports-page .hr-filter-actions {grid-template-columns:1fr;}
+ body.tl-reports-page .hr-filter-field .custom-calendar, body.tl-reports-page .hr-filter-actions .report-month-picker .custom-calendar {left:0;right:auto;transform:none;width:min(300px,100%);max-width:100%;}
+ body.tl-reports-page .report-role-tab {font-size:11px;white-space:normal;}
+ body.tl-reports-page .table-wrapper {max-height:65dvh;}
+}
+
+/* Final filter toolbar alignment */
+body.tl-reports-page .report-toolbar .filter-area{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:14px;align-items:end;margin:0;}
+body.tl-reports-page .hr-filter-field{display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-width:0;margin:0;}
+body.tl-reports-page .hr-filter-field input:not([type=hidden]),body.tl-reports-page .hr-filter-field .hr-dd-btn,body.tl-reports-page .hr-filter-field .custom-date-input{height:44px;min-height:44px;width:100%;box-sizing:border-box;margin:0;}
+body.tl-reports-page .hr-filter-actions{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.4fr) minmax(0,1fr);gap:10px;align-items:center;justify-content:stretch;padding-top:14px;border-top:1px solid rgba(255,255,255,.08);}
+body.tl-reports-page .hr-filter-actions .glass-button,body.tl-reports-page .hr-filter-actions .report-month-picker,body.tl-reports-page .hr-filter-actions .custom-date-input{width:100%;min-width:0;max-width:100%;height:44px;min-height:44px;box-sizing:border-box;margin:0;grid-column:auto;}
+body.tl-reports-page .hr-filter-actions .glass-button{padding:0 8px;white-space:normal;text-align:center;line-height:1.2;}
+body.tl-reports-page .hr-filter-actions .glass-button svg{flex-shrink:0;}
+body.tl-reports-page .hr-filter-actions .report-month-picker .custom-calendar{width:300px;max-width:calc(100vw - 48px);left:auto;right:0;transform:none;}
+@media(max-width:900px){body.tl-reports-page .hr-filter-actions{grid-template-columns:repeat(6,minmax(0,1fr));}body.tl-reports-page .hr-filter-actions .glass-button{grid-column:span 2;}body.tl-reports-page .hr-filter-actions .report-month-picker,body.tl-reports-page .hr-filter-actions button[value=monthly]{grid-column:span 3;}}
+@media(max-width:560px){body.tl-reports-page .report-toolbar .filter-area{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}body.tl-reports-page .hr-filter-field:has(input[type=search]){grid-column:1/-1;}body.tl-reports-page .hr-filter-actions{grid-template-columns:repeat(2,minmax(0,1fr));}body.tl-reports-page .hr-filter-actions .glass-button{grid-column:auto;}body.tl-reports-page .hr-filter-actions button[value=daily],body.tl-reports-page .hr-filter-actions .report-month-picker,body.tl-reports-page .hr-filter-actions button[value=monthly]{grid-column:1/-1;}body.tl-reports-page .hr-filter-actions .report-month-picker .custom-calendar{left:0;right:auto;}}
+@media(max-width:360px){body.tl-reports-page .report-toolbar .filter-area{grid-template-columns:1fr;}}
 
 </style>
 {% endblock %}
@@ -531,18 +835,69 @@ body.tl-reports-page .hr-dd-opt.is-disabled{opacity:.4;cursor:not-allowed}
         <div class="hr-filter-actions">
           <button class="glass-button primary" type="submit"><i data-lucide="filter"></i> Apply filters</button>
           <a class="glass-button" href="?tab={{ tab }}"><i data-lucide="rotate-ccw"></i> Reset</a>
+<button type="submit" name="export" value="daily" class="glass-button export"><i data-lucide="file-spreadsheet"></i> Daily Excel</button>
+<div class="custom-date-picker report-date-picker report-month-picker"
+         data-month-picker>
+
+        <input
+            type="hidden"
+            name="month"
+            value="{{ export_month }}"
+            data-month-value
+        >
+        <button
+            type="button"
+            class="custom-date-input"
+            data-month-toggle
+            aria-haspopup="dialog"
+            aria-expanded="false"
+        >
+            <span data-month-display></span>
+            <i data-lucide="calendar-days"></i>
+        </button>
+
+        <div class="custom-calendar" data-month-calendar
+             role="dialog" aria-label="Choose report month">
+
+            <div class="calendar-header">
+                <button type="button" class="calendar-nav"
+                        data-month-prev aria-label="Previous year">
+                    <i data-lucide="chevron-left"></i>
+                </button>
+
+                <span class="calendar-month-title"
+                      data-month-year></span>
+
+                <button type="button" class="calendar-nav"
+                        data-month-next aria-label="Next year">
+                    <i data-lucide="chevron-right"></i>
+                </button>
+            </div>
+
+            <div class="calendar-months" data-month-grid></div>
+
+            <div class="calendar-footer">
+                <button type="button" class="calendar-footer-btn"
+                        data-month-clear>
+                    Clear
+                </button>
+
+                <button type="button" class="calendar-footer-btn"
+                        data-month-today>
+                    This month
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <button type="submit" name="export" value="monthly" class="glass-button export"><i data-lucide="file-spreadsheet"></i> Monthly Excel</button>
+
         </div>
       </form>
     </div>
 
-    <div id="hrRegion">
-    <div class="hr-stats">
-      <div class="hr-stat"><b>{{ total_reports }}</b>Reports</div>
-      <div class="hr-stat"><b>{{ completed_reports }}</b>Completed</div>
-      <div class="hr-stat"><b>{{ in_progress_reports }}</b>In progress</div>
-      <div class="hr-stat"><b>{{ pending_reports }}</b>Pending</div>
-    </div>
 
+    <div id="hrRegion">
     <div class="report-section">
       <div class="section-heading">
         <div class="section-title-block">
@@ -576,7 +931,7 @@ body.tl-reports-page .hr-dd-opt.is-disabled{opacity:.4;cursor:not-allowed}
                 <td><span class="status-badge{% if r.status == 'Completed' %} status-completed{% elif r.status == 'In Progress' %} status-progress{% elif r.status == 'Pending' %} status-pending{% endif %}">{{ r.status }}</span></td>
               </tr>
               {% empty %}
-              <tr><td colspan="7" class="empty-row">
+              <tr><td colspan="{% if tab == 'my' %}4{% else %}7{% endif %}" class="empty-row">
                 {% if tab == 'my' %}You have not submitted any reports in this date range.
                 {% else %}No reports found for these filters.{% endif %}
               </td></tr>
@@ -601,6 +956,197 @@ body.tl-reports-page .hr-dd-opt.is-disabled{opacity:.4;cursor:not-allowed}
 {% endblock %}
 
 {% block extra_js %}
+<script>
+window.initTeamReportMonthPickers = function (root = document) {
+
+    const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const fullMonths = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+    function closeAll() {
+        document.querySelectorAll("[data-month-picker].open").forEach(function (p) {
+            p.classList.remove("open");
+            p.querySelector("[data-month-toggle]")?.setAttribute("aria-expanded", "false");
+        });
+    }
+
+    root.querySelectorAll("[data-month-picker]").forEach(function (picker) {
+        if (picker.dataset.initialized === "true") return;
+        picker.dataset.initialized = "true";
+
+        const input = picker.querySelector("[data-month-value]");
+        const toggle = picker.querySelector("[data-month-toggle]");
+        const display = picker.querySelector("[data-month-display]");
+        const yearLabel = picker.querySelector("[data-month-year]");
+        const grid = picker.querySelector("[data-month-grid]");
+        const prev = picker.querySelector("[data-month-prev]");
+        const next = picker.querySelector("[data-month-next]");
+        const clear = picker.querySelector("[data-month-clear]");
+        const today = picker.querySelector("[data-month-today]");
+        const form = picker.closest("form");
+
+        if (!input || !toggle || !display || !grid) return;
+
+        const now = new Date();
+        let selected = parseValue(input.value);
+        let viewYear = selected ? selected.year : now.getFullYear();
+
+        function parseValue(value) {
+            const m = /^(\d{4})-(\d{2})$/.exec(value || "");
+            if (!m) return null;
+            const month = Number(m[2]);
+            if (month < 1 || month > 12) return null;
+            return { year: Number(m[1]), month: month - 1 };
+        }
+
+        function setValue(year, month) {
+            selected = { year, month };
+            viewYear = year;
+            input.value = year + "-" + String(month + 1).padStart(2, "0");
+        }
+
+        function updateDisplay() {
+            if (selected) {
+                display.textContent = fullMonths[selected.month] + " " + selected.year;
+                display.classList.remove("is-placeholder");
+            } else {
+                display.textContent = "Select month";
+                display.classList.add("is-placeholder");
+            }
+        }
+
+        function renderMonths() {
+            yearLabel.textContent = viewYear;
+            grid.innerHTML = "";
+            months.forEach(function (name, index) {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.className = "calendar-month";
+                b.textContent = name;
+                if (selected && selected.year === viewYear && selected.month === index) b.classList.add("is-selected");
+                if (now.getFullYear() === viewYear && now.getMonth() === index) b.classList.add("is-current");
+                b.addEventListener("click", function (e) {
+                    e.preventDefault(); e.stopPropagation();
+                    setValue(viewYear, index);
+                    updateDisplay(); renderMonths(); closePicker();
+                });
+                grid.appendChild(b);
+            });
+        }
+
+        function openPicker(e) {
+            if (e) { e.preventDefault(); e.stopPropagation(); }
+            closeAll();
+            picker.classList.add("open");
+            toggle.setAttribute("aria-expanded", "true");
+            renderMonths();
+        }
+
+        function closePicker() {
+            picker.classList.remove("open");
+            toggle.setAttribute("aria-expanded", "false");
+        }
+
+        toggle.addEventListener("click", function(e) { if (picker.classList.contains("open")) { e.preventDefault(); closePicker(); } else openPicker(e); });
+        prev.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); viewYear--; renderMonths(); });
+        next.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); viewYear++; renderMonths(); });
+        clear.addEventListener("click", function (e) {
+            e.preventDefault(); e.stopPropagation();
+            selected = null; input.value = ""; viewYear = now.getFullYear();
+            updateDisplay(); renderMonths(); closePicker();
+        });
+        today.addEventListener("click", function (e) {
+            e.preventDefault(); e.stopPropagation();
+            setValue(now.getFullYear(), now.getMonth());
+            updateDisplay(); renderMonths(); closePicker();
+        });
+
+        if (form) {
+            btn.disabled = [...type.options].every(o => o.disabled);
+  form.addEventListener("submit", function (e) {
+                if (e.submitter?.value === "monthly" && !input.value) { e.preventDefault(); openPicker(); }
+            });
+        }
+
+        updateDisplay();
+        renderMonths();
+    });
+
+    // Global listeners: bound only once, no matter how many times content is replaced
+    if (!window.tlMonthPickerGlobalBound) {
+        window.tlMonthPickerGlobalBound = true;
+        document.addEventListener("click", function (e) {
+            document.querySelectorAll("[data-month-picker].open").forEach(function (p) {
+                if (!p.contains(e.target)) {
+                    p.classList.remove("open");
+                    p.querySelector("[data-month-toggle]")?.setAttribute("aria-expanded", "false");
+                }
+            });
+        });
+        document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape") closeAll();
+        });
+    }
+
+    window.lucide?.createIcons();
+};
+
+document.addEventListener("DOMContentLoaded", function () {
+    window.initTeamReportMonthPickers();
+});
+</script>
+
+<script>
+window.hrInitDates = function () {
+  const inputs = document.querySelectorAll('.hr-filter-field input[type="date"]');
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const pad = n => String(n).padStart(2,'0');
+  const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  const pickers = [];
+  inputs.forEach(input => {
+    const wrap = document.createElement('div');
+    wrap.className = 'report-date-picker';
+    input.before(wrap); wrap.append(input); input.type = 'hidden';
+    const trigger = document.createElement('button');
+    trigger.type = 'button'; trigger.className = 'custom-date-input';
+    trigger.setAttribute('aria-expanded','false');
+    trigger.setAttribute('aria-label', input.name === 'from' ? 'From date' : 'To date');
+    trigger.innerHTML = '<span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h1m6 0h1m-8 3h1m6 0h1"/></svg>';
+    const panel = document.createElement('div'); panel.className = 'custom-calendar';
+    panel.innerHTML = `<div class="calendar-header"><button type="button" class="calendar-nav" data-nav="-1" aria-label="Previous month">&#8249;</button><span class="calendar-month-title"></span><button type="button" class="calendar-nav" data-nav="1" aria-label="Next month">&#8250;</button></div><div class="calendar-weekdays">${['SU','MO','TU','WE','TH','FR','SA'].map(d=>`<span>${d}</span>`).join('')}</div><div class="calendar-days"></div><div class="calendar-footer"><button type="button" class="calendar-footer-btn" data-action="clear">Clear</button><button type="button" class="calendar-footer-btn" data-action="today">Today</button></div>`;
+    wrap.append(trigger,panel);
+    let view = new Date();
+    function sync(){const label=trigger.querySelector('span'); label.textContent=input.value ? input.value.split('-').reverse().join('-') : 'dd-mm-yyyy'; label.classList.toggle('is-placeholder',!input.value);}
+    function close(){wrap.classList.remove('open');trigger.setAttribute('aria-expanded','false');}
+    function choose(value){input.value=value;sync();input.dispatchEvent(new Event('change',{bubbles:true}));close();trigger.focus();}
+    function render(){
+      const y=view.getFullYear(), m=view.getMonth();
+      panel.querySelector('.calendar-month-title').textContent=months[m]+' '+y;
+      const grid=panel.querySelector('.calendar-days');grid.replaceChildren();
+      const offset=new Date(y,m,1).getDay();
+      const count=Math.ceil((offset+new Date(y,m+1,0).getDate())/7)*7;
+      for(let i=0;i<count;i++){
+        const d=new Date(y,m,1-offset+i), value=iso(d), b=document.createElement('button');
+        b.type='button';b.className='calendar-day';b.textContent=d.getDate();b.setAttribute('aria-label',value);
+        b.classList.toggle('is-muted',d.getMonth()!==m);b.classList.toggle('is-today',value===iso(new Date()));b.classList.toggle('is-selected',value===input.value);b.setAttribute('aria-pressed',String(value===input.value));
+        b.addEventListener('click',()=>choose(value));grid.append(b);
+      }
+    }
+    pickers.push(close);sync();
+    trigger.addEventListener('click',()=>{
+      const wasOpen=wrap.classList.contains('open');pickers.forEach(fn=>fn());if(wasOpen)return;
+      view=input.value?new Date(input.value+'T00:00:00'):new Date();render();wrap.classList.add('open');trigger.setAttribute('aria-expanded','true');
+      const rect=trigger.getBoundingClientRect(), h=panel.offsetHeight;wrap.classList.toggle('up',innerHeight-rect.bottom<h+12 && rect.top>h+12);
+    });
+    panel.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click',()=>{view=new Date(view.getFullYear(),view.getMonth()+Number(b.dataset.nav),1);render();}));
+    panel.querySelector('[data-action="clear"]').addEventListener('click',()=>choose(''));
+    panel.querySelector('[data-action="today"]').addEventListener('click',()=>choose(iso(new Date())));
+    document.addEventListener('click',e=>{if(!wrap.contains(e.target))close();});
+    wrap.addEventListener('keydown',e=>{if(e.key==='Escape'){close();trigger.focus();}});
+  });
+};
+window.hrInitDates();
+</script>
+
 {% if tab == 'my' %}
 <script>
 (function () {
@@ -615,6 +1161,7 @@ body.tl-reports-page .hr-dd-opt.is-disabled{opacity:.4;cursor:not-allowed}
   }
   form.addEventListener("submit", function (e) {
     e.preventDefault();
+    const submittedType = type.value;
     btn.disabled = true;
     msg.textContent = "";
     fetch(window.location.pathname, {
@@ -625,7 +1172,7 @@ body.tl-reports-page .hr-dd-opt.is-disabled{opacity:.4;cursor:not-allowed}
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
         msg.textContent = res.d.message || "";
-        if (res.ok) { window.location.href = "?tab=my"; } else { btn.disabled = false; }
+        if (res.ok) { form.reset(); type.querySelector('option[value="' + submittedType + '"]').disabled = true; type.querySelector('option[value="' + submittedType + '"]').textContent += ' (submitted today)'; const available = [...type.options].find(o => !o.disabled); if (available) type.value = available.value; type.dispatchEvent(new Event('change', {bubbles:true})); form.querySelector('[name="status"]').dispatchEvent(new Event('change', {bubbles:true})); btn.disabled = !available; window.hrRefreshReports?.(); } else { btn.disabled = false; }
       })
       .catch(function () { msg.textContent = "Network error. Please try again."; btn.disabled = false; });
   });
@@ -720,19 +1267,22 @@ body.tl-reports-page .hr-dd-opt.is-disabled{opacity:.4;cursor:not-allowed}
   if (window.hrReportsLive) return;
   window.hrReportsLive = true;
   let pending = null;
-  async function refresh() {
+  async function refresh(target = location.href, navigate = false) {
     const cur = document.getElementById('hrRegion');
-    if (!cur || document.hidden || pending) return;
-    if (document.querySelector('.hr-dd.open')) return;
+    if (!cur || document.hidden) return;
+    if (pending) { if (!navigate) return; pending.abort(); }
+    if (!navigate && document.querySelector('.hr-dd.open, .report-date-picker.open')) return;
     const ctl = new AbortController(); pending = ctl;
     const timer = setTimeout(() => ctl.abort(), 12000);
     try {
-      const r = await fetch(location.href, {credentials: 'same-origin', cache: 'no-store',
+      const r = await fetch(target, {credentials: 'same-origin', cache: 'no-store',
         headers: {'Accept': 'text/html'}, signal: ctl.signal});
       if (!r.ok || r.redirected) return;
       const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
       const next = doc.getElementById('hrRegion');
-      if (!next || next.innerHTML === cur.innerHTML) return;
+      if (!next || ctl.signal.aborted) return;
+      if (navigate) history.pushState(null, "", target);
+      if (next.innerHTML === cur.innerHTML) return;
       const box = document.querySelector('.dashboard-box'), page = box ? box.scrollTop : 0;
       const wrap = cur.querySelector('.table-wrapper');
       const top = wrap ? wrap.scrollTop : 0, left = wrap ? wrap.scrollLeft : 0;
@@ -742,12 +1292,24 @@ body.tl-reports-page .hr-dd-opt.is-disabled{opacity:.4;cursor:not-allowed}
       if (box) box.scrollTop = page;
       window.lucide?.createIcons();
     } catch (_) { /* try again next tick */ }
-    finally { clearTimeout(timer); pending = null; }
+    finally { clearTimeout(timer); if (pending === ctl) pending = null; }
   }
+  document.addEventListener('submit', e => {
+    if (!e.target.matches('.filter-area') || e.defaultPrevented || e.submitter?.name === 'export') return;
+    e.preventDefault(); const params = new URLSearchParams(new FormData(e.target)); params.delete('month');
+    refresh(location.pathname + '?' + params, true);
+  });
+  document.addEventListener('click', e => {
+    const a = e.target.closest('.hr-pager a');
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault(); refresh(a.href, true);
+  });
+  window.addEventListener('popstate', () => location.reload());
+  window.hrRefreshReports = () => refresh();
   setInterval(refresh, 15000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
-  window.addEventListener('focus', refresh);
-  window.addEventListener('online', refresh);
+  window.addEventListener('focus', () => refresh());
+  window.addEventListener('online', () => refresh());
 })();
 </script>
 {% endblock %}
