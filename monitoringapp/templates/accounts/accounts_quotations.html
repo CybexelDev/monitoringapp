@@ -65,7 +65,11 @@
     .accounts-quotations-page .quotation-filters {
         display: grid;
         grid-template-columns: minmax(220px, 1.4fr) repeat(2, minmax(145px, .8fr)) auto auto;
-        align-items: center;.accounts-quotations-page .quotation-date-filter {
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+.accounts-quotations-page .quotation-date-filter {
     display: flex;
     flex-direction: column;
     gap: 5px;
@@ -87,11 +91,6 @@
     color: #ff929d;
     font-size: 12px;
 }
-        gap: 10px;
-        margin-bottom: 20px;
-    }
-
-
     .accounts-quotations-page .quotation-filters input,
     .accounts-quotations-page .quotation-filters select {
         width: 100%;
@@ -288,7 +287,7 @@
     }
 
 
-/* A4 Quotation Editor Modal */
+/* ===== CYBEXEL PDF STYLE QUOTATION ===== */
 .quotation-editor-modal {
     display: none;
     position: fixed;
@@ -328,7 +327,7 @@
 
 .quotation-editor-scroll {
     flex: 1;
-    overflow-y: auto;
+    overflow: auto;
     padding: 25px 10px;
 }
 
@@ -338,25 +337,29 @@
     min-height: 297mm;
     box-sizing: border-box;
     margin: 0 auto 25px;
-    padding: 19mm 18mm;
+    padding: 17mm 17mm 20mm;
     background: #fff;
-    color: #292536;
-    font-family: Arial, sans-serif;
+    color: #252525;
+    font-family: Arial, Helvetica, sans-serif;
     box-shadow: 0 8px 35px rgba(0,0,0,.35);
     overflow: hidden;
 }
 
 .quotation-a4-page::before {
-    content: "CYBEXEL";
+    content: "";
     position: absolute;
-    top: 43%;
+    top: 50%;
     left: 50%;
-    transform: translate(-50%, -50%) rotate(-35deg);
-    font-size: 65px;
-    font-weight: 800;
-    letter-spacing: 8px;
-    color: rgba(110, 75, 170, .045);
+    transform: translate(-50%, -50%);
+    width: 76%;
+    height: 210px;
+    background-image: url("{% static 'images/cybexel_logo.webp' %}");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+    opacity: 0.16;
     pointer-events: none;
+    z-index: 0;
 }
 
 .quotation-a4-content {
@@ -367,73 +370,145 @@
 .quotation-a4-header {
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    border-bottom: 3px solid #7650bd;
-    padding-bottom: 15px;
-    margin-bottom: 30px;
+    align-items: flex-start;
+    gap: 20px;
+    border-bottom: 2px solid #2877b8;
+    padding-bottom: 13px;
+    margin-bottom: 22px;
 }
 
 .quotation-a4-brand {
-    color: #56358f;
-    font-size: 25px;
+    color: #173d63;
+    font-size: 27px;
     font-weight: 800;
-    letter-spacing: 1px;
+    letter-spacing: 1.2px;
 }
 
 .quotation-a4-small {
-    color: #777184;
-    font-size: 10px;
+    color: #333;
+    font-size: 9px;
     text-align: right;
-    line-height: 1.7;
+    line-height: 1.65;
 }
 
 .quotation-a4-title {
-    color: #59388f;
-    font-size: 28px;
+    position: relative;
+    color: #1769a8;
+    font-size: 23px;
     font-weight: 800;
-    margin: 25px 0;
+    text-align: center;
+    letter-spacing: 2px;
+    margin: 22px 0;
+    padding: 9px 0;
+    border-top: 1px solid #2877b8;
+    border-bottom: 1px solid #2877b8;
 }
 
 .quotation-a4-section {
-    margin: 24px 0;
+    margin: 19px 0;
+    position: relative;
 }
 
 .quotation-a4-section h3 {
-    color: #5d3b91;
-    font-size: 15px;
-    border-bottom: 1px solid #ddd5eb;
-    padding-bottom: 8px;
-    margin-bottom: 12px;
+    color: #1769a8;
+    font-size: 13px;
+    font-weight: 800;
+    text-transform: uppercase;
+    margin: 0 0 9px;
+    padding-bottom: 5px;
 }
 
 .quotation-a4-section p,
 .quotation-a4-section li {
-    font-size: 12px;
-    line-height: 1.8;
-    color: #514d5c;
+    font-size: 10.5px;
+    line-height: 1.7;
+    color: #333;
+}
+
+.quotation-a4-section ul {
+    padding-left: 20px;
+    margin: 7px 0;
 }
 
 .quotation-a4-editable {
     outline: none;
-    border-radius: 3px;
+    border-radius: 2px;
 }
 
 .quotation-a4-editable:focus {
-    background: #f8f4ff;
-    box-shadow: 0 0 0 2px rgba(121,80,216,.2);
+    background: #f1f8fd;
+    box-shadow: 0 0 0 2px rgba(40,119,184,.18);
 }
 
 .quotation-a4-footer {
     position: absolute;
-    bottom: 12mm;
-    left: 18mm;
-    right: 18mm;
-    padding-top: 10px;
-    border-top: 1px solid #ddd5eb;
+    bottom: 10mm;
+    left: 17mm;
+    right: 17mm;
+    padding-top: 8px;
+    border-top: 1px solid #b9cbd8;
     display: flex;
     justify-content: space-between;
-    color: #827b90;
+    color: #526574;
     font-size: 9px;
+}
+
+/* Customer and quotation details */
+.quotation-customer-details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+    margin: 18px 0;
+}
+
+.quotation-info-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 10px;
+}
+
+.quotation-info-table td {
+    padding: 5px 7px;
+    border: 1px solid #c9d5df;
+}
+
+/* Pricing table */
+.quotation-pricing-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0;
+    font-size: 9px;
+}
+
+.quotation-pricing-table th {
+    background: #1769a8;
+    color: #fff;
+    font-weight: 700;
+    text-align: left;
+    padding: 9px 7px;
+    border: 1px solid #1769a8;
+}
+
+.quotation-pricing-table td {
+    padding: 9px 7px;
+    border: 1px solid #aebdca;
+    color: #292929;
+    vertical-align: top;
+}
+
+.quotation-grand-total {
+    text-align: right;
+    color: #1769a8;
+    font-size: 15px;
+    font-weight: 800;
+    margin-top: 15px;
+}
+
+.quotation-signature-line {
+    display: inline-block;
+    min-width: 220px;
+    border-bottom: 1px solid #333;
+    margin-top: 25px;
 }
 
 @media (max-width: 760px) {
@@ -441,16 +516,21 @@
         padding: 8px;
     }
 
-    .quotation-a4-page {
-        width: 100%;
-        min-height: 297mm;
-        padding: 14mm 12mm;
-    }
-
     .quotation-editor-toolbar {
         flex-wrap: wrap;
     }
+
+    .quotation-editor-scroll {
+        padding: 15px 5px;
+    }
+
+    .quotation-a4-page {
+        margin-left: 0;
+        margin-right: 0;
+    }
 }
+
+
 /* View Quotation Modal */
 #quotationViewModal .quotation-editor-scroll {
     display: flex;
@@ -568,6 +648,32 @@
     opacity: .6;
     cursor: not-allowed;
 }
+
+/* Shared document layout */
+.quotation-a4-header { border:0; padding-bottom:4px; margin-bottom:10px; }
+.quotation-a4-title { display:flex; align-items:center; gap:12px; color:#171717; font-size:22px; letter-spacing:0; margin:10px 0 16px; padding:0; border:0; }
+.quotation-a4-title::before,.quotation-a4-title::after { content:""; flex:1; height:1px; background:#5086b8; }
+.quotation-a4-section { margin:14px 0; }
+.quotation-a4-section h3 { font-size:14px; font-weight:700; margin:0 0 6px; padding:0; }
+.quotation-a4-section p,.quotation-a4-section li { font-size:12px; line-height:1.5; }
+.quotation-a4-section p { margin:6px 0; }
+.quotation-a4-small,.quotation-info-table { font-size:10px; }
+.quotation-pricing-table { font-size:11px; table-layout:fixed; overflow-wrap:anywhere; }
+.quotation-pricing-table th,.quotation-pricing-table td { padding:7px 6px; }
+.quotation-a4-page { height:297mm; min-height:297mm; }
+.quotation-a4-content { overflow-wrap:anywhere; }
+.quotation-editor-toolbar { flex-wrap:wrap; }
+.quotation-tools { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.quotation-tools select { padding:7px; color:#222; background:white; border-radius:5px; }
+.quotation-tools button,.quotation-row-tools button { font-size:12px; }
+.quotation-row-tools { display:flex; gap:8px; margin:6px 0; }
+.quotation-row-tools button { border:1px solid #b9cbd8; background:#fff; color:#1769a8; padding:5px 9px; border-radius:4px; cursor:pointer; }
+@media print { [data-editor-only] { display:none!important; } }
+
+:is(#quotationEditorModal, #quotationViewModal) .quotation-section-remove { position:absolute; right:0; top:0; transform:translateY(-100%); font:10px Arial,sans-serif; padding:3px 6px; border:1px solid #cbd5e1; border-radius:4px; background:#fff; color:#64748b; cursor:pointer; opacity:0; pointer-events:none; }
+:is(#quotationEditorModal, #quotationViewModal) .quotation-a4-section:hover > .quotation-section-remove,
+:is(#quotationEditorModal, #quotationViewModal) .quotation-a4-section:focus-within > .quotation-section-remove { opacity:1; pointer-events:auto; }
+@media (hover:none) { :is(#quotationEditorModal, #quotationViewModal) .quotation-section-remove { opacity:1; pointer-events:auto; } }
 </style>
 
 <style>
@@ -679,6 +785,71 @@
   .accounts-quotations-page .quotation-filters input,
   .accounts-quotations-page .quotation-filters select{font-size:16px}
 }
+
+/* Refined document and responsive editor */
+.quotation-a4-header { align-items:flex-start; gap:16px; margin:0 0 8px; padding:0; }
+.quotation-a4-header img { max-width:100%; }
+.quotation-a4-small { font-size:10px; line-height:1.5; text-align:right; min-width:0; }
+.quotation-a4-title { font-size:22px; font-weight:700; line-height:1.25; gap:12px; margin:12px 0 18px; }
+.quotation-a4-section { margin:12px 0; }
+.quotation-a4-section h3 { font-size:13px; line-height:1.35; font-weight:700; }
+.quotation-a4-section p,.quotation-a4-section li { line-height:1.55; }
+.quotation-customer-details { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; gap:20px; margin:12px 0 18px; }
+.quotation-customer-details .quotation-a4-section { margin:0; }
+.quotation-info-table td { vertical-align:top; }
+.quotation-pricing-table[data-pricing] th:nth-child(1) { width:9%; }
+.quotation-pricing-table[data-pricing] th:nth-child(2) { width:24%; }
+.quotation-pricing-table[data-pricing] th:nth-child(3) { width:35%; }
+.quotation-pricing-table[data-pricing] th:nth-child(4) { width:13%; }
+.quotation-pricing-table[data-pricing] th:nth-child(5) { width:19%; }
+.quotation-pricing-table[data-pricing] td:nth-child(1),.quotation-pricing-table[data-pricing] td:nth-child(4) { text-align:center; }
+.quotation-pricing-table[data-pricing] td:last-child { text-align:right; }
+.quotation-editor-modal { box-sizing:border-box; height:100dvh; min-height:0; overflow:hidden; }
+.quotation-editor-modal .quotation-editor-toolbar { flex:0 0 auto; min-width:0; padding:12px 16px; gap:10px; border-radius:12px; }
+.quotation-toolbar-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-width:0; }
+.quotation-editor-modal .quotation-editor-toolbar button { min-height:34px; padding:6px 10px; border-radius:7px; font-size:12px; }
+.quotation-editor-modal .quotation-editor-scroll { min-height:0; min-width:0; flex:1 1 0; overflow:auto; overscroll-behavior:contain; padding:16px 10px; display:flex; flex-direction:column; align-items:safe center; gap:18px; }
+.quotation-editor-modal .quotation-a4-page,.quotation-editor-modal .quotation-view-page { flex:0 0 auto; margin:0; }
+.quotation-editor-modal .quotation-view-frame { display:block; }
+@media(max-width:760px) { .quotation-editor-modal { padding:6px; } .quotation-editor-modal .quotation-editor-toolbar { padding:8px; max-height:42dvh; overflow:auto; } .quotation-editor-modal .quotation-editor-scroll { align-items:flex-start; padding:10px 4px; } .quotation-toolbar-actions { width:100%; } .quotation-editor-modal .quotation-editor-toolbar strong { font-size:15px; } }
+
+</style>
+
+<style>
+:is(#quotationEditorModal, #quotationViewModal) {position:fixed; inset:0; width:100%; height:100%; height:100dvh; padding:clamp(8px,3vh,28px) clamp(8px,3vw,32px); align-items:center; justify-content:center; background:rgba(8,7,14,.76); overscroll-behavior:none;}
+:is(#quotationEditorModal, #quotationViewModal) .quotation-popup-shell {display:flex; flex-direction:column; width:min(1080px,100%); height:min(900px,100%); min-height:0; min-width:0; overflow:hidden; border:1px solid #40394d; border-radius:18px; background:#17141e; box-shadow:0 24px 80px #0008;}
+:is(#quotationEditorModal, #quotationViewModal) .quotation-editor-toolbar {border:0; border-bottom:1px solid #383142; border-radius:0; background:#211c2c; box-shadow:none; padding:12px 18px; max-height:35%; overflow:auto; flex:0 0 auto;}
+:is(#quotationEditorModal, #quotationViewModal) .quotation-editor-scroll {flex:1 1 0; min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; padding:18px 12px; align-items:center; background:#15131c; overflow-anchor:none;}
+:is(#quotationEditorModal, #quotationViewModal) .quotation-popup-footer {display:flex; align-items:center; justify-content:space-between; gap:8px; padding:12px 18px; background:#211c2c; border-top:1px solid #383142; flex:0 0 auto; color:#aaa3ba; font-size:12px;}
+:is(#quotationEditorModal, #quotationViewModal) .quotation-popup-actions {display:flex; gap:8px; align-items:center;}
+:is(#quotationEditorModal, #quotationViewModal) .quotation-popup-actions button {border:1px solid #54466c; border-radius:8px; padding:9px 14px; color:#fff; background:#7950d8; cursor:pointer; display:inline-flex; align-items:center; gap:6px; font-size:13px;}
+:is(#quotationEditorModal, #quotationViewModal)
+.quotation-popup-actions
+:is(#closeQuotationEditor, #closeQuotationView) {
+    background: #17141e;
+    color: #ddd6ed;
+}
+:is(#quotationEditorModal, #quotationViewModal) .quotation-popup-actions button:disabled {opacity:.6; cursor:wait;}
+@media(max-width:760px){:is(#quotationEditorModal, #quotationViewModal) {padding:8px;} :is(#quotationEditorModal, #quotationViewModal) .quotation-popup-shell {border-radius:12px;} :is(#quotationEditorModal, #quotationViewModal) .quotation-editor-toolbar {padding:8px; max-height:36%;} :is(#quotationEditorModal, #quotationViewModal) .quotation-editor-scroll {padding:10px 4px;} :is(#quotationEditorModal, #quotationViewModal) .quotation-popup-footer {padding:8px;} :is(#quotationEditorModal, #quotationViewModal) .quotation-popup-actions button {padding:8px; font-size:12px;}}
+
+.accounts-quotations-page .quotation-table{min-width:650px;table-layout:auto}
+.accounts-quotations-page .quotation-table th,.accounts-quotations-page .quotation-table td{padding:14px 16px;font-size:13px;vertical-align:middle}
+.accounts-quotations-page .quotation-table th{font-size:11px;color:#bdb5ce}
+.accounts-quotations-page .quotation-table td:nth-child(2){white-space:normal;overflow-wrap:anywhere;min-width:120px}
+.accounts-quotations-page .quotation-table :is(th,td):nth-child(4){text-align:right;font-variant-numeric:tabular-nums}
+.accounts-quotations-page .quotation-table :is(th,td):last-child{text-align:center}
+.quotation-row-actions{display:flex;justify-content:center;gap:6px}
+.accounts-quotations-page .quotation-table td .quotation-button{margin:0;width:34px;height:34px;min-height:34px!important;padding:7px!important}
+.accounts-quotations-page .quotation-filters{grid-template-columns:minmax(160px,1.4fr) repeat(2,minmax(125px,1fr)) auto auto}
+.quotation-tools{width:100%;gap:8px}.q-tool-group{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:4px;border:1px solid #40394d;border-radius:8px;background:#17141e}
+#quotationEditorModal .quotation-tools button{background:#292436;border:1px solid transparent;min-height:34px;padding:7px 9px;justify-content:center;color:#eee8fa;box-shadow:none}
+#quotationEditorModal .quotation-tools button:hover,#quotationEditorModal .quotation-tools button[aria-pressed=true]{background:#55368a;border-color:#9974e0}
+.quotation-tools button svg{width:16px;height:16px}.quotation-tools select{background:#292436;color:#eee8fa;border:1px solid #51465f;min-height:34px;max-width:145px;font-size:12px}
+#quotationEditorModal .quotation-editor-toolbar{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.quotation-a4-page *{box-sizing:border-box}
+@media(max-width:900px){.accounts-quotations-page .quotation-filters{grid-template-columns:1fr 1fr}.accounts-quotations-page .quotation-filters input[name=q]{grid-column:1/-1}}
+@media(max-width:600px){.accounts-quotations-page .quotation-panel{padding:12px}.accounts-quotations-page .quotation-panel-heading{gap:10px}.accounts-quotations-page .quotation-filters{padding:10px;gap:8px}.accounts-quotations-page .quotation-table th,.accounts-quotations-page .quotation-table td{padding:10px;font-size:12px}.quotation-tools{gap:4px}.q-tool-group{padding:3px;gap:3px}#quotationEditorModal .quotation-tools button{min-height:36px;padding:6px}.quotation-popup-footer{flex-wrap:wrap}.quotation-popup-actions{margin-left:auto}.quotation-tools select{max-width:125px;font-size:16px}}
+@media(max-width:360px){.accounts-quotations-page .quotation-filters{grid-template-columns:1fr}}
 </style>
 <section class="quotation-panel">
 
@@ -702,7 +873,7 @@
         type="search"
         name="q"
         value="{{ query }}"
-        placeholder="Search quotation number, customer or project..."
+        placeholder="Search quotation number or customer..."
         aria-label="Search quotations"
     >
 
@@ -756,11 +927,11 @@
         <table class="quotation-table">
             <thead>
                 <tr>
-                    <th>Quotation Number</th>
+                    <th>Quotation No.</th>
                     <th>Customer</th>
-                    <th>Project</th>
-                    <th>Quotation Date</th>
-                    <th>Valid Until</th>
+                    
+                    <th>Date</th>
+                    
                     <th>Total Amount</th>
                     <th>Actions</th>
                 </tr>
@@ -779,23 +950,17 @@
                             {{ quotation.customer_name|default:quotation.company_name|default:"—" }}
                         </td>
 
-                        <td>{{ quotation.project_title|default:"—" }}</td>
+                        
 
                         <td>{{ quotation.quotation_date|date:"d M Y" }}</td>
 
-                        <td>
-                            {% if quotation.valid_until %}
-                                {{ quotation.valid_until|date:"d M Y" }}
-                            {% else %}
-                                —
-                            {% endif %}
-                        </td>
+                        
 
                         <td>₹{{ quotation.total_amount|floatformat:2 }}</td>
 
                     
 
-                        <td><button
+                        <td><div class="quotation-row-actions"><button
     type="button"
     class="quotation-button quotation-download-trigger"
     data-view-url="{% url 'accounts_quotation_view' quotation.pk %}"
@@ -834,14 +999,12 @@
     <i data-lucide="trash-2" size="15"></i>
     
 </button>
-
-
-</td>
+</div></td>
                     </tr>
 
                 {% empty %}
                     <tr>
-                        <td colspan="7">
+                        <td colspan="5">
                             <div class="quotation-empty">
                                 <div class="quotation-empty-icon">
                                     <i data-lucide="file-text" size="25" aria-hidden="true"></i>
@@ -888,18 +1051,386 @@
 </section>
 
 
-<div class="quotation-editor-modal" id="quotationEditorModal">
+<div class="quotation-editor-modal" id="quotationEditorModal" role="dialog" aria-modal="true" aria-labelledby="quotationEditorHeading">
+<div class="quotation-popup-shell">
 
     <div class="quotation-editor-toolbar">
         <div>
-            <strong>Quotation Document Editor</strong>
+            <strong id="quotationEditorHeading">Quotation Document Editor</strong>
             <div style="font-size:11px;color:#aaa3ba;margin-top:4px;">
-                A4 Portrait · Four Pages
+                A4 Portrait · Dynamic Pages
             </div>
         </div>
 
-       <div style="display:flex; gap:10px; align-items:center;">
-    <button type="button" id="saveQuotationButton">
+       <div class="quotation-toolbar-actions">
+    <div class="quotation-tools" id="quotationTools">
+<div class="q-tool-group"><select id="quotationFont" aria-label="Font family"><option>Arial</option><option>Calibri</option><option>Georgia</option><option>Verdana</option><option>Times New Roman</option></select><select id="quotationSize" aria-label="Font size"><option value="2">10 px</option><option value="3" selected>12 px</option><option value="4">14 px</option><option value="5">18 px</option></select></div>
+<div class="q-tool-group"><button type="button" data-format="bold" title="Bold" aria-label="Bold"><i data-lucide="bold"></i></button><button type="button" data-format="italic" title="Italic" aria-label="Italic"><i data-lucide="italic"></i></button><button type="button" data-format="underline" title="Underline" aria-label="Underline"><i data-lucide="underline"></i></button><button type="button" data-format="justifyLeft" title="Align left" aria-label="Align left"><i data-lucide="align-left"></i></button><button type="button" data-format="justifyCenter" title="Align center" aria-label="Align center"><i data-lucide="align-center"></i></button><button type="button" data-format="justifyRight" title="Align right" aria-label="Align right"><i data-lucide="align-right"></i></button><button type="button" data-format="justifyFull" title="Justify" aria-label="Justify"><i data-lucide="align-justify"></i></button><button type="button" data-format="insertUnorderedList" title="Bullet list" aria-label="Bullet list"><i data-lucide="list"></i></button><button type="button" data-format="insertOrderedList" title="Numbered list" aria-label="Numbered list"><i data-lucide="list-ordered"></i></button><button type="button" data-format="removeFormat" title="Clear formatting" aria-label="Clear formatting"><i data-lucide="eraser"></i></button></div><div class="q-tool-group"><button type="button" id="quotationAddTable">+ Table</button><button type="button" id="quotationAddPage">+ Page</button><button type="button" id="quotationRemovePage">Remove page</button></div>
+</div>
+</div>
+</div>
+
+    <div class="quotation-editor-scroll">
+
+
+<!-- PAGE 1 -->
+<div class="quotation-a4-page">
+    <div class="quotation-a4-content">
+
+        <div class="quotation-a4-header">
+            <div style="display:flex; align-items:center; flex-shrink:0;">
+    <img
+        src="{% static 'images/cybexel_logo.webp' %}"
+        alt="Cybexel Technologies Private Limited"
+        style="
+            width:220px;
+            height:auto;
+            display:block;
+            object-fit:contain;
+        "
+    >
+</div>
+
+            <div class="quotation-a4-small">
+                <strong>CYBEXEL TECHNOLOGIES</strong><br>
+                4th Floor, C Tower,<br>
+                Alfa Horizon, Vallarpadam,<br>
+                Kochi, Ernakulam, Kerala 682504<br>
+                <strong>Phone:</strong> +91 97453 06201, +91 75102 22287<br>
+                <strong>Email:</strong> cybexeltechnologies@gmail.com<br>
+                CIN: U73100KL2025PTC095240<br>
+                GST IN: 32AAMCC8482F1ZH
+            </div>
+        </div>
+
+        <h1 class="quotation-a4-title quotation-a4-editable"
+            contenteditable="true">QUOTATION</h1>
+
+        <div class="quotation-customer-details">
+
+            <div class="quotation-a4-section">
+                <h3>Customer Info</h3>
+                <p contenteditable="true"
+                   class="quotation-a4-editable"
+                   data-field="customer_info">
+                    Customer Name: [Enter Customer Name]<br>
+                    Company: [Enter Company Name]<br>
+                    Email: [Enter Email]<br>
+                    Phone: [Enter Phone]<br>
+                    Address: [Enter Address]
+                </p>
+            </div>
+
+            <div>
+                <table class="quotation-info-table">
+                    <tr>
+                        <td><strong>Date</strong></td>
+                        <td data-meta="quotation_date" contenteditable="true">DD/MM/YYYY</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Quote No</strong></td>
+                        <td data-meta="quotation_number" contenteditable="true">CYBQT-XXXX</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Customer ID</strong></td>
+                        <td data-meta="customer_id" contenteditable="true">CUST-XXXX</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Valid Until</strong></td>
+                        <td data-meta="valid_until" contenteditable="true">DD/MM/YYYY</td>
+                    </tr>
+                </table>
+
+                <p contenteditable="true"
+                   class="quotation-a4-editable"
+                   data-field="quotation_info"
+                   style="display:none">
+                    Quotation Number: CYBQT-XXXX<br>
+                    Date: DD/MM/YYYY<br>
+                    Valid Until: DD/MM/YYYY
+                </p>
+            </div>
+
+        </div>
+
+        <div class="quotation-a4-section">
+            <h3>ABOUT US</h3>
+            <p contenteditable="true" class="quotation-a4-editable">
+                [Enter Cybexel company introduction and background here.]
+            </p>
+        </div>
+
+        <div class="quotation-a4-section">
+            <h3>PROJECT OVERVIEW</h3>
+            <p contenteditable="true"
+               class="quotation-a4-editable"
+               data-field="project_overview">
+                [Describe the proposed project, its purpose and the
+                solution offered to the customer.]
+            </p>
+        </div>
+
+        <div class="quotation-a4-section">
+            <h3>GOALS &amp; OBJECTIVES</h3>
+            <div contenteditable="true" class="quotation-a4-editable">
+                <ul>
+                    <li>[Project objective one]</li>
+                    <li>[Project objective two]</li>
+                    <li>[Project objective three]</li>
+                    <li>[Expected business outcome]</li>
+                </ul>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="quotation-a4-footer">
+        <span>CYBEXEL TECHNOLOGIES PRIVATE LIMITED</span>
+        <span>Page 01</span>
+    </div>
+</div>
+
+
+<!-- PAGE 2 -->
+<div class="quotation-a4-page">
+    <div class="quotation-a4-content">
+
+        <div class="quotation-a4-section">
+            <h3>PROJECT SCOPE &amp; KEY DELIVERABLES:</h3>
+
+            <p contenteditable="true" class="quotation-a4-editable">
+                [Describe the complete scope of work, proposed solution
+                and services included in this quotation.]
+            </p>
+        </div>
+
+        <div class="quotation-a4-section">
+            <h3>KEY DELIVERABLES</h3>
+
+            <div contenteditable="true" class="quotation-a4-editable">
+                <ul>
+                    <li><strong>01. [Deliverable Name]:</strong>
+                        [Describe the deliverable and included features.]</li>
+                    <li><strong>02. [Deliverable Name]:</strong>
+                        [Describe the deliverable and included features.]</li>
+                    <li><strong>03. [Deliverable Name]:</strong>
+                        [Describe the deliverable and included features.]</li>
+                    <li><strong>04. [Deliverable Name]:</strong>
+                        [Describe the deliverable and included features.]</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="quotation-a4-section">
+            <h3>PRICING DETAIL:</h3>
+
+            <table class="quotation-pricing-table" data-pricing="true" contenteditable="true">
+                <thead>
+                    <tr>
+                        <th>S.No</th>
+                        <th>Service</th>
+                        <th>Features Included</th>
+                        <th>Quantity</th>
+                        <th>Price (₹)</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr>
+                        <td>01</td>
+                        <td>[Service Name]</td>
+                        <td>[Features and description]</td>
+                        <td>1</td>
+                        <td>0.00</td>
+                    </tr>
+                    <tr>
+                        <td>02</td>
+                        <td>[Service Name]</td>
+                        <td>[Features and description]</td>
+                        <td>1</td>
+                        <td>0.00</td>
+                    </tr>
+                    <tr>
+                        <td>03</td>
+                        <td>[Service Name]</td>
+                        <td>[Features and description]</td>
+                        <td>1</td>
+                        <td>0.00</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="quotation-grand-total"
+                 contenteditable="true"
+                 data-field="grand_total">
+                Grand Total: ₹0.00
+            </div>
+        </div>
+
+        <div class="quotation-a4-section">
+            <p contenteditable="true" class="quotation-a4-editable">
+                [Add any additional pricing notes, payment milestones
+                or applicable tax information.]
+            </p>
+        </div>
+
+    </div>
+
+    <div class="quotation-a4-footer">
+        <span>CYBEXEL TECHNOLOGIES PRIVATE LIMITED</span>
+        <span>Page 02</span>
+    </div>
+</div>
+
+
+<!-- PAGE 3 -->
+<div class="quotation-a4-page">
+    <div class="quotation-a4-content">
+
+        <div class="quotation-a4-section">
+            <h3>PROJECT EXECUTION:</h3>
+
+            <p contenteditable="true" class="quotation-a4-editable">
+                [Explain how the project will be executed, including
+                the development process, implementation approach,
+                communication and delivery stages.]
+            </p>
+
+            <div contenteditable="true" class="quotation-a4-editable">
+                <ul>
+                    <li><strong>Planning:</strong>
+                        [Requirements gathering and project planning.]</li>
+                    <li><strong>Development:</strong>
+                        [Design, development and implementation.]</li>
+                    <li><strong>Testing:</strong>
+                        [Quality checks and customer review.]</li>
+                    <li><strong>Deployment:</strong>
+                        [Final delivery and deployment.]</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="quotation-a4-section">
+            <h3>WHY CHOOSE US?</h3>
+
+            <div contenteditable="true" class="quotation-a4-editable">
+                <ul>
+                    <li><strong>Quality-focused approach:</strong>
+                        We focus on delivering reliable and maintainable solutions.</li>
+
+                    <li><strong>Customer-centric service:</strong>
+                        Our solutions are planned around customer requirements.</li>
+
+                    <li><strong>Professional team:</strong>
+                        Our team works towards quality delivery and clear communication.</li>
+
+                    <li><strong>Technical expertise:</strong>
+                        We use suitable technologies and development practices.</li>
+
+                    <li><strong>Ongoing support:</strong>
+                        We provide assistance according to the agreed scope.</li>
+                </ul>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="quotation-a4-footer">
+        <span>CYBEXEL TECHNOLOGIES PRIVATE LIMITED</span>
+        <span>Page 03</span>
+    </div>
+</div>
+
+
+<!-- PAGE 4 -->
+<div class="quotation-a4-page">
+    <div class="quotation-a4-content">
+
+        <div class="quotation-a4-section">
+            <h3>NEXT STEP</h3>
+
+            <p contenteditable="true" class="quotation-a4-editable">
+                [Explain how the customer can proceed with this quotation.
+                Mention confirmation, approval and the next steps required
+                to initiate the project.]
+            </p>
+        </div>
+
+        <div class="quotation-a4-section">
+            <h3>TERMS AND CONDITIONS:</h3>
+
+            <div contenteditable="true" class="quotation-a4-editable">
+                <ul>
+                    <li>This quotation is valid until the date mentioned
+                        in the quotation details.</li>
+                    <li>The project scope and deliverables are limited
+                        to the items specified in this document.</li>
+                    <li>Any additional requirements may be quoted separately.</li>
+                    <li>Payment terms will be as mutually agreed upon.</li>
+                    <li>Project timelines depend on timely approvals
+                        and the availability of required information.</li>
+                    <li>Any changes to the agreed scope may affect
+                        the cost and delivery schedule.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="quotation-a4-section">
+            <h3>CUSTOMER ACCEPTANCE</h3>
+
+            <p contenteditable="true" class="quotation-a4-editable">
+                I/We acknowledge and accept the quotation, scope of work
+                and terms and conditions mentioned in this document.
+            </p>
+
+            <p contenteditable="true" class="quotation-a4-editable"
+               style="margin-top:25px;">
+                Customer Name:
+                <span class="quotation-signature-line"></span>
+                <br><br>
+                Signature:
+                <span class="quotation-signature-line"></span>
+                <br><br>
+                Date:
+                <span class="quotation-signature-line"></span>
+            </p>
+        </div>
+
+        <div class="quotation-a4-section"
+             style="margin-top:30px;text-align:center;">
+            <h3>THANK YOU FOR YOUR BUSINESS</h3>
+
+            <p contenteditable="true" class="quotation-a4-editable">
+                We appreciate the opportunity to work with you.
+                For any clarification or further information,
+                please contact Cybexel Technologies.
+            </p>
+
+            <p style="color:#1769a8;font-weight:700;">
+                CYBEXEL TECHNOLOGIES PRIVATE LIMITED
+            </p>
+            <p>
+                4th Floor, C Tower, Alfa Horizon, Vallarpadam,<br>
+                Kochi, Ernakulam, Kerala 682504<br>
+                9745306201 | 7510222287<br>
+                cybexeltechnologies@gmail.com
+            </p>
+        </div>
+
+    </div>
+
+    <div class="quotation-a4-footer">
+        <span>CYBEXEL TECHNOLOGIES PRIVATE LIMITED</span>
+        <span>Page 04</span>
+    </div>
+</div>
+
+
+    </div>
+
+
+
+<div class="quotation-popup-footer"><span id="quotationPopupCount" aria-live="polite"></span><div class="quotation-popup-actions"><button type="button" id="saveQuotationButton">
         <i data-lucide="save" size="15"></i>
         Save Quotation
     </button>
@@ -907,231 +1438,60 @@
     <button type="button" id="closeQuotationEditor">
         Close
     </button>
+</div></div>
 </div>
-    </div>
-
-    <div class="quotation-editor-scroll">
-
-        <!-- PAGE 1 -->
-        <div class="quotation-a4-page">
-            <div class="quotation-a4-content">
-
-                <div class="quotation-a4-header">
-                    <div class="quotation-a4-brand">CYBEXEL</div>
-                    <div class="quotation-a4-small quotation-a4-editable"
-                         contenteditable="true">
-                        Cybexel Technologies<br>
-                        Company Address<br>
-                        Email | Phone | Website
-                    </div>
-                </div>
-
-                <h1 class="quotation-a4-title quotation-a4-editable"
-                    contenteditable="true">QUOTATION</h1>
-
-                <div class="quotation-a4-section">
-                    <h3>Quotation Information</h3>
-<p contenteditable="true"
-   class="quotation-a4-editable"
-   data-field="quotation_info">
-                    Quotation Number: QUO-XXXX<br>
-                        Date: DD/MM/YYYY<br>
-                        Valid Until: DD/MM/YYYY
-                    </p>
-                </div>
-
-                <div class="quotation-a4-section">
-                    <h3>Customer Information</h3>
-                   <p contenteditable="true"
-   class="quotation-a4-editable"
-   data-field="customer_info">
-                        Customer Name: [Enter Customer Name]<br>
-                        Company: [Enter Company Name]<br>
-                        Email: [Enter Email]<br>
-                        Phone: [Enter Phone]<br>
-                        Address: [Enter Address]
-                    </p>
-                </div>
-
-                <div class="quotation-a4-section">
-                    <h3>About Us</h3>
-                    <p contenteditable="true" class="quotation-a4-editable">
-                        [Enter your company introduction and background here.]
-                    </p>
-                </div>
-
-                <div class="quotation-a4-section">
-                    <h3>Project Overview</h3>
-                    <p contenteditable="true" class="quotation-a4-editable">
-                        [Describe the proposed project and its purpose.]
-                    </p>
-                </div>
-
-                <div class="quotation-a4-section">
-                    <h3>Goals & Objectives</h3>
-                    <p contenteditable="true" class="quotation-a4-editable">
-                        [Describe the expected goals and project objectives.]
-                    </p>
-                </div>
-
-            </div>
-            <div class="quotation-a4-footer">
-                <span>CYBEXEL TECHNOLOGIES</span>
-                <span>Page 01</span>
-            </div>
-        </div>
-
-        <!-- PAGE 2 -->
-        <div class="quotation-a4-page">
-            <div class="quotation-a4-content">
-
-                <div class="quotation-a4-header">
-                    <div class="quotation-a4-brand">CYBEXEL</div>
-                    <div class="quotation-a4-small">QUOTATION DOCUMENT</div>
-                </div>
-
-                <div class="quotation-a4-section">
-                    <h3>Project Scope</h3>
-                    <p contenteditable="true" class="quotation-a4-editable">
-                        [Describe the complete scope of the proposed project.]
-                    </p>
-                </div>
-
-                <div class="quotation-a4-section">
-                    <h3>Key Deliverables</h3>
-                    <p contenteditable="true" class="quotation-a4-editable">
-                        [List the main deliverables and services.]
-                    </p>
-                </div>
-
-                <div class="quotation-a4-section">
-                    <h3>Pricing Details</h3>
-                    <p contenteditable="true" class="quotation-a4-editable">
-                        [Add service descriptions, quantities and pricing details.]
-                    </p>
-                </div>
-
-                <div class="quotation-a4-section">
-                    <h3>Grand Total</h3>
-                    <p contenteditable="true"
-   class="quotation-a4-editable"
-   data-field="grand_total">
-                        [Enter subtotal, discount, taxes and grand total.]
-                    </p>
-                </div>
-
-            </div>
-            <div class="quotation-a4-footer">
-                <span>CYBEXEL TECHNOLOGIES</span>
-                <span>Page 02</span>
-            </div>
-        </div>
-
-        <!-- PAGE 3 -->
-        <div class="quotation-a4-page">
-            <div class="quotation-a4-content">
-
-                <div class="quotation-a4-header">
-                    <div class="quotation-a4-brand">CYBEXEL</div>
-                    <div class="quotation-a4-small">QUOTATION DOCUMENT</div>
-                </div>
-
-                <div class="quotation-a4-section">
-                    <h3>Project Execution</h3>
-                    <p contenteditable="true"
-   class="quotation-a4-editable"
-   data-field="project_overview">
-                        [Describe the project execution stages and estimated timeline.]
-                    </p>
-                </div>
-
-                <div class="quotation-a4-section">
-                    <h3>Why Choose Us</h3>
-                    <p contenteditable="true" class="quotation-a4-editable">
-                        [Describe your company's strengths, experience and advantages.]
-                    </p>
-                </div>
-
-            </div>
-            <div class="quotation-a4-footer">
-                <span>CYBEXEL TECHNOLOGIES</span>
-                <span>Page 03</span>
-            </div>
-        </div>
-
-        <!-- PAGE 4 -->
-        <div class="quotation-a4-page">
-            <div class="quotation-a4-content">
-
-                <div class="quotation-a4-header">
-                    <div class="quotation-a4-brand">CYBEXEL</div>
-                    <div class="quotation-a4-small">QUOTATION DOCUMENT</div>
-                </div>
-
-                <div class="quotation-a4-section">
-                    <h3>Next Step</h3>
-                    <p contenteditable="true" class="quotation-a4-editable">
-                        [Describe the next steps required to proceed with this quotation.]
-                    </p>
-                </div>
-
-                <div class="quotation-a4-section">
-                    <h3>Terms & Conditions</h3>
-                    <p contenteditable="true" class="quotation-a4-editable">
-                        [Enter the quotation terms and conditions.]
-                    </p>
-                </div>
-
-                <div class="quotation-a4-section">
-                    <h3>Customer Acceptance</h3>
-                    <p contenteditable="true"
-   class="quotation-a4-editable"
-   data-field="customer_info">
-                        Customer Name: ____________________<br><br>
-                        Signature: _________________________<br><br>
-                        Date: ______________________________
-                    </p>
-                </div>
-
-            </div>
-            <div class="quotation-a4-footer">
-                <span>CYBEXEL TECHNOLOGIES</span>
-                <span>Page 04</span>
-            </div>
-        </div>
-
-    </div>
-
-
-
 </div>
 
 
 <!-- VIEW QUOTATION MODAL -->
-<div class="quotation-editor-modal" id="quotationViewModal">
+<div class="quotation-editor-modal"
+     id="quotationViewModal"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="quotationViewTitle">
 
-    <div class="quotation-editor-toolbar">
-        <div>
-            <strong id="quotationViewTitle">View Quotation</strong>
-            <div style="font-size:11px;color:#aaa3ba;margin-top:4px;">
-                Read Only · Four A4 Pages
+    <div class="quotation-popup-shell">
+
+        <div class="quotation-editor-toolbar">
+            <div>
+                <strong id="quotationViewTitle">
+                    View Quotation
+                </strong>
+
+                <div style="font-size:11px;color:#aaa3ba;margin-top:4px;">
+                    Read Only · A4 Pages
+                </div>
             </div>
         </div>
 
-        <button type="button" id="closeQuotationView">
-            Close
-        </button>
-    </div>
+        <div class="quotation-editor-scroll"
+             id="quotationViewContent">
 
-    <div class="quotation-editor-scroll" id="quotationViewContent">
+            <div style="text-align:center;color:#aaa3ba;padding:30px;">
+                Loading quotation...
+            </div>
 
-        <div style="text-align:center;color:#aaa3ba;padding:30px;">
-            Loading quotation...
+        </div>
+
+        <div class="quotation-popup-footer">
+
+            <span>Quotation Preview</span>
+
+            <div class="quotation-popup-actions">
+                <button type="button"
+                        id="closeQuotationView">
+                    Close
+                </button>
+            </div>
+
         </div>
 
     </div>
 
 </div>
+
+
+
 <!-- DELETE CONFIRMATION MODAL -->
 <div id="quotationDeleteModal" class="quotation-delete-modal">
     <div class="quotation-delete-dialog">
@@ -1159,7 +1519,30 @@
         </div>
     </div>
 </div>
+<div id="quotationCsrf" hidden>
+    {% csrf_token %}
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
+<!-- Common notification component: reuse the base component when present. -->
+<script>
+(function(){
+ if(typeof window.showToast === 'function') return;
+ const init=()=>{
+ if(typeof window.showToast === 'function') return;
+ let container=document.getElementById('toastContainer');
+ if(!container){container=document.createElement('div');container.id='toastContainer';container.className='toast-container';container.setAttribute('aria-live','polite');container.setAttribute('aria-atomic','false');document.body.append(container);}
+ const style=document.createElement('style');style.textContent=`
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:99999;width:380px;max-width:calc(100vw - 32px);display:flex;flex-direction:column;gap:12px;pointer-events:none}
+.toast-container .toast{position:relative;width:100%;min-height:76px;display:flex;align-items:center;gap:12px;padding:13px 14px;box-sizing:border-box;overflow:hidden;border-radius:15px;background:linear-gradient(135deg,rgba(29,27,43,.97),rgba(17,18,32,.98));border:1px solid color-mix(in srgb,var(--toast-accent) 20%,transparent);box-shadow:0 18px 45px #0006,0 4px 16px #0003;pointer-events:auto;animation:qToastIn .35s ease forwards}
+.toast-icon{width:38px;height:38px;flex-shrink:0;display:grid;place-items:center;border-radius:11px;background:color-mix(in srgb,var(--toast-accent) 12%,transparent);color:var(--toast-accent)}.toast-icon svg{width:19px;height:19px;stroke-width:2.5}.toast-content{flex:1;min-width:0;padding-right:4px}.toast-title{margin-bottom:3px;font-size:12px;font-weight:800;color:var(--toast-accent)}.toast-message{font-size:11px;font-weight:500;line-height:1.45;color:#aaa7b7;overflow-wrap:anywhere}.toast-close{width:28px;height:28px;flex-shrink:0;border:0;border-radius:8px;background:transparent;color:#aaa7b7;cursor:pointer;font-size:20px}.toast-close:hover{background:#ffffff12;color:white}.toast-success{--toast-accent:#4ade80}.toast-error{--toast-accent:#f87171}.toast-warning{--toast-accent:#fbbf24}.toast-info{--toast-accent:#60a5fa}.toast-progress{position:absolute;left:0;bottom:0;width:100%;height:2px;background:var(--toast-accent);transform-origin:left;animation:qToastProgress 5s linear forwards}@keyframes qToastIn{from{opacity:0;transform:translateX(35px) scale(.97)}to{opacity:1;transform:none}}@keyframes qToastOut{to{opacity:0;transform:translateX(35px) scale(.97)}}@keyframes qToastProgress{to{transform:scaleX(0)}}@media(max-width:600px){.toast-container{top:14px;bottom:auto;right:14px;left:14px;width:auto;max-width:none}.toast-container .toast{min-height:72px;padding:12px}}@media(prefers-reduced-motion:reduce){.toast-container .toast{animation:none}}
+`;document.head.append(style);
+ const icons={success:'check',error:'x',warning:'triangle-alert',info:'info'}, titles={success:'Success',error:'Error',warning:'Warning',info:'Information'}, symbols={success:'✓',error:'×',warning:'!',info:'i'};
+ window.showToast=function(message,type){const kind=String(type||'info').split(/\s+/).find(t=>Object.hasOwn(icons,t))||'info';const toast=document.createElement('div');toast.className='toast toast-'+kind;toast.setAttribute('role',kind==='error'?'alert':'status');const icon=document.createElement('div');icon.className='toast-icon';if(window.lucide){const glyph=document.createElement('i');glyph.dataset.lucide=icons[kind];icon.append(glyph);}else icon.textContent=symbols[kind];const content=document.createElement('div');content.className='toast-content';const title=document.createElement('div');title.className='toast-title';title.textContent=titles[kind];const body=document.createElement('div');body.className='toast-message';body.textContent=String(message);content.append(title,body);const close=document.createElement('button');close.type='button';close.className='toast-close';close.setAttribute('aria-label','Close notification');close.textContent='×';const progress=document.createElement('div');progress.className='toast-progress';toast.append(icon,content,close,progress);container.append(toast);if(window.lucide)window.lucide.createIcons();let timer;let dismissed=false;const dismiss=()=>{if(dismissed)return;dismissed=true;clearTimeout(timer);toast.style.animation='qToastOut .25s ease forwards';setTimeout(()=>toast.remove(),250);};close.addEventListener('click',dismiss);timer=setTimeout(dismiss,5000);return toast;};
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
 
@@ -1172,14 +1555,144 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (!modal || !openButton || !closeButton) return;
 
+
+    function notify(message, type='error') { window.showToast(message, type); }
+    const buttonBindings = [];
+    function bindQuotationButtons(selector, bind) {
+        buttonBindings.push([selector,bind]);
+        document.querySelectorAll(selector).forEach(bind);
+    }
+    async function refreshQuotationList(url=location.href) {
+        const response=await fetch(url,{credentials:'same-origin',cache:'no-store'});
+        if(!response.ok) throw new Error('Unable to refresh quotation list.');
+        const doc=new DOMParser().parseFromString(await response.text(),'text/html');
+        const current=document.querySelector('.quotation-panel');
+        const fresh=doc.querySelector('.quotation-panel');
+        if(!current || !fresh) throw new Error('Quotation list unavailable.');
+        // Keep the existing Add button and filter form; replace list and pagination only.
+        const oldTable=current.querySelector('.quotation-table-scroll');
+        const newTable=fresh.querySelector('.quotation-table-scroll');
+        if(!oldTable || !newTable) throw new Error('Quotation table unavailable.');
+        oldTable.previousElementSibling.textContent=newTable.previousElementSibling.textContent;
+        const oldForm=current.querySelector('.quotation-filters'), newForm=fresh.querySelector('.quotation-filters');
+        if(oldForm && newForm) oldForm.replaceWith(newForm);
+        oldTable.replaceWith(newTable);
+        current.querySelector('.quotation-pagination')?.remove();
+        const pagination=fresh.querySelector('.quotation-pagination');if(pagination)current.append(pagination);
+        buttonBindings.forEach(([selector,bind])=>newTable.querySelectorAll(selector).forEach(bind));
+        if(typeof lucide!=='undefined')lucide.createIcons();
+    }
+    document.addEventListener('submit',async e=>{if(!e.target.matches('.quotation-filters'))return;e.preventDefault();const url=new URL(location.href);url.search=new URLSearchParams(new FormData(e.target)).toString();try{await refreshQuotationList(url.href);history.pushState(null,'',url.href);}catch(err){notify(err.message);}});
+    document.addEventListener('click',async e=>{const link=e.target.closest('.quotation-pagination a,.quotation-reset');if(!link || e.ctrlKey || e.metaKey || e.shiftKey)return;e.preventDefault();try{await refreshQuotationList(link.href);history.pushState(null,'',link.href);}catch(err){notify(err.message);}});
+    window.addEventListener('popstate',()=>refreshQuotationList().catch(e=>notify(e.message)));
+    document.body.appendChild(modal);
+    const scroll = modal.querySelector('.quotation-editor-scroll');
+    let previousBodyOverflow = '';
+    let previousRootOverflow = '';
+    const logoURL = new URL("{% static 'images/cybexel_logo.webp' %}", location.href).href;
+    const documentStyles = Array.from(document.querySelectorAll('style')).flatMap(style => {
+        try { return Array.from(style.sheet.cssRules).filter(r=>r.selectorText && r.selectorText.split(',').every(x=>x.trim().startsWith('.quotation-a4-') || x.trim().startsWith('.quotation-pricing-table') || x.trim().startsWith('.quotation-info-table') || x.trim().startsWith('.quotation-customer-details') || x.trim().startsWith('.quotation-grand-total') || x.trim().startsWith('.quotation-signature-line'))).map(r=>r.cssText); } catch(e) { return []; }
+    }).join('\n').replace(/url\(["']?([^"')]+)["']?\)/g,(m,u)=>'url("'+new URL(u,location.href).href+'")').replaceAll("{% static 'images/cybexel_logo.webp' %}",logoURL);
+    function fitEditorPages() {
+        const available=scroll.clientWidth-24;
+        if(available<=0)return;
+        const scale=Math.min(1,available/(210*96/25.4));
+        scroll.querySelectorAll('.quotation-a4-page').forEach(page=>page.style.zoom=String(scale));
+    }
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(fitEditorPages).observe(scroll);
+    function cleanPage(page) {
+        const copy=page.cloneNode(true);
+        copy.querySelectorAll('[data-editor-only]').forEach(e=>e.remove());
+        return copy.innerHTML;
+    }
+    function renderPages(items) {
+        if (!Array.isArray(items) || !items.length) throw new Error('No quotation pages found.');
+        activeEditable=null; savedRange=null;
+        scroll.replaceChildren();
+        items.forEach((html,index)=>{const page=document.createElement('div');page.className='quotation-a4-page';page.innerHTML=html;if(index>0)page.querySelectorAll('.quotation-a4-header').forEach(e=>e.remove());scroll.append(page);});
+        refreshEditor();
+    }
+    function refreshEditor() {
+        document.getElementById("quotationPopupCount").textContent = scroll.querySelectorAll(".quotation-a4-page").length + " A4 Pages";
+        fitEditorPages();
+        scroll.querySelectorAll('.quotation-a4-page').forEach((page,i)=>{
+            if(i===0) { const keys={'Date':'quotation_date','Quote No':'quotation_number','Customer ID':'customer_id','Valid Until':'valid_until'};page.querySelectorAll('.quotation-info-table tr').forEach(row=>{const key=keys[row.cells[0]?.textContent.trim()];if(key && row.cells[1])row.cells[1].dataset.meta=key;}); }
+            const footer=page.querySelector('.quotation-a4-footer span:last-child');
+            if(footer) footer.textContent='Page '+String(i+1).padStart(2,'0');
+        });
+        scroll.querySelectorAll('.quotation-a4-small, .quotation-a4-section h3, .quotation-a4-footer span:first-child, .quotation-info-table td:first-child').forEach(el=>{
+            el.contentEditable='true'; el.classList.add('quotation-a4-editable');
+        });
+        scroll.querySelectorAll('.quotation-a4-section p, .quotation-a4-section ul').forEach(el=>{
+            if(!el.closest('[contenteditable="true"]')) { el.contentEditable='true'; el.classList.add('quotation-a4-editable'); }
+        });
+        scroll.querySelectorAll('.quotation-a4-section').forEach(section=>{
+            if(section.querySelector(':scope > .quotation-section-remove')) return;
+            const button=document.createElement('button');
+            button.type='button'; button.className='quotation-section-remove';
+            button.dataset.editorOnly='true'; button.contentEditable='false';
+            button.textContent='Remove section'; button.title='Remove this section from the quotation';
+            section.append(button);
+        });
+        scroll.querySelectorAll('.quotation-pricing-table').forEach(table=>{
+            if(!table.nextElementSibling?.matches('.quotation-row-tools')) {
+                const tools=document.createElement('div');tools.className='quotation-row-tools';tools.dataset.editorOnly='true';
+                tools.innerHTML='<button type="button" data-row="add">+ Add Row</button><button type="button" data-row="remove">Remove Last Row</button>';
+                table.after(tools);
+            }
+        });
+    }
+    scroll.addEventListener('click',e=>{
+        const remove=e.target.closest('.quotation-section-remove');
+        if(remove){if(confirm('Remove this section from the quotation?')){remove.closest('.quotation-a4-section').remove();activeEditable=null;savedRange=null;}return;}
+        const button=e.target.closest('[data-row]');if(!button)return;
+        const table=button.parentElement.previousElementSibling;const body=table.tBodies[0] || table.createTBody();
+        if(button.dataset.row==='add') {
+            const row=body.insertRow();const count=table.tHead?.rows[0]?.cells.length || body.rows[0]?.cells.length || 3;
+            for(let i=0;i<count;i++) row.insertCell().textContent=table.dataset.pricing?(i===0?String(body.rows.length).padStart(2,'0'):i===3?'1':i===4?'0.00':'') : '';
+        } else if(body.rows.length>1 && confirm('Remove last row?')) body.deleteRow(-1);
+    });
+    let activeEditable=null, savedRange=null;
+    document.addEventListener('selectionchange',()=>{
+        const sel=window.getSelection();if(!sel.rangeCount)return;
+        const node=sel.anchorNode;const el=(node.nodeType===1?node:node.parentElement)?.closest('[contenteditable="true"]');
+        if(el && scroll.contains(el)){activeEditable=el;savedRange=sel.getRangeAt(0).cloneRange();}
+    });
+    function format(command,value=null){
+        if(!activeEditable || !scroll.contains(activeEditable) || !savedRange)return;
+        activeEditable.focus();const sel=window.getSelection();sel.removeAllRanges();sel.addRange(savedRange);
+        document.execCommand('styleWithCSS',false,command!=='fontSize');
+        document.execCommand(command,false,value);
+        if(sel.rangeCount) savedRange=sel.getRangeAt(0).cloneRange();
+        document.querySelectorAll('#quotationTools [data-format]').forEach(b=>{try{b.setAttribute('aria-pressed',String(document.queryCommandState(b.dataset.format)));}catch(e){}});
+    }
+    document.querySelectorAll('#quotationTools [data-format]').forEach(b=>{b.addEventListener('mousedown',e=>e.preventDefault());b.addEventListener('click',()=>format(b.dataset.format));});
+    document.getElementById('quotationFont').addEventListener('change',e=>format('fontName',e.target.value));
+    document.getElementById('quotationSize').addEventListener('change',e=>{format('fontSize',e.target.value);const sizes={2:'10px',3:'12px',4:'14px',5:'18px'};activeEditable?.querySelectorAll('font[size]').forEach(f=>{f.style.fontSize=sizes[f.getAttribute('size')]||'12px';f.removeAttribute('size');});});
+    document.getElementById('quotationAddPage').addEventListener('click',()=>{
+        if(scroll.querySelectorAll('.quotation-a4-page').length>=50){notify('Maximum 50 pages allowed.', 'warning');return;}
+        const page=document.createElement('div');page.className='quotation-a4-page';
+        page.innerHTML=`<div class="quotation-a4-content"><div class="quotation-a4-section"><h3 contenteditable="true">ADDITIONAL INFORMATION</h3><div class="quotation-a4-editable" contenteditable="true" style="font-size:12px;line-height:1.5"><p>Enter additional details here.</p></div></div></div><div class="quotation-a4-footer"><span>CYBEXEL TECHNOLOGIES PRIVATE LIMITED</span><span></span></div>`;
+        scroll.append(page);refreshEditor();notify("Page added.", "info");scroll.scrollTop += page.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
+    });
+    document.getElementById('quotationRemovePage').addEventListener('click',()=>{const pages=scroll.querySelectorAll('.quotation-a4-page');if(pages.length>4 && confirm('Remove last page and its content?')){pages[pages.length-1].remove();refreshEditor();}});
+    document.getElementById('quotationAddTable').addEventListener('click',()=>{
+        const section=activeEditable && scroll.contains(activeEditable)?activeEditable.closest('.quotation-a4-section'):null;
+        const target=section || scroll.querySelector('.quotation-a4-page:last-child .quotation-a4-content');if(!target)return;
+        const r=Number(prompt('Number of body rows (1-20)','3'));if(!Number.isInteger(r)||r<1||r>20)return;
+        const c=Number(prompt('Number of columns (1-8)','3'));if(!Number.isInteger(c)||c<1||c>8)return;
+        const table=document.createElement('table');table.className='quotation-pricing-table';table.contentEditable='true';
+        const head=table.createTHead().insertRow();for(let i=0;i<c;i++){const th=document.createElement('th');th.textContent='Column '+(i+1);head.append(th);}
+        const body=table.createTBody();for(let i=0;i<r;i++){const row=body.insertRow();for(let j=0;j<c;j++)row.insertCell().textContent='';}
+        target.append(table);refreshEditor();notify("Table added.", "info");const rect=table.getBoundingClientRect(), viewport=scroll.getBoundingClientRect(); if(rect.bottom>viewport.bottom) scroll.scrollTop+=rect.bottom-viewport.bottom; else if(rect.top<viewport.top) scroll.scrollTop+=rect.top-viewport.top;
+    });
+
     function openEditor(resetContent = true) {
 
     if (resetContent) {
-        modal.querySelectorAll(".quotation-a4-page").forEach(function (page, index) {
-            page.innerHTML = originalQuotationPages[index];
-        });
+        renderPages(originalQuotationPages);
 
-        editingQuotationUpdateUrl = null;
+        editingQuotationUpdateUrl = null; editingMetadata = {};
 
         saveButton.disabled = false;
         saveButton.innerHTML =
@@ -1190,16 +1703,22 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    modal.classList.add("active");
+    refreshEditor();
+    previousBodyOverflow = document.body.style.overflow;
+    previousRootOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+    modal.classList.add("active");
+    fitEditorPages(); scroll.scrollTop=0; scroll.scrollLeft=0;
 }
 
     function closeEditor() {
         modal.classList.remove("active");
-        document.body.style.overflow = "";
+        document.body.style.overflow = previousBodyOverflow;
+        document.documentElement.style.overflow = previousRootOverflow;
     }
 
-    openButton.addEventListener("click", openEditor);
+    openButton.addEventListener("click", () => openEditor(true));
     closeButton.addEventListener("click", closeEditor);
 
     modal.addEventListener("click", function (event) {
@@ -1214,6 +1733,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
     let editingQuotationUpdateUrl = null;
+    let editingMetadata = {};
     const saveButton = document.getElementById("saveQuotationButton");
 
 if (saveButton) {
@@ -1221,7 +1741,9 @@ if (saveButton) {
 
         const pages = Array.from(
             modal.querySelectorAll(".quotation-a4-page")
-        ).map(page => page.innerHTML);
+        ).map(page => cleanPage(page));
+
+        if (Array.from(modal.querySelectorAll(".quotation-a4-page")).some(page => { const c=page.querySelector(".quotation-a4-content"); const f=page.querySelector(".quotation-a4-footer"); return c && f && c.getBoundingClientRect().bottom > f.getBoundingClientRect().top - 4; })) { notify("Content exceeds A4 page space. Move some content to another page before saving.", "warning"); return; }
 
         function getFieldText(fieldName) {
             const element = modal.querySelector(
@@ -1237,18 +1759,26 @@ if (saveButton) {
                 new RegExp("^\\s*" + escapedLabel + "\\s*:\\s*(.*)$", "im")
             );
 
-            return match ? match[1].trim() : "";
+            const value=match ? match[1].trim() : ""; return /^\[Enter .*\]$/i.test(value) ? "" : value;
         }
 
-        function convertDate(value) {
-            const match = value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+function convertDate(value) {
+    value = String(value || "").trim();
 
-            if (match) {
-                return `${match[3]}-${match[2]}-${match[1]}`;
-            }
+    if (!value || value === "DD/MM/YYYY") {
+        return "";
+    }
 
-            return value;
-        }
+    const match = value.match(
+        /^(\d{2})\/(\d{2})\/(\d{4})$/
+    );
+
+    if (match) {
+        return `${match[3]}-${match[2]}-${match[1]}`;
+    }
+
+    return value;
+}
 
         const quotationInfo = getFieldText("quotation_info");
         const customerInfo = getFieldText("customer_info");
@@ -1262,13 +1792,11 @@ if (saveButton) {
             ? totalMatch[1].replace(/,/g, "")
             : "0.00";
 
-        const quotationNumber = getLabelValue(
-            quotationInfo,
-            "Quotation Number"
-        );
+        const meta = key => modal.querySelector(`[data-meta="${key}"]`)?.innerText.trim() || "";
+        const quotationNumber = meta("quotation_number") || getLabelValue(quotationInfo,"Quotation Number");
 
-        if (!quotationNumber) {
-            alert("Please enter a quotation number in Page 1.");
+        if (!quotationNumber || quotationNumber === "CYBQT-XXXX") {
+            notify("Please enter a quotation number in Page 1.", "warning");
             return;
         }
 
@@ -1277,10 +1805,10 @@ if (saveButton) {
             pages: pages,
             metadata: {
                 quotation_date: convertDate(
-                    getLabelValue(quotationInfo, "Date")
+                    meta("quotation_date") || getLabelValue(quotationInfo, "Date")
                 ),
                 valid_until: convertDate(
-                    getLabelValue(quotationInfo, "Valid Until")
+                    meta("valid_until") || getLabelValue(quotationInfo, "Valid Until")
                 ),
                 customer_name: getLabelValue(
                     customerInfo,
@@ -1302,15 +1830,19 @@ if (saveButton) {
                     customerInfo,
                     "Address"
                 ),
-                project_title: "",
+                project_title: editingMetadata.project_title || "",
+                customer_id: meta("customer_id"),
                 total_amount: totalAmount
             }
         };
 
-        const csrfToken = document.cookie
-            .split("; ")
-            .find(row => row.startsWith("csrftoken="))
-            ?.split("=")[1];
+const csrfToken = document.querySelector(
+    '#quotationCsrf input[name="csrfmiddlewaretoken"]'
+)?.value || document.cookie
+    .split("; ")
+    .find(row => row.startsWith("csrftoken="))
+    ?.split("=")[1] || "";
+
 
         saveButton.disabled = true;
         saveButton.textContent = "Saving...";
@@ -1340,15 +1872,31 @@ if (saveButton) {
                 );
             }
 
-            alert(result.message);
-            window.location.reload();
+            closeEditor();
+            try { await refreshQuotationList(); } catch(e) { notify('Saved successfully. Refresh the list manually: '+e.message, 'warning'); }
+           
+saveButton.disabled = false;
+
+saveButton.innerHTML =
+    '<i data-lucide="save" size="15"></i> Save Quotation';
+
+if (typeof lucide !== "undefined") {
+    lucide.createIcons();
+}
+
+notify(result.message || "Quotation saved successfully.", "success");
+
 
         } catch (error) {
-            alert(error.message || "Something went wrong while saving.");
+            notify(error.message || "Something went wrong while saving.");
 
-            saveButton.disabled = false;
-            saveButton.innerHTML =
-                '<i data-lucide="save" size="15"></i> Save Quotation';
+           
+saveButton.disabled = false;
+
+saveButton.innerHTML = editingQuotationUpdateUrl
+    ? '<i data-lucide="save" size="15"></i> Update Quotation'
+    : '<i data-lucide="save" size="15"></i> Save Quotation';
+
 
             if (typeof lucide !== "undefined") {
                 lucide.createIcons();
@@ -1362,13 +1910,16 @@ if (saveButton) {
 // VIEW QUOTATION MODAL
 
 const viewModal = document.getElementById("quotationViewModal");
+document.body.appendChild(viewModal);
 const viewContent = document.getElementById("quotationViewContent");
 const viewTitle = document.getElementById("quotationViewTitle");
+if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>{if(viewContent.clientWidth>24)viewContent.querySelectorAll('.quotation-view-page').forEach(p=>p.style.zoom=String(Math.min(1,(viewContent.clientWidth-24)/(210*96/25.4))));}).observe(viewContent);
 const closeViewButton = document.getElementById("closeQuotationView");
 
 function closeViewModal() {
     viewModal.classList.remove("active");
-    document.body.style.overflow = "";
+    document.body.style.overflow = previousBodyOverflow;
+    document.documentElement.style.overflow = previousRootOverflow;
     viewContent.innerHTML = "";
 }
 
@@ -1394,14 +1945,15 @@ document.addEventListener("keydown", function (event) {
     }
 });
 
-document.querySelectorAll(".quotation-view-trigger").forEach(function (button) {
+bindQuotationButtons(".quotation-view-trigger", function (button) {
 
     button.addEventListener("click", async function () {
 
         const viewUrl = button.dataset.viewUrl;
 
+        previousBodyOverflow=document.body.style.overflow; previousRootOverflow=document.documentElement.style.overflow;
         viewModal.classList.add("active");
-        document.body.style.overflow = "hidden";
+        document.body.style.overflow = "hidden"; document.documentElement.style.overflow="hidden";
 
         viewContent.innerHTML = `
             <div style="color:#aaa3ba;padding:30px;text-align:center;">
@@ -1439,6 +1991,8 @@ document.querySelectorAll(".quotation-view-trigger").forEach(function (button) {
                 const frame = document.createElement("iframe");
                 frame.className = "quotation-view-frame";
                 frame.setAttribute("sandbox", "");
+                frame.setAttribute("scrolling", "no");
+                frame.style.overflow = "hidden";
 
                 frame.title = "Quotation Page " + (index + 1);
                 const parser = new DOMParser();
@@ -1456,6 +2010,9 @@ parsedPage.querySelectorAll("[contenteditable]").forEach(function (element) {
 // Make the entire document read-only
 parsedPage.body.setAttribute("contenteditable", "false");
 
+parsedPage.querySelectorAll("[data-editor-only]").forEach(e=>e.remove());
+parsedPage.querySelectorAll("img").forEach(img=>{img.src=new URL(img.getAttribute("src"),location.href).href;});
+if(index>0)parsedPage.querySelectorAll('.quotation-a4-header').forEach(e=>e.remove());
 const readOnlyPage = parsedPage.body.innerHTML;
 
                 frame.srcdoc = `
@@ -1465,108 +2022,13 @@ const readOnlyPage = parsedPage.body.innerHTML;
                         <meta charset="UTF-8">
                         <meta
                             http-equiv="Content-Security-Policy"
-                            content="default-src 'none'; img-src data:; style-src 'unsafe-inline';"
+                            content="default-src 'none'; img-src data: ${location.origin}; style-src 'unsafe-inline';"
                         >
                         <style>
-                            * {
-                                box-sizing: border-box;
-                            }
-
-                            body {
-                                margin: 0;
-                                background: #fff;
-                                color: #292536;
-                                font-family: Arial, sans-serif;
-                            }
-
-                            .quotation-a4-page {
-                                position: relative;
-                                width: 210mm;
-                                min-height: 297mm;
-                                padding: 19mm 18mm;
-                                background: #fff;
-                                overflow: hidden;
-                            }
-
-                            .quotation-a4-page::before {
-                                content: "CYBEXEL";
-                                position: absolute;
-                                top: 43%;
-                                left: 50%;
-                                transform: translate(-50%, -50%) rotate(-35deg);
-                                font-size: 65px;
-                                font-weight: 800;
-                                letter-spacing: 8px;
-                                color: rgba(110, 75, 170, .045);
-                                pointer-events: none;
-                            }
-
-                            .quotation-a4-content {
-                                position: relative;
-                                z-index: 1;
-                            }
-
-                            .quotation-a4-header {
-                                display: flex;
-                                justify-content: space-between;
-                                align-items: center;
-                                border-bottom: 3px solid #7650bd;
-                                padding-bottom: 15px;
-                                margin-bottom: 30px;
-                            }
-
-                            .quotation-a4-brand {
-                                color: #56358f;
-                                font-size: 25px;
-                                font-weight: 800;
-                                letter-spacing: 1px;
-                            }
-
-                            .quotation-a4-small {
-                                color: #777184;
-                                font-size: 10px;
-                                text-align: right;
-                                line-height: 1.7;
-                            }
-
-                            .quotation-a4-title {
-                                color: #59388f;
-                                font-size: 28px;
-                                font-weight: 800;
-                                margin: 25px 0;
-                            }
-
-                            .quotation-a4-section {
-                                margin: 24px 0;
-                            }
-
-                            .quotation-a4-section h3 {
-                                color: #5d3b91;
-                                font-size: 15px;
-                                border-bottom: 1px solid #ddd5eb;
-                                padding-bottom: 8px;
-                                margin-bottom: 12px;
-                            }
-
-                            .quotation-a4-section p,
-                            .quotation-a4-section li {
-                                font-size: 12px;
-                                line-height: 1.8;
-                                color: #514d5c;
-                            }
-
-                            .quotation-a4-footer {
-                                position: absolute;
-                                bottom: 12mm;
-                                left: 18mm;
-                                right: 18mm;
-                                padding-top: 10px;
-                                border-top: 1px solid #ddd5eb;
-                                display: flex;
-                                justify-content: space-between;
-                                color: #827b90;
-                                font-size: 9px;
-                            }
+                            * { box-sizing:border-box; }
+                            html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#fff; }
+                            ${documentStyles}
+                            .quotation-a4-page { margin:0; box-shadow:none; overflow:hidden; }
                         </style>
                     </head>
                     <body>
@@ -1579,21 +2041,19 @@ const readOnlyPage = parsedPage.body.innerHTML;
 
                 wrapper.appendChild(frame);
                 viewContent.appendChild(wrapper);
+                wrapper.style.zoom=String(Math.min(1,Math.max(0.2,(viewContent.clientWidth-24)/(210*96/25.4))));
             });
 
         } catch (error) {
-            viewContent.innerHTML = `
-                <div style="color:#ff929d;padding:30px;text-align:center;">
-                    ${error.message}
-                </div>
-            `;
+            viewContent.textContent = error.message || "Unable to load quotation.";
+            notify(viewContent.textContent, "error");
         }
     });
 });
 
 // EDIT QUOTATION
 
-document.querySelectorAll(".quotation-edit-trigger").forEach(function (button) {
+bindQuotationButtons(".quotation-edit-trigger", function (button) {
 
     button.addEventListener("click", async function () {
 
@@ -1621,21 +2081,27 @@ document.querySelectorAll(".quotation-edit-trigger").forEach(function (button) {
                 );
             }
 
-            const pages = modal.querySelectorAll(".quotation-a4-page");
+            
+renderPages(result.quotation.pages);
+editingMetadata = result.quotation.metadata || {};
 
-            if (result.quotation.pages.length !== 4 || pages.length !== 4) {
-                throw new Error("All four quotation pages are required.");
-            }
+editingQuotationUpdateUrl = updateUrl;
 
-            result.quotation.pages.forEach(function (page, index) {
-                pages[index].innerHTML = page;
-            });
+saveButton.disabled = false;
 
-            openEditor(false);
+saveButton.innerHTML =
+    '<i data-lucide="save" size="15"></i> Update Quotation';
+
+openEditor(false);
+
+if (typeof lucide !== "undefined") {
+    lucide.createIcons();
+}
+
 
         } catch (error) {
             editingQuotationUpdateUrl = null;
-            alert(error.message || "Unable to open quotation.");
+            notify(error.message || "Unable to open quotation.");
 
         } finally {
             button.disabled = false;
@@ -1646,12 +2112,13 @@ document.querySelectorAll(".quotation-edit-trigger").forEach(function (button) {
 
 // DOWNLOAD QUOTATION PDF
 
-document.querySelectorAll(".quotation-download-trigger").forEach(function (button) {
+bindQuotationButtons(".quotation-download-trigger", function (button) {
 
     button.addEventListener("click", async function () {
 
         const viewUrl = button.dataset.viewUrl;
         let pdfContainer = null;
+        notify("Preparing quotation PDF…", "info");
 
         button.disabled = true;
 
@@ -1671,24 +2138,31 @@ document.querySelectorAll(".quotation-download-trigger").forEach(function (butto
                     result.error || "Unable to load quotation."
                 );
             }
+            if (typeof html2pdf !== "function") {
+    throw new Error(
+        "PDF library is unavailable. Please refresh the page and try again."
+    );
+}
 
             const savedPages = result.quotation.pages;
 
-            if (!Array.isArray(savedPages) || savedPages.length !== 4) {
-                throw new Error("All four A4 pages are required.");
+            if (!Array.isArray(savedPages) || savedPages.length < 1) {
+                throw new Error("No quotation pages found.");
             }
 
             // Create PDF container using the tested rendering method
             pdfContainer = document.createElement("div");
 
             Object.assign(pdfContainer.style, {
-                position: "relative",
+                position: "fixed",
+                left: "-10000px",
+                top: "0",
                 width: "210mm",
                 background: "#ffffff",
                 zIndex: "999999"
             });
 
-            savedPages.forEach(function (pageHTML) {
+            savedPages.forEach(function (pageHTML,index) {
 
                 const page = document.createElement("div");
 
@@ -1697,8 +2171,13 @@ document.querySelectorAll(".quotation-download-trigger").forEach(function (butto
                 page.style.width = "210mm";
                 page.style.height = "297mm";
                 page.style.minHeight = "297mm";
+                page.style.margin = "0";
+                page.style.boxShadow = "none";
+                page.style.breakAfter = "auto";
 
                 page.innerHTML = pageHTML;
+                if(index>0)page.querySelectorAll('.quotation-a4-header').forEach(e=>e.remove());
+                page.querySelectorAll("[data-editor-only]").forEach(e=>e.remove());
 
                 page.querySelectorAll("[contenteditable]").forEach(function (element) {
                     element.removeAttribute("contenteditable");
@@ -1707,38 +2186,66 @@ document.querySelectorAll(".quotation-download-trigger").forEach(function (butto
                 pdfContainer.appendChild(page);
             });
 
+            if (pdfContainer.lastElementChild) pdfContainer.lastElementChild.style.breakAfter = "auto";
             document.body.appendChild(pdfContainer);
+
+
+const watermarkImage = new Image();
+watermarkImage.src = logoURL;
+
+await Promise.all([
+    watermarkImage.decode(),
+    ...Array.from(
+        pdfContainer.querySelectorAll("img")
+    ).map(img => img.decode())
+]);
+
+if (document.fonts) {
+    await document.fonts.ready;
+}
 
             const quotationNumber = result.quotation.quotation_number
                 .replace(/[\\/:*?"<>|]/g, "_");
 
-            await html2pdf().set({
+            // One canvas per saved A4 page; no automatic PDF pagination.
+            // Use the jsPDF instance bundled inside html2pdf, not a separate global.
+            const seed = document.createElement('canvas');
+            seed.width = 16;
+            seed.height = 16;
+            const pdf = await html2pdf().set({
                 margin: 0,
-
-                filename: quotationNumber + ".pdf",
-
-                html2canvas: {
-                    scale: 2,
-                    useCORS: true,
-                    backgroundColor: "#ffffff",
-                    logging: false
-                },
-
-                jsPDF: {
-                    unit: "mm",
-                    format: "a4",
-                    orientation: "portrait"
-                },
-
-                pagebreak: {
-                    mode: ["css", "legacy"]
-                }
-
-            }).from(pdfContainer).save();
+                jsPDF: {unit:'mm',format:'a4',orientation:'portrait'},
+                pagebreak: {mode:[]}
+            }).from(seed, 'canvas').toPdf().get('pdf');
+            // Replace the seed page with a fresh A4 page.
+            pdf.addPage('a4', 'portrait');
+            pdf.deletePage(1);
+            pdf.setPage(1);
+            const width = pdf.internal.pageSize.getWidth();
+            const height = pdf.internal.pageSize.getHeight();
+            const pages = Array.from(pdfContainer.children);
+            if (!pages.length) throw new Error('No quotation pages to download.');
+            for (const [index, page] of pages.entries()) {
+                const worker = html2pdf().set({
+                    margin:0,
+                    html2canvas:{scale:3,useCORS:true,backgroundColor:'#ffffff',logging:false},
+                    jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},
+                    pagebreak:{mode:[]}
+                }).from(page).toCanvas();
+                const canvas = await worker.get('canvas');
+                if (!canvas || !canvas.width || !canvas.height) throw new Error('Unable to render quotation page.');
+                if (index > 0) pdf.addPage('a4','portrait');
+                pdf.addImage(canvas, 'PNG', 0, 0, width, height, undefined, 'FAST');
+                canvas.width = 0;
+                canvas.height = 0;
+            }
+            if (pdf.getNumberOfPages() !== pages.length) throw new Error('Unexpected PDF page count.');
+            pdf.save(quotationNumber + '.pdf');
+            notify('PDF download started.', 'success');
 
         } catch (error) {
 
-            alert(error.message || "Unable to download quotation PDF.");
+            notify(error.message || "Unable to download quotation PDF.", "error");
 
         } finally {
 
@@ -1755,6 +2262,7 @@ document.querySelectorAll(".quotation-download-trigger").forEach(function (butto
 // DELETE QUOTATION
 
 const deleteModal = document.getElementById("quotationDeleteModal");
+document.body.appendChild(deleteModal);
 const deleteNumber = document.getElementById("deleteQuotationNumber");
 const cancelDeleteButton = document.getElementById("cancelQuotationDelete");
 const confirmDeleteButton = document.getElementById("confirmQuotationDelete");
@@ -1766,7 +2274,7 @@ function closeDeleteModal() {
     selectedDeleteButton = null;
 }
 
-document.querySelectorAll(".quotation-delete-trigger").forEach(function (button) {
+bindQuotationButtons(".quotation-delete-trigger", function (button) {
 
     button.addEventListener("click", function () {
         selectedDeleteButton = button;
@@ -1794,10 +2302,14 @@ confirmDeleteButton.addEventListener("click", async function () {
 
     const deleteUrl = selectedDeleteButton.dataset.deleteUrl;
 
-    const csrfToken = document.cookie
-        .split("; ")
-        .find(row => row.startsWith("csrftoken="))
-        ?.split("=")[1];
+   
+const csrfToken = document.querySelector(
+    '#quotationCsrf input[name="csrfmiddlewaretoken"]'
+)?.value || document.cookie
+    .split("; ")
+    .find(row => row.startsWith("csrftoken="))
+    ?.split("=")[1] || "";
+
 
     confirmDeleteButton.disabled = true;
     confirmDeleteButton.textContent = "Deleting...";
@@ -1820,10 +2332,14 @@ confirmDeleteButton.addEventListener("click", async function () {
             );
         }
 
-        window.location.reload();
+        closeDeleteModal();
+        notify(result.message || "Quotation deleted successfully.", "success");
+        confirmDeleteButton.disabled=false;
+        confirmDeleteButton.textContent='Delete';
+        try { await refreshQuotationList(); } catch(e) { notify('Deleted successfully. Refresh the list manually: '+e.message, 'warning'); }
 
     } catch (error) {
-        alert(error.message || "Unable to delete quotation.");
+        notify(error.message || "Unable to delete quotation.");
 
         confirmDeleteButton.disabled = false;
         confirmDeleteButton.innerHTML =

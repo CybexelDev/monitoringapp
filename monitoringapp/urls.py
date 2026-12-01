@@ -831,5 +831,19 @@ path(
     views.hr_reminder_delete,
     name="hr_reminder_delete",
 ),
+# ============================================================
+# DEPARTMENT REQUESTS URLS
+# ============================================================
 
+path(
+    "department-requests/api/departments/",
+    views.department_request_departments_api,
+    name="department_request_departments_api",
+),
+
+path(
+    "department-requests/api/employees/",
+    views.department_request_employees_api,
+    name="department_request_employees_api",
+),
 ]

@@ -112,6 +112,203 @@ def delete_team(request, pk):
     return redirect("admin_dashboard")
 
 
+# @never_cache
+# @require_GET
+# def admin_reports(request):
+#     from django.http import HttpResponseForbidden
+#     if _admin_notepad_owner(request) is None:
+#         return HttpResponseForbidden("Admin access required.")
+#     from django.utils.dateparse import parse_date
+
+#     report_tab = request.GET.get("tab", "leads")
+#     if report_tab not in {"leads", "members"}:
+#         report_tab = "leads"
+#     role = "Team Lead" if report_tab == "leads" else "Team Member"
+#     show_all = request.GET.get("all") == "1"
+#     export = request.GET.get("export", "").strip().lower()
+#     filter_date = None
+#     raw_date = request.GET.get("date", "").strip()
+#     if raw_date and raw_date != "None":
+#         try:
+#             selected_date = parse_date(raw_date)
+#         except ValueError:
+#             selected_date = None
+#         if selected_date:
+#             filter_date = selected_date.isoformat()
+#         else:
+#             messages.error(request, "Choose a valid report date.")
+
+#     morning_reports = MorningReport.objects.filter(
+#         user__job_Position__iexact=role
+#     ).select_related("user").order_by("-created_at", "-id")
+#     evening_reports = EveningReport.objects.filter(
+#         user__job_Position__iexact=role
+#     ).select_related("user").order_by("-created_at", "-id")
+
+#     # Filter a local calendar day with a timestamp range. This avoids
+#     # applying a date-conversion function to every stored timestamp.
+#     day = parse_date(filter_date) if filter_date else (None if show_all else timezone.localdate())
+#     if day is not None:
+#         from datetime import datetime as report_datetime, time as report_time, timedelta as report_delta
+#         from django.conf import settings as report_settings
+
+#         start = report_datetime.combine(day, report_time.min)
+#         end = report_datetime.combine(day + report_delta(days=1), report_time.min)
+#         if report_settings.USE_TZ:
+#             tz = timezone.get_current_timezone()
+#             start = timezone.make_aware(start, tz)
+#             end = timezone.make_aware(end, tz)
+#         morning_reports = morning_reports.filter(created_at__gte=start, created_at__lt=end)
+#         evening_reports = evening_reports.filter(created_at__gte=start, created_at__lt=end)
+
+#     # Export filtered reports to Excel
+
+#     # Export Daily / Monthly reports to Excel
+#     if export in {"daily", "monthly"}:
+#         import calendar
+#         from datetime import datetime as report_datetime
+#         from datetime import time as report_time
+#         from datetime import timedelta as report_delta
+#         from django.conf import settings as report_settings
+
+#         if export == "daily":
+#             raw_export_date = request.GET.get("date", "").strip()
+#             export_date = (
+#                 parse_date(raw_export_date)
+#                 if raw_export_date
+#                 else timezone.localdate()
+#             )
+
+#             if not export_date:
+#                 return HttpResponse("Invalid export date.", status=400)
+
+#             start = report_datetime.combine(export_date, report_time.min)
+#             end = start + report_delta(days=1)
+#             filename = f"{report_tab}_reports_daily_{export_date:%Y-%m-%d}.xlsx"
+
+#         else:
+#             month_str = request.GET.get("month", "").strip()
+
+#             try:
+#                 month_start = report_datetime.strptime(
+#                     month_str, "%Y-%m"
+#                 ).date()
+#             except ValueError:
+#                 return HttpResponse("Invalid export month.", status=400)
+
+#             month_end = month_start.replace(
+#                 day=calendar.monthrange(
+#                     month_start.year, month_start.month
+#                 )[1]
+#             )
+
+#             start = report_datetime.combine(month_start, report_time.min)
+#             end = report_datetime.combine(
+#                 month_end + report_delta(days=1),
+#                 report_time.min
+#             )
+
+#             filename = f"{report_tab}_reports_monthly_{month_str}.xlsx"
+
+#         if report_settings.USE_TZ:
+#             tz = timezone.get_current_timezone()
+#             start = timezone.make_aware(start, tz)
+#             end = timezone.make_aware(end, tz)
+
+#         # Start from the selected role, not the page's current date filter.
+#         export_morning = MorningReport.objects.filter(
+#             user__job_Position__iexact=role,
+#             created_at__gte=start,
+#             created_at__lt=end,
+#         ).select_related("user").order_by("created_at", "id")
+
+#         export_evening = EveningReport.objects.filter(
+#             user__job_Position__iexact=role,
+#             created_at__gte=start,
+#             created_at__lt=end,
+#         ).select_related("user").order_by("created_at", "id")
+
+#         wb = Workbook()
+#         ws = wb.active
+#         ws.title = "Team Reports"
+
+#         ws.append([
+#             "Report Type",
+#             "Date",
+#             "Time",
+#             "Name",
+#             "Department",
+#             "Report",
+#             "Status",
+#         ])
+
+#         def add_report_to_sheet(report_list, report_type):
+#             for report in report_list:
+#                 local_dt = timezone.localtime(report.created_at)
+
+#                 ws.append([
+#                     report_type,
+#                     local_dt.strftime("%Y-%m-%d"),
+#                     local_dt.strftime("%I:%M %p"),
+#                     getattr(report.user, "name", report.user.username),
+#                     str(report.department or ""),
+#                     str(report.report_text or ""),
+#                     str(getattr(report, "status", "") or ""),
+#                 ])
+
+#         add_report_to_sheet(export_morning, "Morning")
+#         add_report_to_sheet(export_evening, "Evening")
+
+#         # Prevent Excel formula injection.
+#         for row in ws.iter_rows():
+#             for cell in row:
+#                 if isinstance(cell.value, str) and cell.value.startswith(
+#                     ("=", "+", "-", "@")
+#                 ):
+#                     cell.value = "'" + cell.value
+
+#         for cell in ws[1]:
+#             cell.alignment = Alignment(
+#                 horizontal="center",
+#                 vertical="center"
+#             )
+
+#         for row in ws.iter_rows(min_row=2, min_col=6, max_col=6):
+#             for cell in row:
+#                 cell.alignment = Alignment(
+#                     wrap_text=True,
+#                     vertical="top"
+#                 )
+
+#         column_widths = [15, 15, 12, 20, 20, 50, 15]
+
+#         for i, width in enumerate(column_widths, start=1):
+#             ws.column_dimensions[get_column_letter(i)].width = width
+
+#         response = HttpResponse(
+#             content_type=(
+#                 "application/vnd.openxmlformats-officedocument."
+#                 "spreadsheetml.sheet"
+#             )
+#         )
+#         response["Content-Disposition"] = (
+#             f'attachment; filename="{filename}"'
+#         )
+
+#         wb.save(response)
+#         return response
+
+#     context = {
+#         'report_tab': report_tab,
+#         'morning_reports': morning_reports,
+#         'evening_reports': evening_reports,
+#         'show_all': show_all,
+#         'filter_date': filter_date,
+#         'report_date': day or timezone.localdate(),
+#     }
+#     return render(request, 'admin_panel/admin_reports.html', context)
+
+
 @never_cache
 @require_GET
 def admin_reports(request):
@@ -121,9 +318,29 @@ def admin_reports(request):
     from django.utils.dateparse import parse_date
 
     report_tab = request.GET.get("tab", "leads")
-    if report_tab not in {"leads", "members"}:
+    if report_tab not in {"leads", "members", "hr"}:
         report_tab = "leads"
+    from django.db.models.functions import Lower, Trim
+
     role = "Team Lead" if report_tab == "leads" else "Team Member"
+
+    from .models import Branch
+    branches = Branch.objects.order_by("name") if report_tab == "hr" else Branch.objects.none()
+    branch = ""
+    if report_tab == "hr":
+        raw_branch = request.GET.get("branch", "").strip()
+        if raw_branch:
+            if not raw_branch.isascii() or not raw_branch.isdigit() or len(raw_branch) > 18 or not branches.filter(pk=int(raw_branch)).exists():
+                return HttpResponse("Choose a valid branch.", status=400)
+            branch = str(int(raw_branch))
+
+    def reports_for_role(model):
+        if report_tab == "hr":
+            qs = model.objects.annotate(
+                hr_role=Lower(Trim("user__job_Position"))
+            ).filter(hr_role__in=["hr", "hr_team", "hr team"]).select_related("user__branch")
+            return qs.filter(user__branch_id=int(branch)) if branch else qs
+        return model.objects.filter(user__job_Position__iexact=role)
     show_all = request.GET.get("all") == "1"
     export = request.GET.get("export", "").strip().lower()
     filter_date = None
@@ -138,12 +355,8 @@ def admin_reports(request):
         else:
             messages.error(request, "Choose a valid report date.")
 
-    morning_reports = MorningReport.objects.filter(
-        user__job_Position__iexact=role
-    ).select_related("user").order_by("-created_at", "-id")
-    evening_reports = EveningReport.objects.filter(
-        user__job_Position__iexact=role
-    ).select_related("user").order_by("-created_at", "-id")
+    morning_reports = reports_for_role(MorningReport).select_related("user").order_by("-created_at", "-id")
+    evening_reports = reports_for_role(EveningReport).select_related("user").order_by("-created_at", "-id")
 
     # Filter a local calendar day with a timestamp range. This avoids
     # applying a date-conversion function to every stored timestamp.
@@ -216,21 +429,19 @@ def admin_reports(request):
             end = timezone.make_aware(end, tz)
 
         # Start from the selected role, not the page's current date filter.
-        export_morning = MorningReport.objects.filter(
-            user__job_Position__iexact=role,
+        export_morning = reports_for_role(MorningReport).filter(
             created_at__gte=start,
             created_at__lt=end,
         ).select_related("user").order_by("created_at", "id")
 
-        export_evening = EveningReport.objects.filter(
-            user__job_Position__iexact=role,
+        export_evening = reports_for_role(EveningReport).filter(
             created_at__gte=start,
             created_at__lt=end,
         ).select_related("user").order_by("created_at", "id")
 
         wb = Workbook()
         ws = wb.active
-        ws.title = "Team Reports"
+        ws.title = "HR Reports" if report_tab == "hr" else "Team Reports"
 
         ws.append([
             "Report Type",
@@ -240,7 +451,7 @@ def admin_reports(request):
             "Department",
             "Report",
             "Status",
-        ])
+        ] + (["Branch"] if report_tab == "hr" else []))
 
         def add_report_to_sheet(report_list, report_type):
             for report in report_list:
@@ -254,7 +465,7 @@ def admin_reports(request):
                     str(report.department or ""),
                     str(report.report_text or ""),
                     str(getattr(report, "status", "") or ""),
-                ])
+                ] + ([str(getattr(report.user.branch, "name", "") or "")] if report_tab == "hr" else []))
 
         add_report_to_sheet(export_morning, "Morning")
         add_report_to_sheet(export_evening, "Evening")
@@ -280,7 +491,7 @@ def admin_reports(request):
                     vertical="top"
                 )
 
-        column_widths = [15, 15, 12, 20, 20, 50, 15]
+        column_widths = [15, 15, 12, 20, 20, 50, 15] + ([22] if report_tab == "hr" else [])
 
         for i, width in enumerate(column_widths, start=1):
             ws.column_dimensions[get_column_letter(i)].width = width
@@ -300,6 +511,8 @@ def admin_reports(request):
 
     context = {
         'report_tab': report_tab,
+        'branches': branches,
+        'branch': branch,
         'morning_reports': morning_reports,
         'evening_reports': evening_reports,
         'show_all': show_all,
@@ -307,7 +520,6 @@ def admin_reports(request):
         'report_date': day or timezone.localdate(),
     }
     return render(request, 'admin_panel/admin_reports.html', context)
-
 
 
 
@@ -10808,25 +11020,75 @@ def accounts_quotations(request):
     )
 
 
+def _clean_quotation_pages(pages):
+    import bleach
+    from bleach.css_sanitizer import CSSSanitizer
+    from django.templatetags.static import static
+
+    logo = static("images/cybexel_logo.webp")
+
+    def allowed(tag, name, value):
+        if name == "src":
+            return tag == "img" and value == logo
+
+        return name in {
+            "class", "style", "contenteditable",
+            "colspan", "rowspan", "width", "height",
+            "align", "color", "face", "size",
+            "data-field", "data-meta", "data-pricing"
+        }
+
+    cleaner = bleach.Cleaner(
+        tags=(
+            "div span p br h1 h2 h3 h4 h5 h6 "
+            "ul ol li table thead tbody tfoot tr td th "
+            "img strong b em i u s strike font "
+            "blockquote hr sub sup"
+        ).split(),
+        attributes=allowed,
+        css_sanitizer=CSSSanitizer(
+            allowed_css_properties=(
+                "color background-color font font-family "
+                "font-size font-weight font-style "
+                "text-decoration text-align line-height "
+                "letter-spacing white-space width height "
+                "max-width min-width margin margin-top "
+                "margin-bottom margin-left margin-right "
+                "padding padding-top padding-bottom "
+                "padding-left padding-right display "
+                "object-fit border border-bottom border-top "
+                "border-left border-right vertical-align "
+                "list-style-type"
+            ).split()
+        ),
+        strip=True
+    )
+
+    return [cleaner.clean(page) for page in pages]
+
+
 @never_cache
 @require_POST
 def accounts_quotation_save(request):
     if not request.session.get("user_id"):
-        return JsonResponse(
-            {"success": False, "error": "Session expired. Please login again."},
-            status=401,
-        )
+        return JsonResponse({
+            "success": False,
+            "error": "Session expired. Please login again."
+        }, status=401)
 
     current_user = _accounts_user(request)
 
     if current_user is None:
-        return JsonResponse(
-            {"success": False, "error": "You do not have access to Accounts quotations."},
-            status=403,
-        )
+        return JsonResponse({
+            "success": False,
+            "error": "You do not have access to Accounts quotations."
+        }, status=403)
 
     try:
         payload = json.loads(request.body.decode("utf-8"))
+
+        if not isinstance(payload, dict):
+            raise ValueError("Invalid request.")
 
         quotation_number = str(
             payload.get("quotation_number", "")
@@ -10835,14 +11097,23 @@ def accounts_quotation_save(request):
         pages = payload.get("pages")
         metadata = payload.get("metadata", {})
 
-        if not quotation_number:
-            raise ValueError("Quotation number is required.")
+        if not quotation_number or len(quotation_number) > 100:
+            raise ValueError(
+                "Enter a quotation number of up to 100 characters."
+            )
 
-        if not isinstance(pages, list) or len(pages) != 4:
-            raise ValueError("Quotation must contain all four A4 pages.")
+        if not isinstance(pages, list) or not 1 <= len(pages) <= 50:
+            raise ValueError(
+                "Quotation must contain 1 to 50 A4 pages."
+            )
 
-        if not all(isinstance(page, str) for page in pages):
+        if not all(
+            isinstance(page, str) and len(page) <= 200000
+            for page in pages
+        ):
             raise ValueError("Invalid quotation page content.")
+
+        pages = _clean_quotation_pages(pages)
 
         if not isinstance(metadata, dict):
             raise ValueError("Invalid quotation information.")
@@ -10854,35 +11125,74 @@ def accounts_quotation_save(request):
                 "This quotation number already exists."
             )
 
-        quotation_date = parse_date(
-            str(metadata.get("quotation_date", "")).strip()
-        )
+        raw_date = str(
+            metadata.get("quotation_date", "") or ""
+        ).strip()
 
-        valid_until = parse_date(
-            str(metadata.get("valid_until", "")).strip()
-        )
+        raw_valid_until = str(
+            metadata.get("valid_until", "") or ""
+        ).strip()
+
+        quotation_date = parse_date(raw_date) if raw_date else None
+        valid_until = parse_date(raw_valid_until) if raw_valid_until else None
+
+        if raw_date and quotation_date is None:
+            raise ValueError("Enter a valid quotation date.")
+
+        if raw_valid_until and valid_until is None:
+            raise ValueError("Enter a valid expiry date.")
 
         total_amount = Decimal(
             str(metadata.get("total_amount", "0") or "0")
         )
 
-        if not total_amount.is_finite() or total_amount < 0:
+        if (
+            not total_amount.is_finite()
+            or total_amount < 0
+            or total_amount >= Decimal("1000000000000")
+            or total_amount != total_amount.quantize(Decimal("0.01"))
+        ):
             raise ValueError("Invalid quotation total amount.")
 
         with transaction.atomic():
             quotation = AccountsQuotation.objects.create(
                 quotation_number=quotation_number,
-                customer_name=str(metadata.get("customer_name", "")).strip(),
-                company_name=str(metadata.get("company_name", "")).strip(),
+
+                customer_name=str(
+                    metadata.get("customer_name", "")
+                ).strip()[:200],
+
+                company_name=str(
+                    metadata.get("company_name", "")
+                ).strip()[:200],
+
                 quotation_date=quotation_date or timezone.localdate(),
                 valid_until=valid_until,
-                project_title=str(metadata.get("project_title", "")).strip(),
+
+                customer_email=str(
+                    metadata.get("customer_email", "")
+                ).strip()[:254],
+
+                customer_phone=str(
+                    metadata.get("customer_phone", "")
+                ).strip()[:30],
+
+                customer_address=str(
+                    metadata.get("customer_address", "")
+                ).strip(),
+
+                project_title=str(
+                    metadata.get("project_title", "")
+                ).strip()[:255],
+
                 total_amount=total_amount,
                 status="draft",
+
                 document_data={
                     "pages": pages,
                     "metadata": metadata,
                 },
+
                 created_by=current_user,
             )
 
@@ -10893,7 +11203,7 @@ def accounts_quotation_save(request):
             "quotation_number": quotation.quotation_number,
         })
 
-    except (ValueError, InvalidOperation, TypeError, json.JSONDecodeError) as exc:
+    except (ValueError, InvalidOperation, TypeError) as exc:
         return JsonResponse({
             "success": False,
             "error": str(exc),
@@ -10906,22 +11216,23 @@ def accounts_quotation_save(request):
         }, status=409)
 
 
+
 @never_cache
 @require_GET
 def accounts_quotation_view(request, pk):
     if not request.session.get("user_id"):
-        return JsonResponse(
-            {"success": False, "error": "Session expired. Please login again."},
-            status=401,
-        )
+        return JsonResponse({
+            "success": False,
+            "error": "Session expired. Please login again."
+        }, status=401)
 
     current_user = _accounts_user(request)
 
     if current_user is None:
-        return JsonResponse(
-            {"success": False, "error": "Access denied."},
-            status=403,
-        )
+        return JsonResponse({
+            "success": False,
+            "error": "Access denied."
+        }, status=403)
 
     quotation = get_object_or_404(
         AccountsQuotation.objects.select_related(
@@ -10932,13 +11243,24 @@ def accounts_quotation_view(request, pk):
     )
 
     document_data = quotation.document_data or {}
+
+    if not isinstance(document_data, dict):
+        return JsonResponse({
+            "success": False,
+            "error": "Invalid saved quotation."
+        }, status=400)
+
     pages = document_data.get("pages", [])
 
-    if not isinstance(pages, list) or len(pages) != 4:
-        return JsonResponse(
-            {"success": False, "error": "Saved quotation pages are incomplete."},
-            status=400,
-        )
+    if (
+        not isinstance(pages, list)
+        or not 1 <= len(pages) <= 50
+        or not all(isinstance(page, str) for page in pages)
+    ):
+        return JsonResponse({
+            "success": False,
+            "error": "Saved quotation pages are incomplete."
+        }, status=400)
 
     return JsonResponse({
         "success": True,
@@ -10946,32 +11268,40 @@ def accounts_quotation_view(request, pk):
             "id": quotation.pk,
             "quotation_number": quotation.quotation_number,
             "status": quotation.get_status_display(),
-            "pages": pages,
+            "pages": _clean_quotation_pages(pages),
+            "metadata": document_data.get("metadata", {}),
         },
     })
+
 
 
 @never_cache
 @require_POST
 def accounts_quotation_update(request, pk):
     if not request.session.get("user_id"):
-        return JsonResponse(
-            {"success": False, "error": "Session expired. Please login again."},
-            status=401,
-        )
+        return JsonResponse({
+            "success": False,
+            "error": "Session expired. Please login again."
+        }, status=401)
 
     current_user = _accounts_user(request)
 
     if current_user is None:
-        return JsonResponse(
-            {"success": False, "error": "Access denied."},
-            status=403,
-        )
+        return JsonResponse({
+            "success": False,
+            "error": "Access denied."
+        }, status=403)
 
-    quotation = get_object_or_404(AccountsQuotation, pk=pk)
+    quotation = get_object_or_404(
+        AccountsQuotation,
+        pk=pk
+    )
 
     try:
         payload = json.loads(request.body.decode("utf-8"))
+
+        if not isinstance(payload, dict):
+            raise ValueError("Invalid request.")
 
         quotation_number = str(
             payload.get("quotation_number", "")
@@ -10980,50 +11310,97 @@ def accounts_quotation_update(request, pk):
         pages = payload.get("pages")
         metadata = payload.get("metadata", {})
 
-        if not quotation_number:
-            raise ValueError("Quotation number is required.")
+        if not quotation_number or len(quotation_number) > 100:
+            raise ValueError(
+                "Enter a quotation number of up to 100 characters."
+            )
 
-        if not isinstance(pages, list) or len(pages) != 4:
-            raise ValueError("All four A4 pages are required.")
+        if not isinstance(pages, list) or not 1 <= len(pages) <= 50:
+            raise ValueError(
+                "Quotation must contain 1 to 50 A4 pages."
+            )
 
-        if not all(isinstance(page, str) for page in pages):
+        if not all(
+            isinstance(page, str) and len(page) <= 200000
+            for page in pages
+        ):
             raise ValueError("Invalid quotation page content.")
 
         if not isinstance(metadata, dict):
             raise ValueError("Invalid quotation information.")
 
+        pages = _clean_quotation_pages(pages)
+
         if AccountsQuotation.objects.filter(
             quotation_number__iexact=quotation_number
         ).exclude(pk=quotation.pk).exists():
-            raise ValueError("This quotation number already exists.")
+            raise ValueError(
+                "This quotation number already exists."
+            )
 
-        quotation_date = parse_date(
-            str(metadata.get("quotation_date", "")).strip()
-        )
-        valid_until = parse_date(
-            str(metadata.get("valid_until", "")).strip()
-        )
+        raw_date = str(
+            metadata.get("quotation_date", "") or ""
+        ).strip()
+
+        raw_valid_until = str(
+            metadata.get("valid_until", "") or ""
+        ).strip()
+
+        quotation_date = parse_date(raw_date) if raw_date else None
+        valid_until = parse_date(raw_valid_until) if raw_valid_until else None
+
+        if raw_date and quotation_date is None:
+            raise ValueError("Enter a valid quotation date.")
+
+        if raw_valid_until and valid_until is None:
+            raise ValueError("Enter a valid expiry date.")
 
         total_amount = Decimal(
             str(metadata.get("total_amount", "0") or "0")
         )
 
-        if not total_amount.is_finite() or total_amount < 0:
+        if (
+            not total_amount.is_finite()
+            or total_amount < 0
+            or total_amount >= Decimal("1000000000000")
+            or total_amount != total_amount.quantize(Decimal("0.01"))
+        ):
             raise ValueError("Invalid quotation total amount.")
 
         with transaction.atomic():
             quotation.quotation_number = quotation_number
+
             quotation.customer_name = str(
                 metadata.get("customer_name", "")
-            ).strip()
+            ).strip()[:200]
+
             quotation.company_name = str(
                 metadata.get("company_name", "")
+            ).strip()[:200]
+
+            quotation.customer_email = str(
+                metadata.get("customer_email", "")
+            ).strip()[:254]
+
+            quotation.customer_phone = str(
+                metadata.get("customer_phone", "")
+            ).strip()[:30]
+
+            quotation.customer_address = str(
+                metadata.get("customer_address", "")
             ).strip()
+
+            quotation.project_title = str(
+                metadata.get("project_title", "")
+            ).strip()[:255]
+
             quotation.quotation_date = (
-                quotation_date or timezone.localdate()
+                quotation_date or quotation.quotation_date
             )
+
             quotation.valid_until = valid_until
             quotation.total_amount = total_amount
+
             quotation.document_data = {
                 "pages": pages,
                 "metadata": metadata,
@@ -11035,21 +11412,24 @@ def accounts_quotation_update(request, pk):
             "success": True,
             "message": "Quotation updated successfully.",
             "quotation_id": quotation.pk,
+            "quotation_number": quotation.quotation_number,
         })
 
-    except (ValueError, InvalidOperation, TypeError, json.JSONDecodeError) as exc:
-        return JsonResponse(
-            {"success": False, "error": str(exc)},
-            status=400,
-        )
+    except (ValueError, InvalidOperation, TypeError) as exc:
+        return JsonResponse({
+            "success": False,
+            "error": str(exc),
+        }, status=400)
+
     except IntegrityError:
-        return JsonResponse(
-            {
-                "success": False,
-                "error": "This quotation number already exists.",
-            },
-            status=409,
-        )
+        return JsonResponse({
+            "success": False,
+            "error": "This quotation number already exists.",
+        }, status=409)
+
+
+
+
 
 @never_cache
 @require_POST
@@ -11839,6 +12219,199 @@ def master_admin_branches(request):
 
     return JsonResponse({"ok": True, "items": items()})
 
+# @never_cache
+# @require_GET
+# def master_admin_reports(request):
+#     from datetime import datetime, time, timedelta
+#     from django.conf import settings
+#     from django.contrib import messages
+#     from django.db.models import Q
+#     from django.http import HttpResponse, HttpResponseForbidden
+#     from django.shortcuts import redirect, render
+#     from django.utils import timezone
+#     from django.utils.dateparse import parse_date
+#     from .models import MorningReport, EveningReport
+
+#     if not _master_admin_allowed(request):
+#         if not request.user.is_authenticated:
+#             return redirect("master_admin_login")
+#         return HttpResponseForbidden("Master Admin access required.")
+#     report_tab = request.GET.get("tab", "leads")
+#     if report_tab not in {"leads", "members"}:
+#         report_tab = "leads"
+#     role = "Team Lead" if report_tab == "leads" else "Team Member"
+#     show_all = request.GET.get("all") == "1"
+#     query = request.GET.get("q", "").strip()[:200]
+#     filter_date = None
+#     raw_date = request.GET.get("date", "").strip()
+#     if raw_date and raw_date != "None":
+#         try:
+#             selected_date = parse_date(raw_date)
+#         except ValueError:
+#             selected_date = None
+#         if selected_date:
+#             filter_date = selected_date.isoformat()
+#         else:
+#             messages.error(request, "Choose a valid report date.")
+
+
+#     morning = MorningReport.objects.filter(
+#         user__job_Position__iexact=role
+#     ).select_related("user").order_by("-created_at", "-id")
+
+#     evening = EveningReport.objects.filter(
+#         user__job_Position__iexact=role
+#     ).select_related("user").order_by("-created_at", "-id")
+
+#     # Employee search
+#     if query:
+#         match = Q(user__name__icontains=query)
+#         morning = morning.filter(match)
+#         evening = evening.filter(match)
+
+#     # Export mode
+#     export_mode = request.GET.get("export", "").strip()
+#     raw_month = request.GET.get("month", "").strip()
+
+#     # Date range
+#     if export_mode == "daily":
+#         day = parse_date(filter_date) if filter_date else timezone.localdate()
+
+#         start = datetime.combine(day, time.min)
+#         end = datetime.combine(day + timedelta(days=1), time.min)
+
+#     elif export_mode == "monthly":
+#         try:
+#             month_start = datetime.strptime(raw_month, "%Y-%m").date()
+#         except ValueError:
+#             return HttpResponse("Choose a valid report month.", status=400)
+
+#         next_month = (
+#             month_start.replace(year=month_start.year + 1, month=1)
+#             if month_start.month == 12
+#             else month_start.replace(month=month_start.month + 1)
+#         )
+
+#         start = datetime.combine(month_start, time.min)
+#         end = datetime.combine(next_month, time.min)
+
+#     else:
+#         day = parse_date(filter_date) if filter_date else (
+#             None if show_all else timezone.localdate()
+#         )
+
+#         if day is not None:
+#             start = datetime.combine(day, time.min)
+#             end = datetime.combine(day + timedelta(days=1), time.min)
+#         else:
+#             start = end = None
+
+#     # Apply timezone-aware date range
+#     if start is not None:
+#         if settings.USE_TZ:
+#             tz = timezone.get_current_timezone()
+#             start = timezone.make_aware(start, tz)
+#             end = timezone.make_aware(end, tz)
+
+#         morning = morning.filter(created_at__gte=start, created_at__lt=end)
+#         evening = evening.filter(created_at__gte=start, created_at__lt=end)
+
+#     # Excel export only
+#     if export_mode in {"daily", "monthly", "1"}:
+#         from openpyxl import Workbook
+#         from openpyxl.styles import Alignment, Font, PatternFill
+#         from openpyxl.utils import get_column_letter
+#         from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+
+#         wb = Workbook()
+#         ws = wb.active
+#         ws.title = "Team Reports"
+
+#         ws.append([
+#             "Report Type", "Date", "Time", "Name",
+#             "Department", "Report", "Status"
+#         ])
+
+#         for rows, label in (
+#             (morning, "Morning"),
+#             (evening, "Evening")
+#         ):
+#             for report in rows.iterator(chunk_size=500):
+#                 stamp = report.created_at
+
+#                 if timezone.is_aware(stamp):
+#                     stamp = timezone.localtime(stamp)
+
+#                 values = [
+#                     label,
+#                     stamp.strftime("%Y-%m-%d"),
+#                     stamp.strftime("%I:%M %p"),
+#                     report.user.name or report.user.username,
+#                     report.department,
+#                     report.report_text,
+#                     report.status
+#                 ]
+
+#                 ws.append([
+#                     ILLEGAL_CHARACTERS_RE.sub("", str(value or ""))
+#                     for value in values
+#                 ])
+
+#                 for cell in ws[ws.max_row]:
+#                     cell.data_type = "s"
+#                     cell.alignment = Alignment(
+#                         wrap_text=True,
+#                         vertical="top"
+#                     )
+
+#         for cell in ws[1]:
+#             cell.font = Font(bold=True, color="FFFFFF")
+#             cell.fill = PatternFill("solid", fgColor="7351A4")
+
+#         for index, width in enumerate(
+#             [15, 15, 12, 24, 24, 65, 18], 1
+#         ):
+#             ws.column_dimensions[
+#                 get_column_letter(index)
+#             ].width = width
+
+#         ws.freeze_panes = "A2"
+#         ws.auto_filter.ref = ws.dimensions
+
+#         response = HttpResponse(
+#             content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+#         )
+
+#         filename_prefix = (
+#             "daily" if export_mode == "daily"
+#             else "monthly" if export_mode == "monthly"
+#             else "all"
+#         )
+
+#         response["Content-Disposition"] = (
+#             f'attachment; filename="master_admin_{report_tab}_{filename_prefix}_reports.xlsx"'
+#         )
+
+#         wb.save(response)
+#         return response
+
+
+#     # Return the complete filtered lists; the template scrolls within each table.
+#     return render(request, "master_admin/master_admin_reports.html", {
+#         "report_tab": report_tab,
+#         "show_all": show_all,
+#         "filter_date": filter_date,
+#         "query": query,
+#         "morning_reports": morning,
+#         "evening_reports": evening,
+#         "morning_count": morning.count(),
+#         "evening_count": evening.count(),
+#         "today_date": timezone.localdate().isoformat(),
+#         "current_month": timezone.localdate().strftime("%Y-%m"),
+#     })
+
+
+
 @never_cache
 @require_GET
 def master_admin_reports(request):
@@ -11846,18 +12419,19 @@ def master_admin_reports(request):
     from django.conf import settings
     from django.contrib import messages
     from django.db.models import Q
+    from django.db.models.functions import Lower, Trim
     from django.http import HttpResponse, HttpResponseForbidden
     from django.shortcuts import redirect, render
     from django.utils import timezone
     from django.utils.dateparse import parse_date
-    from .models import MorningReport, EveningReport
+    from .models import MorningReport, EveningReport, Branch
 
     if not _master_admin_allowed(request):
         if not request.user.is_authenticated:
             return redirect("master_admin_login")
         return HttpResponseForbidden("Master Admin access required.")
     report_tab = request.GET.get("tab", "leads")
-    if report_tab not in {"leads", "members"}:
+    if report_tab not in {"leads", "members", "hr"}:
         report_tab = "leads"
     role = "Team Lead" if report_tab == "leads" else "Team Member"
     show_all = request.GET.get("all") == "1"
@@ -11882,6 +12456,19 @@ def master_admin_reports(request):
     evening = EveningReport.objects.filter(
         user__job_Position__iexact=role
     ).select_related("user").order_by("-created_at", "-id")
+
+    branches = Branch.objects.order_by("-is_head_office", "name")
+    branch = ""
+    if report_tab == "hr":
+        morning = MorningReport.objects.annotate(hr_role=Lower(Trim("user__job_Position"))).filter(hr_role__in=["hr", "hr_team", "hr team"]).select_related("user", "user__branch").order_by("-created_at", "-id")
+        evening = EveningReport.objects.annotate(hr_role=Lower(Trim("user__job_Position"))).filter(hr_role__in=["hr", "hr_team", "hr team"]).select_related("user", "user__branch").order_by("-created_at", "-id")
+        raw_branch = request.GET.get("branch", "")
+        if raw_branch:
+            if not raw_branch.isdigit() or len(raw_branch) > 18 or not branches.filter(pk=int(raw_branch)).exists():
+                return HttpResponse("Choose a valid branch.", status=400)
+            branch = raw_branch
+            morning = morning.filter(user__branch_id=int(branch))
+            evening = evening.filter(user__branch_id=int(branch))
 
     # Employee search
     if query:
@@ -11947,10 +12534,10 @@ def master_admin_reports(request):
         ws = wb.active
         ws.title = "Team Reports"
 
-        ws.append([
-            "Report Type", "Date", "Time", "Name",
-            "Department", "Report", "Status"
-        ])
+        headers = ["Report Type", "Date", "Time", "Name", "Department", "Report", "Status"]
+        if report_tab == "hr":
+            headers.insert(4, "Branch")
+        ws.append(headers)
 
         for rows, label in (
             (morning, "Morning"),
@@ -11972,6 +12559,9 @@ def master_admin_reports(request):
                     report.status
                 ]
 
+                if report_tab == "hr":
+                    values.insert(4, report.user.branch.name if report.user.branch_id else "-")
+
                 ws.append([
                     ILLEGAL_CHARACTERS_RE.sub("", str(value or ""))
                     for value in values
@@ -11989,7 +12579,7 @@ def master_admin_reports(request):
             cell.fill = PatternFill("solid", fgColor="7351A4")
 
         for index, width in enumerate(
-            [15, 15, 12, 24, 24, 65, 18], 1
+            ([15, 15, 12, 24, 24, 24, 65, 18] if report_tab == "hr" else [15, 15, 12, 24, 24, 65, 18]), 1
         ):
             ws.column_dimensions[
                 get_column_letter(index)
@@ -12022,6 +12612,8 @@ def master_admin_reports(request):
         "show_all": show_all,
         "filter_date": filter_date,
         "query": query,
+        "branches": branches if report_tab == "hr" else [],
+        "branch": branch,
         "morning_reports": morning,
         "evening_reports": evening,
         "morning_count": morning.count(),
@@ -12029,7 +12621,6 @@ def master_admin_reports(request):
         "today_date": timezone.localdate().isoformat(),
         "current_month": timezone.localdate().strftime("%Y-%m"),
     })
-
 
 
 from pathlib import Path
@@ -17403,18 +17994,6 @@ def hr_task_delete(request, pk):
         return JsonResponse({"ok": False, "message": "This task is linked to protected records and cannot be deleted."}, status=409)
     return JsonResponse({"ok": True, "message": "Task deleted successfully.", "id": pk})
 
-# =====================================================================
-# HR REPORTS  -  paste in views.py, in the HR section.
-# 1) Delete the old one-line:  def hr_reports(request): return _hr_render(...)
-# 2) Add these imports at the top of views.py if missing:
-#       from collections import Counter
-#       from .models import MorningReport, EveningReport
-# Re-uses (already in views.py): _hr_user, _hr_scope, _hr_recipient_base,
-#   Branch, Department, User, Paginator, parse_date, transaction, timezone,
-#   never_cache, require_http_methods, JsonResponse, HttpResponseForbidden
-# The URL name stays "hr_reports", so urls.py needs no change.
-# =====================================================================
-
 HR_REPORT_MODELS = {"morning": MorningReport, "evening": EveningReport}
 HR_REPORT_TEXT_LIMIT = 5000
 HR_REPORT_ROW_CAP = 500          # max rows loaded per report type per request
@@ -17468,7 +18047,6 @@ def _hr_report_submit(request, hr):
         )
     return JsonResponse({"ok": True, "message": f"{kind.title()} report submitted successfully."}, status=201)
 
-
 @never_cache
 @require_http_methods(["GET", "POST"])
 def hr_reports(request):
@@ -17495,6 +18073,19 @@ def hr_reports(request):
     date_to = _hr_report_date(request.GET.get("to"), today)
     if date_from > date_to:
         date_from, date_to = date_to, date_from
+
+    export = request.GET.get("export", "")
+    if export == "daily":
+        date_from = date_to = today
+    elif export == "monthly":
+        from calendar import monthrange
+        from datetime import datetime
+        try:
+            selected = datetime.strptime(request.GET.get("month", ""), "%Y-%m").date()
+        except ValueError:
+            return JsonResponse({"error": "Select a valid month and year."}, status=400)
+        date_from = selected.replace(day=1)
+        date_to = selected.replace(day=monthrange(selected.year, selected.month)[1])
 
     # ---- Who's reports may this HR see?  (enforced here, on the server) ----
     branch = department = query = ""
@@ -17535,7 +18126,10 @@ def hr_reports(request):
         ).select_related("user__branch", "user__department")
         if state:
             reports = reports.filter(status=state)
-        for r in reports.order_by("-created_at", "-pk")[:HR_REPORT_ROW_CAP]:
+        reports = reports.order_by("-created_at", "-pk")
+        if export not in {"daily", "monthly"}:
+            reports = reports[:HR_REPORT_ROW_CAP]
+        for r in reports:
             rows.append({
                 "id": r.pk,
                 "kind": key,
@@ -17551,6 +18145,26 @@ def hr_reports(request):
             })
     rows.sort(key=lambda row: row["created_at"], reverse=True)
 
+    if export in {"daily", "monthly"}:
+        from openpyxl import Workbook
+        from django.http import HttpResponse
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.title = "Reports"
+        sheet.append(["Date", "Name", "Role", "Branch", "Department", "Team", "Type", "Report", "Status"])
+        for row in rows:
+            sheet.append([timezone.localtime(row["created_at"]).strftime("%Y-%m-%d %H:%M"), row["name"], row["role"], row["branch"], row["department"], row["team"], row["kind_label"], row["text"], row["status"]])
+            for cell in sheet[sheet.max_row]:
+                if isinstance(cell.value, str):
+                    cell.data_type = "s"
+        sheet.freeze_panes = "A2"
+        sheet.auto_filter.ref = sheet.dimensions
+        label = today.isoformat() if export == "daily" else date_from.strftime("%Y-%m")
+        response = HttpResponse(content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        response["Content-Disposition"] = f'attachment; filename="hr_{tab}_{export}_{label}.xlsx"'
+        workbook.save(response)
+        return response
+
     counts = Counter(row["status"] for row in rows)
     page = Paginator(rows, 25).get_page(request.GET.get("page"))
     params = request.GET.copy()
@@ -17559,6 +18173,7 @@ def hr_reports(request):
     return render(request, "hr/hr_reports.html", {
         "current_user": hr, "hr_active": "reports",
         "tab": tab, "page_obj": page,
+        "export_month": request.GET.get("month") or today.strftime("%Y-%m"),
         "no_branch": scope is None,
         "is_head": is_head,
         "branch_name": scope["branch"].name if scope else "",
@@ -17577,6 +18192,7 @@ def hr_reports(request):
             for key, model in HR_REPORT_MODELS.items()
         },
     })
+
 
 
 
@@ -18759,3 +19375,214 @@ def admin_leave_history(request):
         url_name="admin_leave_history",
         eyebrow="CYBEXEL ADMIN PANEL",
     )
+
+
+
+
+# ============================================================
+# DEPARTMENT REQUESTS MODULE
+# ============================================================
+
+from django.http import JsonResponse
+from django.views.decorators.http import require_GET
+from django.views.decorators.cache import never_cache
+from django.db.models.functions import Lower, Trim, Replace
+from django.db.models import Value
+
+from .models import (
+    User,
+    Department,
+    DepartmentRequest,
+    DepartmentRequestReply,
+    DepartmentRequestHistory,
+    DepartmentRequestAttachment,
+)
+
+
+# ============================================================
+# DEPARTMENT REQUESTS - ALLOWED ROLES
+# ============================================================
+
+DEPARTMENT_REQUEST_ALLOWED_ROLES = {
+    "team_member",
+    "team_lead",
+    "accounts",
+    "accounts_team",
+    "hr",
+    "hr_team",
+}
+
+
+def _department_request_normalize_role(position):
+    return str(position or "").strip().lower().replace(" ", "_")
+
+
+# ============================================================
+# DEPARTMENT REQUESTS - LOGGED IN USER
+# ============================================================
+
+def _department_request_current_user(request):
+
+    user_id = request.session.get("user_id")
+
+    session_role = _department_request_normalize_role(
+        request.session.get("position")
+    )
+
+    if not user_id:
+        return None
+
+    if session_role not in DEPARTMENT_REQUEST_ALLOWED_ROLES:
+        return None
+
+    user = User.objects.select_related(
+        "department",
+        "branch",
+    ).filter(
+        pk=user_id
+    ).first()
+
+    if user is None:
+        return None
+
+    db_role = _department_request_normalize_role(
+        user.job_Position
+    )
+
+    if db_role not in DEPARTMENT_REQUEST_ALLOWED_ROLES:
+        return None
+
+    if db_role != session_role:
+        return None
+
+    return user
+
+
+# ============================================================
+# DEPARTMENT REQUESTS - ELIGIBLE EMPLOYEES
+# ============================================================
+
+def _department_request_eligible_employees(current_user):
+
+    return User.objects.annotate(
+        dr_normalized_role=Replace(
+            Lower(Trim("job_Position")),
+            Value(" "),
+            Value("_"),
+        )
+    ).filter(
+        dr_normalized_role__in=DEPARTMENT_REQUEST_ALLOWED_ROLES,
+        department__isnull=False,
+    ).exclude(
+        pk=current_user.pk
+    ).select_related(
+        "department",
+        "branch",
+    ).order_by(
+        "name",
+        "pk",
+    )
+
+
+# ============================================================
+# DEPARTMENT REQUESTS - ALL DEPARTMENTS API
+# ============================================================
+
+@never_cache
+@require_GET
+def department_request_departments_api(request):
+
+    current_user = _department_request_current_user(request)
+
+    if current_user is None:
+        return JsonResponse({
+            "success": False,
+            "message": "Access denied.",
+        }, status=403)
+
+    departments = Department.objects.all().order_by("name")
+
+    return JsonResponse({
+        "success": True,
+        "departments": [
+            {
+                "id": department.id,
+                "name": department.name,
+            }
+            for department in departments
+        ],
+    })
+
+
+# ============================================================
+# DEPARTMENT REQUESTS - DEPARTMENT EMPLOYEES API
+# ============================================================
+
+@never_cache
+@require_GET
+def department_request_employees_api(request):
+
+    current_user = _department_request_current_user(request)
+
+    if current_user is None:
+        return JsonResponse({
+            "success": False,
+            "message": "Access denied.",
+        }, status=403)
+
+    department_id = request.GET.get("department_id")
+
+    try:
+        department_id = int(department_id)
+
+        if department_id <= 0:
+            raise ValueError
+
+    except (TypeError, ValueError):
+        return JsonResponse({
+            "success": False,
+            "message": "Please select a valid department.",
+        }, status=400)
+
+    department = Department.objects.filter(
+        pk=department_id
+    ).first()
+
+    if department is None:
+        return JsonResponse({
+            "success": False,
+            "message": "Department not found.",
+        }, status=404)
+
+    employees = _department_request_eligible_employees(
+        current_user
+    ).filter(
+        department_id=department_id
+    )
+
+    employee_list = []
+
+    for employee in employees:
+
+        employee_list.append({
+            "id": employee.id,
+            "name": employee.name,
+            "employee_id": employee.employee_id,
+            "job_position": employee.job_Position,
+            "designation": str(employee.designation or ""),
+            "department": employee.department.name,
+            "branch": (
+                str(employee.branch)
+                if employee.branch_id
+                else ""
+            ),
+        })
+
+    return JsonResponse({
+        "success": True,
+        "department": {
+            "id": department.id,
+            "name": department.name,
+        },
+        "employees": employee_list,
+    })
