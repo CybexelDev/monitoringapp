@@ -51,8 +51,24 @@
         <a href="{% url 'hr_notepad' %}" class="sidebar-item {% if active_route == 'hr_notepad' %}active{% endif %}">
             <span class="sidebar-icon"><i data-lucide="notebook-pen" aria-hidden="true"></i></span><span>Notepad</span></a>
 
-        <a href="{% url 'hr_chat' %}" class="sidebar-item {% if active_route == 'hr_chat' %}active{% endif %}">
-            <span class="sidebar-icon"><i data-lucide="messages-square" aria-hidden="true"></i></span><span>Chat</span></a>
+            <!-- Chat -->
+<a href="{% url 'hr_chat' %}"
+   id="hrChatLink"
+   data-chat-meta-url="{% url 'chat_meta' %}"
+   class="sidebar-item {% if active_route == 'hr_chat' %}active{% endif %}">
+
+    <span class="sidebar-icon sidebar-notification-icon">
+        <i data-lucide="messages-square" aria-hidden="true"></i>
+
+        <span id="hrChatBadge"
+              class="sidebar-notification-badge"
+              hidden
+              aria-live="polite"
+              aria-atomic="true"></span>
+    </span>
+
+    <span>Chat</span>
+</a>
 
         <a href="{% url 'hr_google_meet' %}" class="sidebar-item {% if active_route == 'hr_google_meet' %}active{% endif %}">
             <span class="sidebar-icon"><i data-lucide="video" aria-hidden="true"></i></span><span>Google Meet</span></a>
@@ -60,8 +76,26 @@
         <a href="{% url 'hr_reminders' %}" class="sidebar-item {% if active_route == 'hr_reminders' %}active{% endif %}">
             <span class="sidebar-icon"><i data-lucide="calendar-clock" aria-hidden="true"></i></span><span>Reminders</span></a>
 
-        <a href="{% url 'hr_notifications' %}" class="sidebar-item {% if active_route == 'hr_notifications' %}active{% endif %}">
-            <span class="sidebar-icon"><i data-lucide="bell" aria-hidden="true"></i></span><span>Notifications</span></a>
+            <!-- Notifications -->
+<a href="{% url 'hr_notifications' %}"
+   class="sidebar-item {% if active_route == 'hr_notifications' %}active{% endif %}">
+
+    <span class="sidebar-icon sidebar-notification-icon">
+        <i data-lucide="bell" aria-hidden="true"></i>
+
+        {% if hr_unread_count %}
+            <span class="sidebar-notification-badge">
+                {% if hr_unread_count > 99 %}
+                    99+
+                {% else %}
+                    {{ hr_unread_count }}
+                {% endif %}
+            </span>
+        {% endif %}
+    </span>
+
+    <span>Notifications</span>
+</a>
 
         <a href="{% url 'hr_profile' %}" class="sidebar-item {% if active_route == 'hr_profile' %}active{% endif %}">
             <span class="sidebar-icon"><i data-lucide="user-round" aria-hidden="true"></i></span><span>Profile</span></a>
@@ -107,4 +141,170 @@ body.admin-workspace #sidebar .sidebar-item > span:last-child { min-width: 0; ov
 @media (prefers-reduced-motion: reduce) {
     body.admin-workspace #sidebar { transition: none !important; }
 }
+#sidebar .sidebar-notification-icon {
+    position: relative;
+    height: 22px;
+    overflow: visible;
+}
+
+#sidebar .sidebar-notification-badge {
+    position: absolute;
+    top: -8px;
+    right: -9px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+
+    box-sizing: border-box;
+    border: 2px solid #17121f;
+    border-radius: 999px;
+
+    background: #ef4444;
+    color: #ffffff;
+
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1;
+
+    pointer-events: none;
+    z-index: 10;
+}
+
+#sidebar #hrChatBadge {
+    border: none;
+    box-shadow: none;
+}
+
+#sidebar .sidebar-notification-badge[hidden] {
+    display: none !important;
+}
 </style>
+<script>
+(function () {
+    'use strict';
+
+    function startHRChatBadge() {
+
+        const link = document.getElementById('hrChatLink');
+        const badge = document.getElementById('hrChatBadge');
+
+        if (!link || !badge || window.hrChatBadgeReady) return;
+
+        window.hrChatBadgeReady = true;
+
+        let loading = false;
+
+        function updateBadge(count) {
+
+            badge.hidden = count === 0;
+
+            badge.textContent =
+                count > 99 ? '99+' : String(count);
+
+            badge.setAttribute(
+                'aria-label',
+                count + ' unread chats'
+            );
+
+            link.title = count
+                ? count + ' unread chats'
+                : 'Chat';
+        }
+
+        async function refreshChatCount() {
+
+            if (loading || document.hidden) return;
+
+            loading = true;
+
+            try {
+
+                const response = await fetch(
+                    link.dataset.chatMetaUrl,
+                    {
+                        credentials: 'same-origin',
+                        cache: 'no-store',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    }
+                );
+
+                if (!response.ok || response.redirected) return;
+
+                const data = await response.json();
+
+                if (!data.ok) return;
+
+                if (
+                    !Array.isArray(data.personal) ||
+                    !Array.isArray(data.groups)
+                ) return;
+
+                let total = 0;
+
+                for (const chat of [
+                    ...data.personal,
+                    ...data.groups
+                ]) {
+
+                    if (Number(chat.unread) > 0) {
+                        total += 1;
+                    }
+                }
+
+                updateBadge(total);
+
+            } catch (error) {
+
+                console.error(
+                    'HR chat count error:',
+                    error
+                );
+
+            } finally {
+
+                loading = false;
+            }
+        }
+
+        refreshChatCount();
+
+        setInterval(refreshChatCount, 15000);
+
+        window.addEventListener(
+            'focus',
+            refreshChatCount
+        );
+
+        document.addEventListener(
+            'visibilitychange',
+            function () {
+                if (!document.hidden) {
+                    refreshChatCount();
+                }
+            }
+        );
+    }
+
+    if (document.readyState === 'loading') {
+
+        document.addEventListener(
+            'DOMContentLoaded',
+            startHRChatBadge,
+            { once: true }
+        );
+
+    } else {
+
+        startHRChatBadge();
+    }
+
+})();
+</script>
