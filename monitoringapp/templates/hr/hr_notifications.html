@@ -1,0 +1,590 @@
+
+{% extends 'hr/base.html' %}
+{% block title %}HR Notifications - Cybexel{% endblock %}
+
+{% block content %}
+
+<style>
+.hr-notifications-page {
+    color: #f8fafc;
+    padding: 8px 0;
+}
+.hr-notifications-page * { box-sizing: border-box; }
+
+.hr-notification-shell {
+    padding: 22px;
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 22px;
+    background: linear-gradient(145deg, #17151f, #0d0c13);
+    box-shadow: 0 20px 60px rgba(0,0,0,.2);
+}
+
+.hr-notification-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 18px;
+    padding: 28px;
+    margin-bottom: 22px;
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 20px;
+    background: linear-gradient(110deg, #30233e, #171923, #20213a);
+}
+
+.hr-notification-eyebrow {
+    color: #b99aef;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 2.5px;
+    margin-bottom: 12px;
+}
+
+.hr-notification-header h1 {
+    margin: 0;
+    font-size: clamp(28px, 4vw, 42px);
+    font-weight: 850;
+    letter-spacing: -1px;
+    color: #fff;
+}
+
+.hr-notification-header p {
+    margin: 12px 0 0;
+    color: #aaa3b5;
+    font-size: 13px;
+}
+
+.hr-notification-header-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.hr-unread-count {
+    padding: 9px 13px;
+    border: 1px solid rgba(167,139,250,.25);
+    border-radius: 20px;
+    background: rgba(139,92,246,.12);
+    color: #dfd0ff;
+    font-size: 12px;
+}
+
+.hr-mark-all {
+    min-height: 38px;
+    padding: 0 13px;
+    border: 1px solid rgba(167,139,250,.35);
+    border-radius: 9px;
+    background: rgba(139,92,246,.13);
+    color: #e6d9ff;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.hr-mark-all:hover { background: rgba(139,92,246,.25); }
+
+.hr-notification-toolbar {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+
+.hr-notification-search {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 200px;
+    gap: 9px;
+    padding: 0 13px;
+    border: 1px solid #373141;
+    border-radius: 10px;
+    background: #111018;
+}
+
+.hr-notification-search input {
+    width: 100%;
+    height: 43px;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: #eee8f8;
+    font-size: 13px;
+}
+
+.hr-notification-filter {
+    min-width: 175px;
+    height: 43px;
+    padding: 0 12px;
+    border: 1px solid #373141;
+    border-radius: 10px;
+    background: #111018;
+    color: #ddd4ea;
+    color-scheme: dark;
+    font-size: 12px;
+}
+
+.hr-notification-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: fit-content;
+    padding: 5px;
+    margin-bottom: 16px;
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 11px;
+    background: #15131d;
+}
+
+.hr-notification-tab {
+    padding: 9px 13px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: #aaa0b9;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.hr-notification-tab[aria-pressed="true"] {
+    color: #e5d8ff;
+    background: rgba(139,92,246,.17);
+    border-color: rgba(139,92,246,.3);
+}
+
+.hr-notification-tab span {
+    margin-left: 5px;
+    font-size: 10px;
+}
+
+.hr-notification-table-wrap {
+    max-height: min(580px, 58vh);
+    overflow: auto;
+    border: 1px solid rgba(255,255,255,.09);
+    border-radius: 15px;
+    background: rgba(16,16,23,.8);
+}
+
+.hr-notification-table {
+    width: 100%;
+    min-width: 680px;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.hr-notification-table th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 15px;
+    background: #211c2a;
+    border-bottom: 1px solid rgba(255,255,255,.1);
+    color: #aaa2b6;
+    text-align: left;
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+
+.hr-notification-table td {
+    padding: 16px 15px;
+    border-bottom: 1px solid rgba(255,255,255,.06);
+    vertical-align: middle;
+}
+
+.hr-notification-row.unread { background: rgba(139,92,246,.07); }
+.hr-notification-row:hover { background: rgba(139,92,246,.1); }
+
+.hr-notification-detail {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.hr-notification-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: rgba(139,92,246,.14);
+    color: #c4a9fa;
+}
+
+.hr-notification-content { min-width: 0; overflow-wrap: anywhere; }
+.hr-notification-content strong {
+    display: block;
+    color: #f1eafa;
+    font-size: 13px;
+    line-height: 1.5;
+}
+.hr-notification-content p {
+    margin: 5px 0 0;
+    color: #aaa1b3;
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: pre-line;
+}
+
+.hr-notification-date {
+    min-width: 120px;
+    color: #b5adbf;
+    font-size: 11px;
+    white-space: nowrap;
+}
+.hr-notification-date span {
+    display: block;
+    margin-top: 4px;
+    color: #85808f;
+    font-size: 10px;
+}
+
+.hr-notification-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 9px;
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 20px;
+    color: #aaa;
+    font-size: 10px;
+    white-space: nowrap;
+}
+.hr-notification-status.unread {
+    color: #c4b5fd;
+    border-color: rgba(167,139,250,.3);
+}
+.hr-notification-status.unread:before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #a78bfa;
+}
+
+.hr-notification-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.hr-notification-actions form { margin: 0; }
+
+.hr-notification-view {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 33px;
+    padding: 0 10px;
+    border: 1px solid rgba(167,139,250,.35);
+    border-radius: 8px;
+    background: rgba(139,92,246,.12);
+    color: #e4d7ff;
+    cursor: pointer;
+    font-size: 11px;
+}
+
+.hr-notification-icon-btn {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid #37303f;
+    border-radius: 8px;
+    background: transparent;
+    color: #c5b6d7;
+    cursor: pointer;
+}
+
+.hr-notification-icon-btn:hover {
+    background: #30223e;
+    color: #fff;
+}
+
+.hr-notification-empty {
+    padding: 55px 20px;
+    text-align: center;
+    color: #aaa1b3;
+}
+.hr-notification-empty h2 {
+    margin: 12px 0 7px;
+    color: #eee7f7;
+    font-size: 16px;
+}
+.hr-notification-empty p { font-size: 12px; }
+
+.hr-notification-footer {
+    margin: 13px 3px 0;
+    color: #90869e;
+    font-size: 11px;
+}
+
+.hr-notification-row[hidden],
+.hr-notification-table-wrap[hidden],
+#hrNotificationNoMatch[hidden] {
+    display: none !important;
+}
+
+@media(max-width:768px) {
+    .hr-notification-shell { padding: 12px; border-radius: 17px; }
+    .hr-notification-header { padding: 22px 18px; }
+    .hr-notification-header-actions { width: 100%; }
+    .hr-notification-toolbar { flex-direction: column; }
+    .hr-notification-search,
+    .hr-notification-filter { width: 100%; }
+    .hr-notification-tabs { width: 100%; }
+    .hr-notification-tab { flex: 1; }
+}
+</style>
+
+<div class="hr-notifications-page">
+    <section class="hr-notification-shell">
+
+        <header class="hr-notification-header">
+            <div>
+                <div class="hr-notification-eyebrow">CYBEXEL HR PANEL</div>
+                <h1>NOTIFICATIONS</h1>
+                <p>Stay updated with your HR activities and organization updates.</p>
+            </div>
+
+            <div class="hr-notification-header-actions">
+                <span class="hr-unread-count">
+                    <i data-lucide="bell"></i>
+                    {{ unread_count }} unread
+                </span>
+
+                {% if unread_count %}
+                <form method="post" action="{% url 'hr_notifications_read_all' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="hr-mark-all">
+                        <i data-lucide="check-check"></i>
+                        Mark all as read
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </header>
+
+        <div class="hr-notification-toolbar">
+            <label class="hr-notification-search">
+                <i data-lucide="search"></i>
+                <input
+                    type="search"
+                    id="hrNotificationSearch"
+                    placeholder="Search notifications..."
+                    aria-label="Search notifications"
+                >
+            </label>
+
+            <select id="hrNotificationKind" class="hr-notification-filter">
+                <option value="">All categories</option>
+                <option value="report">Reports</option>
+                <option value="announcement">Announcements</option>
+                <option value="project">Projects</option>
+                <option value="schedule">Schedules</option>
+                <option value="task">Tasks</option>
+                <option value="note">Notes</option>
+                <option value="resource">Resources</option>
+                <option value="reminder">Reminders</option>
+                <option value="employee">Employee Updates</option>
+                <option value="leave">Leave</option>
+                <option value="attendance">Attendance</option>
+            </select>
+        </div>
+
+        <div class="hr-notification-tabs" role="group" aria-label="Notification folders">
+            <button type="button" class="hr-notification-tab"
+                    data-folder="inbox" aria-pressed="true">
+                Inbox <span></span>
+            </button>
+            <button type="button" class="hr-notification-tab"
+                    data-folder="unread" aria-pressed="false">
+                Unread <span></span>
+            </button>
+            <button type="button" class="hr-notification-tab"
+                    data-folder="archived" aria-pressed="false">
+                Archived <span></span>
+            </button>
+        </div>
+
+        <div id="hrNotificationResults">
+
+            {% if items %}
+            <div class="hr-notification-table-wrap">
+                <table class="hr-notification-table">
+                    <thead>
+                        <tr>
+                            <th>NOTIFICATION</th>
+                            <th>RECEIVED</th>
+                            <th>STATUS</th>
+                            <th>ACTION</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for item in items %}
+                        <tr
+                            class="hr-notification-row{% if not item.is_read %} unread{% endif %}"
+                            data-kind="{{ item.kind }}"
+                            data-read="{{ item.is_read|yesno:'true,false' }}"
+                            data-archived="{{ item.is_archived|yesno:'true,false' }}"
+                            {% if item.is_archived %}hidden{% endif %}
+                        >
+                            <td>
+                                <div class="hr-notification-detail">
+                                    <span class="hr-notification-icon">
+                                        <i data-lucide="{% if item.kind == 'report' %}file-text{% elif item.kind == 'announcement' %}megaphone{% elif item.kind == 'project' %}clipboard-list{% elif item.kind == 'schedule' %}clock{% elif item.kind == 'task' %}list-checks{% elif item.kind == 'note' %}notebook-pen{% elif item.kind == 'resource' %}book-open{% elif item.kind == 'reminder' %}calendar-clock{% elif item.kind == 'employee' %}users{% elif item.kind == 'leave' %}calendar-days{% elif item.kind == 'attendance' %}clock-3{% else %}bell{% endif %}"></i>
+                                    </span>
+
+                                    <div class="hr-notification-content">
+                                        <strong>{{ item.title }}</strong>
+                                        {% if item.message %}
+                                        <p>{{ item.message }}</p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </td>
+
+                            <td class="hr-notification-date">
+                                {{ item.created_at|date:'d M Y' }}
+                                <span>{{ item.created_at|date:'h:i A' }}</span>
+                            </td>
+
+                            <td>
+                                {% if item.is_read %}
+                                    <span class="hr-notification-status">Read</span>
+                                {% else %}
+                                    <span class="hr-notification-status unread">Unread</span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                <div class="hr-notification-actions">
+
+                                    <form method="post" action="{% url 'hr_notification_open' item.pk %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="hr-notification-view">
+                                            View <i data-lucide="arrow-up-right"></i>
+                                        </button>
+                                    </form>
+
+                                    <form method="post" action="{% url 'hr_notification_open' item.pk %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action"
+                                               value="{% if item.is_read %}mark_unread{% else %}mark_read{% endif %}">
+                                        <button type="submit"
+                                                class="hr-notification-icon-btn"
+                                                title="{% if item.is_read %}Mark as unread{% else %}Mark as read{% endif %}">
+                                            <i data-lucide="{% if item.is_read %}mail{% else %}mail-check{% endif %}"></i>
+                                        </button>
+                                    </form>
+
+                                    <form method="post" action="{% url 'hr_notification_open' item.pk %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action"
+                                               value="{% if item.is_archived %}restore{% else %}archive{% endif %}">
+                                        <button type="submit"
+                                                class="hr-notification-icon-btn"
+                                                title="{% if item.is_archived %}Restore{% else %}Archive{% endif %}">
+                                            <i data-lucide="{% if item.is_archived %}archive-restore{% else %}archive{% endif %}"></i>
+                                        </button>
+                                    </form>
+
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="hr-notification-empty">
+                <i data-lucide="bell" style="width:35px;height:35px;color:#a78bfa;"></i>
+                <h2>No notifications yet</h2>
+                <p>Your HR notifications will appear here.</p>
+            </div>
+            {% endif %}
+
+        </div>
+
+        <div id="hrNotificationNoMatch" class="hr-notification-empty" hidden>
+            <h2>No matching notifications</h2>
+            <p>Try another search, category or folder.</p>
+        </div>
+
+        <p id="hrNotificationCount" class="hr-notification-footer" aria-live="polite"></p>
+
+    </section>
+</div>
+
+<script>
+(() => {
+    if (window.lucide) window.lucide.createIcons();
+
+    const search = document.getElementById("hrNotificationSearch");
+    const kind = document.getElementById("hrNotificationKind");
+    const tabs = [...document.querySelectorAll(".hr-notification-tab")];
+
+    let rows = [...document.querySelectorAll(".hr-notification-row")];
+    let folder = "inbox";
+
+    const inFolder = (row, name) => {
+        if (name === "archived") return row.dataset.archived === "true";
+
+        return row.dataset.archived !== "true" &&
+            (name !== "unread" || row.dataset.read === "false");
+    };
+
+    function filterRows() {
+        const query = search.value.trim().toLocaleLowerCase();
+        let visible = 0;
+
+        rows.forEach(row => {
+            const matches =
+                inFolder(row, folder) &&
+                (!kind.value || row.dataset.kind === kind.value) &&
+                row.querySelector(".hr-notification-content")
+                    .textContent.toLocaleLowerCase().includes(query);
+
+            row.hidden = !matches;
+            if (matches) visible++;
+        });
+
+        tabs.forEach(tab => {
+            tab.setAttribute(
+                "aria-pressed",
+                String(tab.dataset.folder === folder)
+            );
+
+            tab.querySelector("span").textContent =
+                rows.filter(row => inFolder(row, tab.dataset.folder)).length;
+        });
+
+        const table = document.querySelector(".hr-notification-table-wrap");
+        if (table) table.hidden = visible === 0;
+
+        document.getElementById("hrNotificationNoMatch").hidden =
+            visible > 0 || rows.length === 0;
+
+        document.getElementById("hrNotificationCount").textContent =
+            rows.length
+                ? `${visible} notification${visible === 1 ? "" : "s"} shown · Latest first`
+                : "";
+    }
+
+    tabs.forEach(tab => {
+        tab.addEventListener("click", () => {
+            folder = tab.dataset.folder;
+            filterRows();
+        });
+    });
+
+    search.addEventListener("input", filterRows);
+    kind.addEventListener("change", filterRows);
+
+    filterRows();
+})();
+</script>
+
+{% endblock %}

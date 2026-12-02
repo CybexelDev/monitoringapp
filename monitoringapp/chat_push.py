@@ -17,7 +17,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from .models import ChatPushSubscription, User
 
-PORTALS = {"team_lead", "team_member", "management", "master_admin", "accounts", "accounts_team",}
+PORTALS = {"team_lead", "team_member", "management", "master_admin", "accounts", "accounts_team", "hr",}
 DEFAULT_PUSH_HOSTS = (
     "fcm.googleapis.com", "updates.push.services.mozilla.com",
     "web.push.apple.com", "*.push.apple.com",
@@ -25,33 +25,80 @@ DEFAULT_PUSH_HOSTS = (
 )
 
 
-# def _normal_role(value):
-#     return str(value or "").strip().lower().replace(" ", "_")
-
 def _normal_role(value):
     role = str(value or "").strip().lower().replace(" ", "_")
     if role == "admin":
         return "management"
     return role
 
+# def _identity(request, portal, *, create=False):
+#     if portal not in PORTALS:
+#         return None
+#     if portal == "master_admin":
+#         from .master_chat_identity import master_chat_user
+#         return master_chat_user(getattr(request, "user", None), create=create)
+#     position = _normal_role(request.session.get("position"))
+#     if position != portal:
+#         return None
+#     raw_id = request.session.get("user_id")
+#     if isinstance(raw_id, bool) or not str(raw_id or "").isdigit():
+#         return None
+#     person = User.objects.filter(pk=raw_id).first()
+#     # User.status is activity presence, NOT a login permission flag.
+#     if person is None or _normal_role(person.job_Position) != portal:
+#         return None
+#     return person
+
+
 def _identity(request, portal, *, create=False):
     if portal not in PORTALS:
         return None
+
     if portal == "master_admin":
         from .master_chat_identity import master_chat_user
-        return master_chat_user(getattr(request, "user", None), create=create)
+        return master_chat_user(
+            getattr(request, "user", None),
+            create=create
+        )
+
+    if portal == "hr":
+        user_id = request.session.get("user_id")
+
+        if isinstance(user_id, bool) or not str(user_id or "").isdigit():
+            return None
+
+        person = User.objects.filter(pk=user_id).first()
+
+        if person is None:
+            return None
+
+        roles = {"hr", "hr_team"}
+
+        database_role = _normal_role(person.job_Position)
+        session_role = _normal_role(request.session.get("position"))
+
+        if database_role not in roles or session_role not in roles:
+            return None
+
+        return person
+
     position = _normal_role(request.session.get("position"))
+
     if position != portal:
         return None
+
     raw_id = request.session.get("user_id")
+
     if isinstance(raw_id, bool) or not str(raw_id or "").isdigit():
         return None
+
     person = User.objects.filter(pk=raw_id).first()
+
     # User.status is activity presence, NOT a login permission flag.
     if person is None or _normal_role(person.job_Position) != portal:
         return None
-    return person
 
+    return person
 
 def _error(message, status=400):
     return JsonResponse({"ok": False, "message": message}, status=status)

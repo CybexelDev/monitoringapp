@@ -18,7 +18,8 @@
         "management",
         "master_admin",
         "accounts",
-        "accounts_team"
+        "accounts_team",
+         "hr"
     ];
 
     const SERVICE_WORKER_URL = "/chat-sw.js";
