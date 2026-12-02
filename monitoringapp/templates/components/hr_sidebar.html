@@ -27,6 +27,21 @@
             <a href="{% url 'hr_leave_management' %}" class="sidebar-item {% if active_route == 'hr_leave_management' %}active{% endif %}" {% if active_route == 'hr_leave_management' %}aria-current="page"{% endif %}>
     <span class="sidebar-icon"><i data-lucide="calendar-check" aria-hidden="true"></i></span><span>Leave Management</span></a>
 
+    <!-- Department Requests -->
+<a href="{% url 'hr_department_requests' %}"
+   class="sidebar-item {% if active_route == 'hr_department_requests' %}active{% endif %}"
+   {% if active_route == 'hr_department_requests' %}
+       aria-current="page"
+   {% endif %}>
+
+    <span class="sidebar-icon">
+        <i data-lucide="file-text"
+           aria-hidden="true"></i>
+    </span>
+
+    <span>Department Requests</span>
+
+</a>
         <a href="{% url 'hr_project_assigning' %}" class="sidebar-item {% if active_route == 'hr_project_assigning' %}active{% endif %}">
             <span class="sidebar-icon"><i data-lucide="folder-kanban" aria-hidden="true"></i></span><span>Project Assigning</span></a>
 
@@ -51,12 +66,16 @@
         <a href="{% url 'hr_profile' %}" class="sidebar-item {% if active_route == 'hr_profile' %}active{% endif %}">
             <span class="sidebar-icon"><i data-lucide="user-round" aria-hidden="true"></i></span><span>Profile</span></a>
     </nav>
-    <div class="sidebar-bottom">
-        <hr class="admin-logout-divider" aria-hidden="true">
-        <a href="{% url 'hr_logout' %}" class="sidebar-logout">
-            <span class="sidebar-icon"><i data-lucide="log-out" aria-hidden="true"></i></span><span>Logout</span>
-        </a>
-    </div>
+   <div class="sidebar-bottom">
+    <hr class="admin-logout-divider" aria-hidden="true">
+    <a href="{% url 'hr_logout' %}" class="sidebar-logout">
+        <span class="sidebar-icon"><i data-lucide="log-out" aria-hidden="true"></i></span>
+        <span>Logout</span>
+    </a>
+
+    <!-- HR Windows Desktop Notifications -->
+    {% include 'components/windows_push.html' with portal='hr' %}
+</div>
 </aside>
 {% endwith %}
 

@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout
 from django.contrib import messages
+from django.views.decorators.csrf import csrf_protect
 from django.contrib.auth.models import User  
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
@@ -20,6 +21,7 @@ from django.views.decorators.http import (
     require_POST,
     require_http_methods,
 )
+from .master_chat_identity import master_chat_user
 import json
 from decimal import Decimal, InvalidOperation
 from django.http import HttpResponse, HttpResponseForbidden
@@ -9850,29 +9852,67 @@ def accounts_reports(request):
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
+
 def _accounts_notification_target(item):
     """Resolve existing Accounts destinations; never send users to another role's page."""
+
     import re
     from urllib.parse import urlsplit
     from django.urls import reverse
+
     routes = {
-        "income": "accounts_income", "expense": "accounts_expenses",
-        "sale": "accounts_sales", "payment": "accounts_sales",
-        "reminder": "accounts_reminders", "note": "accounts_notepad",
+        "income": "accounts_income",
+        "expense": "accounts_expenses",
+        "sale": "accounts_sales",
+        "payment": "accounts_sales",
+        "reminder": "accounts_reminders",
+        "note": "accounts_notepad",
     }
+
+    # Department Requests
+    if item.kind == "department_request":
+
+        target = reverse("accounts_department_requests")
+
+        if item.url and item.url.split("?", 1)[0] == target:
+            return item.url
+
+        return target
+
+    # Existing Accounts notifications
     if item.kind in routes:
         return reverse(routes[item.kind])
+
+    # Announcement notifications
     if item.kind == "announcement":
-        match = re.fullmatch(r"/portal/announcements/(\d+)/", item.url or "")
+
+        match = re.fullmatch(
+            r"/portal/announcements/(\d+)/",
+            item.url or ""
+        )
+
         if match:
-            return reverse("portal_announcement_detail", args=[int(match.group(1))])
+            return reverse(
+                "portal_announcement_detail",
+                args=[int(match.group(1))]
+            )
+
+    # Meeting notifications
     if item.kind == "meeting":
+
         try:
             parsed = urlsplit(item.url or "")
-            if parsed.scheme == "https" and parsed.netloc == "meet.google.com" and parsed.path not in {"", "/"}:
+
+            if (
+                parsed.scheme == "https"
+                and parsed.netloc == "meet.google.com"
+                and parsed.path not in {"", "/"}
+            ):
                 return item.url
+
         except ValueError:
             pass
+
     return ""
 
 
@@ -9904,7 +9944,7 @@ def accounts_notifications(request):
 
     query = request.GET.get("q", "").strip()[:200]
     selected_kind = request.GET.get("kind", "").strip()
-    if selected_kind not in {"", "income", "expense", "sale", "payment", "reminder", "note", "announcement", "meeting"}:
+    if selected_kind not in {"", "income", "expense", "sale", "payment", "reminder", "note", "announcement", "meeting","department_request",}:
         selected_kind = ""
     archived = AccountsNotification.objects.filter(recipient=current_user, is_archived=True)
     items = archived if selected_filter == "archived" else inbox
@@ -19410,6 +19450,9 @@ DEPARTMENT_REQUEST_ALLOWED_ROLES = {
     "accounts_team",
     "hr",
     "hr_team",
+    "management",
+    "admin",
+    "master_admin",
 }
 
 
@@ -19424,7 +19467,12 @@ def _department_request_normalize_role(position):
 def _department_request_current_user(request):
 
     user_id = request.session.get("user_id")
-
+        # Master Admin identity
+    if request.user.is_authenticated and request.user.is_superuser:
+        return master_chat_user(
+            request.user,
+            create=True,
+        )
     session_role = _department_request_normalize_role(
         request.session.get("position")
     )
@@ -19471,8 +19519,16 @@ def _department_request_eligible_employees(current_user):
             Value("_"),
         )
     ).filter(
-        dr_normalized_role__in=DEPARTMENT_REQUEST_ALLOWED_ROLES,
-        department__isnull=False,
+        Q(
+            dr_normalized_role__in=DEPARTMENT_REQUEST_ALLOWED_ROLES,
+            department__isnull=False,
+        )
+        |
+        Q(
+            dr_normalized_role="master_admin",
+            master_chat_identity__account__is_active=True,
+            master_chat_identity__account__is_superuser=True,
+        )
     ).exclude(
         pk=current_user.pk
     ).select_related(
@@ -19482,7 +19538,6 @@ def _department_request_eligible_employees(current_user):
         "name",
         "pk",
     )
-
 
 # ============================================================
 # DEPARTMENT REQUESTS - ALL DEPARTMENTS API
@@ -19500,19 +19555,32 @@ def department_request_departments_api(request):
             "message": "Access denied.",
         }, status=403)
 
-    departments = Department.objects.all().order_by("name")
+    _dr_sync_master_admin_identities()
+
+    departments = [
+        {
+            "id": department.id,
+            "name": department.name,
+        }
+        for department in Department.objects.all().order_by("name")
+    ]
+
+    master_admins = _department_request_eligible_employees(
+        current_user
+    ).filter(
+        dr_normalized_role="master_admin"
+    )
+
+    if master_admins.exists():
+        departments.append({
+            "id": DR_MASTER_ADMIN_DEPARTMENT_ID,
+            "name": "Master Admin",
+        })
 
     return JsonResponse({
         "success": True,
-        "departments": [
-            {
-                "id": department.id,
-                "name": department.name,
-            }
-            for department in departments
-        ],
+        "departments": departments,
     })
-
 
 # ============================================================
 # DEPARTMENT REQUESTS - DEPARTMENT EMPLOYEES API
@@ -19530,12 +19598,15 @@ def department_request_employees_api(request):
             "message": "Access denied.",
         }, status=403)
 
-    department_id = request.GET.get("department_id")
-
     try:
-        department_id = int(department_id)
+        department_id = int(
+            request.GET.get("department_id")
+        )
 
-        if department_id <= 0:
+        if (
+            department_id <= 0
+            and department_id != DR_MASTER_ADMIN_DEPARTMENT_ID
+        ):
             raise ValueError
 
     except (TypeError, ValueError):
@@ -19544,21 +19615,39 @@ def department_request_employees_api(request):
             "message": "Please select a valid department.",
         }, status=400)
 
-    department = Department.objects.filter(
-        pk=department_id
-    ).first()
+    if department_id == DR_MASTER_ADMIN_DEPARTMENT_ID:
 
-    if department is None:
-        return JsonResponse({
-            "success": False,
-            "message": "Department not found.",
-        }, status=404)
+        _dr_sync_master_admin_identities()
 
-    employees = _department_request_eligible_employees(
-        current_user
-    ).filter(
-        department_id=department_id
-    )
+        employees = _department_request_eligible_employees(
+            current_user
+        ).filter(
+            dr_normalized_role="master_admin"
+        )
+
+        department_name = "Master Admin"
+
+    else:
+
+        department = Department.objects.filter(
+            pk=department_id
+        ).first()
+
+        if department is None:
+            return JsonResponse({
+                "success": False,
+                "message": "Department not found.",
+            }, status=404)
+
+        employees = _department_request_eligible_employees(
+            current_user
+        ).filter(
+            department_id=department_id
+        ).exclude(
+            dr_normalized_role="master_admin"
+        )
+
+        department_name = department.name
 
     employee_list = []
 
@@ -19570,7 +19659,10 @@ def department_request_employees_api(request):
             "employee_id": employee.employee_id,
             "job_position": employee.job_Position,
             "designation": str(employee.designation or ""),
-            "department": employee.department.name,
+            "department": _dr_department_name(
+                employee.department,
+                employee,
+            ),
             "branch": (
                 str(employee.branch)
                 if employee.branch_id
@@ -19581,8 +19673,1902 @@ def department_request_employees_api(request):
     return JsonResponse({
         "success": True,
         "department": {
-            "id": department.id,
-            "name": department.name,
+            "id": department_id,
+            "name": department_name,
         },
         "employees": employee_list,
     })
+
+# ============================================================
+# DEPARTMENT REQUESTS - ATTACHMENT VALIDATION
+# ============================================================
+
+DEPARTMENT_REQUEST_MAX_FILE_SIZE = 10 * 1024 * 1024
+DEPARTMENT_REQUEST_MAX_ATTACHMENTS = 5
+
+DEPARTMENT_REQUEST_ALLOWED_EXTENSIONS = {
+    ".pdf",
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".webp",
+    ".docx",
+    ".xlsx",
+    ".csv",
+    ".txt",
+}
+
+
+def _department_request_validate_attachments(files):
+
+    if len(files) > DEPARTMENT_REQUEST_MAX_ATTACHMENTS:
+        return "Maximum 5 attachments are allowed."
+
+    for file in files:
+
+        extension = Path(file.name).suffix.lower()
+
+        if extension not in DEPARTMENT_REQUEST_ALLOWED_EXTENSIONS:
+            return f"Unsupported file type: {file.name}"
+
+        if file.size > DEPARTMENT_REQUEST_MAX_FILE_SIZE:
+            return f"{file.name} exceeds the 10 MB file size limit."
+
+        if file.size <= 0:
+            return f"{file.name} is empty."
+
+        if len(file.name) > 255:
+            return "Attachment filename is too long."
+
+    return None
+
+# ============================================================
+# DEPARTMENT REQUESTS - CREATE REQUEST API
+# ============================================================
+
+@never_cache
+@require_POST
+@csrf_protect
+def department_request_create_api(request):
+
+    # --------------------------------------------------------
+    # LOGIN & ROLE VALIDATION
+    # --------------------------------------------------------
+
+    current_user = _department_request_current_user(request)
+
+    if current_user is None:
+        return JsonResponse({
+            "success": False,
+            "message": "Access denied.",
+        }, status=403)
+
+    if (
+        not current_user.department_id
+        and _department_request_normalize_role(
+            current_user.job_Position
+        ) != "master_admin"
+    ):
+        return JsonResponse({
+            "success": False,
+            "message": "Your department is not assigned.",
+        }, status=400)
+
+    # --------------------------------------------------------
+    # GET FORM DATA
+    # --------------------------------------------------------
+
+    department_id = request.POST.get("department_id")
+    recipient_id = request.POST.get("recipient_id")
+
+    subject = request.POST.get("subject", "").strip()
+    purpose = request.POST.get("purpose", "").strip()
+    amount_value = request.POST.get("amount", "").strip()
+
+    attachments = request.FILES.getlist("attachments")
+
+    # --------------------------------------------------------
+    # REQUIRED FIELD VALIDATION
+    # --------------------------------------------------------
+
+    try:
+        department_id = int(department_id)
+        recipient_id = int(recipient_id)
+
+        if (
+                (
+                    department_id <= 0
+                    and department_id != DR_MASTER_ADMIN_DEPARTMENT_ID
+                )
+                or recipient_id <= 0
+            ):
+                raise ValueError
+
+    except (TypeError, ValueError):
+        return JsonResponse({
+            "success": False,
+            "message": "Select a valid department and employee.",
+        }, status=400)
+
+    if not subject:
+        return JsonResponse({
+            "success": False,
+            "message": "Subject is required.",
+        }, status=400)
+
+    if len(subject) > 255:
+        return JsonResponse({
+            "success": False,
+            "message": "Subject cannot exceed 255 characters.",
+        }, status=400)
+
+    if not purpose:
+        return JsonResponse({
+            "success": False,
+            "message": "Purpose is required.",
+        }, status=400)
+
+    # --------------------------------------------------------
+    # RECIPIENT VALIDATION
+    # --------------------------------------------------------
+
+    if recipient_id == current_user.pk:
+        return JsonResponse({
+            "success": False,
+            "message": "You cannot send a request to yourself.",
+        }, status=400)
+
+    eligible_recipients = _department_request_eligible_employees(
+        current_user
+    ).filter(
+        pk=recipient_id
+    )
+
+    if department_id == DR_MASTER_ADMIN_DEPARTMENT_ID:
+
+        recipient = eligible_recipients.filter(
+            dr_normalized_role="master_admin"
+        ).first()
+
+    else:
+
+        recipient = eligible_recipients.filter(
+            department_id=department_id
+        ).exclude(
+            dr_normalized_role="master_admin"
+        ).first()
+
+    if recipient is None:
+        return JsonResponse({
+            "success": False,
+            "message": "Selected employee is not eligible.",
+        }, status=400)
+
+    # --------------------------------------------------------
+    # OPTIONAL AMOUNT VALIDATION
+    # --------------------------------------------------------
+
+    amount = None
+
+    if amount_value:
+
+        try:
+            amount = Decimal(amount_value)
+
+            if not amount.is_finite():
+                raise InvalidOperation
+
+            if amount <= 0:
+                raise InvalidOperation
+
+            if amount > Decimal("999999999999.99"):
+                raise InvalidOperation
+
+            if amount != amount.quantize(Decimal("0.01")):
+                raise InvalidOperation
+
+            amount = amount.quantize(Decimal("0.01"))
+
+        except (InvalidOperation, ValueError):
+            return JsonResponse({
+                "success": False,
+                "message": "Enter a valid positive amount.",
+            }, status=400)
+
+    # --------------------------------------------------------
+    # ATTACHMENT VALIDATION
+    # --------------------------------------------------------
+
+    attachment_error = (
+        _department_request_validate_attachments(attachments)
+    )
+
+    if attachment_error:
+        return JsonResponse({
+            "success": False,
+            "message": attachment_error,
+        }, status=400)
+
+    # --------------------------------------------------------
+    # CREATE REQUEST
+    # --------------------------------------------------------
+
+    saved_files = []
+
+    try:
+
+        with transaction.atomic():
+
+            department_request = DepartmentRequest.objects.create(
+                sender=current_user,
+                recipient=recipient,
+
+                sender_department=current_user.department,
+                recipient_department=recipient.department,
+
+                subject=subject,
+                purpose=purpose,
+                amount=amount,
+
+                status="pending",
+            )
+
+            # ------------------------------------------------
+            # SAVE ATTACHMENTS
+            # ------------------------------------------------
+
+            for uploaded_file in attachments:
+
+                attachment = DepartmentRequestAttachment(
+                    request=department_request,
+                    uploaded_by=current_user,
+                    original_name=uploaded_file.name,
+                    file_size=uploaded_file.size,
+                )
+
+                attachment.file.save(
+                    uploaded_file.name,
+                    uploaded_file,
+                    save=False,
+                )
+
+                saved_files.append((
+                    attachment.file.storage,
+                    attachment.file.name,
+                ))
+
+                attachment.save()
+
+            # ------------------------------------------------
+            # CREATE REQUEST HISTORY
+            # ------------------------------------------------
+
+            DepartmentRequestHistory.objects.create(
+                request=department_request,
+                actor=current_user,
+                action="created",
+                previous_status="",
+                new_status="pending",
+                reason="",
+            )
+
+    except Exception:
+
+        # Remove uploaded files if database creation fails.
+
+        import logging
+
+        logger = logging.getLogger(__name__)
+
+        logger.exception(
+            "Department request creation failed."
+        )
+
+        for storage, filename in saved_files:
+
+            try:
+                storage.delete(filename)
+
+            except Exception:
+                logger.exception(
+                    "Department request attachment cleanup failed."
+                )
+
+        return JsonResponse({
+            "success": False,
+            "message": "Unable to create request. Please try again.",
+        }, status=500)
+
+    # --------------------------------------------------------
+    # SUCCESS RESPONSE
+    # --------------------------------------------------------
+
+    return JsonResponse({
+        "success": True,
+        "message": "Department request sent successfully.",
+        "request_id": department_request.pk,
+        "status": department_request.status,
+        "recipient": recipient.name,
+        "department": _dr_department_name(
+    recipient.department,
+    recipient,
+),
+    }, status=201)
+
+
+from django.http import HttpResponseForbidden
+from django.db.models import Q, Count
+from django.shortcuts import render
+
+
+@never_cache
+@require_GET
+def teamlead_department_requests(request):
+
+    current_user = _department_request_current_user(request)
+
+    if (
+        current_user is None
+        or _department_request_normalize_role(
+            current_user.job_Position
+        ) != "team_lead"
+    ):
+        return HttpResponseForbidden("Access denied.")
+
+    sent_requests = DepartmentRequest.objects.filter(
+        sender=current_user
+    )
+
+    received_requests = DepartmentRequest.objects.filter(
+        recipient=current_user
+    )
+
+    all_requests = DepartmentRequest.objects.filter(
+        Q(sender=current_user) |
+        Q(recipient=current_user)
+    )
+
+    stats = all_requests.aggregate(
+        total=Count("id"),
+        pending=Count("id", filter=Q(status="pending")),
+        approved=Count("id", filter=Q(status="approved")),
+        rejected=Count("id", filter=Q(status="rejected")),
+        delayed=Count("id", filter=Q(status="delayed")),
+    )
+
+    context = {
+        "logged_in_user": current_user,
+        "stats": stats,
+        "sent_count": sent_requests.count(),
+        "received_count": received_requests.count(),
+        "unread_count": received_requests.filter(
+            recipient_read_at__isnull=True
+        ).count(),
+    }
+
+    return render(
+        request,
+        "team_lead/teamlead_department_requests.html",
+        context
+    )   
+
+from django.db.models import Q
+from django.utils import timezone
+
+
+@never_cache
+@require_GET
+def department_request_list_api(request):
+
+    current_user = _department_request_current_user(request)
+
+    if current_user is None:
+        return JsonResponse({
+            "success": False,
+            "message": "Access denied."
+        }, status=403)
+
+    section = request.GET.get("section", "inbox")
+    search = request.GET.get("search", "").strip()
+    status = request.GET.get("status", "").strip()
+
+    requests = DepartmentRequest.objects.select_related(
+        "sender",
+        "recipient",
+        "sender_department",
+        "recipient_department"
+    )
+
+    # Inbox
+    if section == "inbox":
+
+        requests = requests.filter(
+            recipient=current_user
+        )
+
+    # Sent Requests
+    elif section == "sent":
+
+        requests = requests.filter(
+            sender=current_user
+        )
+
+    else:
+
+        return JsonResponse({
+            "success": False,
+            "message": "Invalid request section."
+        }, status=400)
+
+    # Search
+    if search:
+
+        requests = requests.filter(
+            Q(subject__icontains=search) |
+            Q(sender__name__icontains=search) |
+            Q(recipient__name__icontains=search) |
+            Q(sender_department__name__icontains=search) |
+            Q(recipient_department__name__icontains=search)
+        )
+
+    # Status filter
+    if status:
+
+        if status not in {
+            "pending", "approved", "rejected", "delayed"
+        }:
+
+            return JsonResponse({
+                "success": False,
+                "message": "Invalid status."
+            }, status=400)
+
+        requests = requests.filter(status=status)
+
+    requests = requests.order_by("-created_at", "-id")
+
+    request_list = []
+
+    for item in requests:
+
+        is_received = item.recipient_id == current_user.id
+
+        employee = (
+            item.sender if is_received else item.recipient
+        )
+
+        department = (
+            item.sender_department
+            if is_received
+            else item.recipient_department
+        )
+
+        request_list.append({
+
+            "id": item.id,
+
+            "subject": item.subject,
+
+            "employee": employee.name,
+
+"department": _dr_department_name(
+    department,
+    employee,
+),
+
+            "status": item.status,
+
+            "status_label": item.get_status_display(),
+
+            "amount": (
+                str(item.amount)
+                if item.amount is not None
+                else None
+            ),
+
+            "created_at": timezone.localtime(
+                item.created_at
+            ).strftime("%d %b %Y, %I:%M %p"),
+
+            "is_unread": (
+                is_received and
+                item.recipient_read_at is None
+            )
+
+        })
+
+    return JsonResponse({
+
+        "success": True,
+
+        "section": section,
+
+        "requests": request_list
+
+    })
+
+@never_cache
+@require_GET
+def department_request_detail_api(request, request_id):
+
+    current_user = _department_request_current_user(request)
+
+    if current_user is None:
+        return JsonResponse({
+            "success": False,
+            "message": "Access denied."
+        }, status=403)
+
+    item = DepartmentRequest.objects.select_related(
+        "sender",
+        "recipient",
+        "sender_department",
+        "recipient_department"
+    ).filter(
+        Q(sender=current_user) |
+        Q(recipient=current_user),
+        pk=request_id
+    ).first()
+
+    if item is None:
+        return JsonResponse({
+            "success": False,
+            "message": "Request not found."
+        }, status=404)
+
+    is_recipient = item.recipient_id == current_user.id
+
+    # Mark incoming request as read
+    if is_recipient and item.recipient_read_at is None:
+
+        DepartmentRequest.objects.filter(
+            pk=item.pk,
+            recipient=current_user,
+            recipient_read_at__isnull=True
+        ).update(
+            recipient_read_at=timezone.now()
+        )
+
+    return JsonResponse({
+
+        "success": True,
+
+        "request": {
+
+            "id": item.id,
+
+            "subject": item.subject,
+
+            "purpose": item.purpose,
+
+            "sender": item.sender.name,
+
+            "recipient": item.recipient.name,
+
+            "sender_department": _dr_department_name(
+    item.sender_department,
+    item.sender,
+),
+
+"recipient_department": _dr_department_name(
+    item.recipient_department,
+    item.recipient,
+),
+
+            "amount": (
+                str(item.amount)
+                if item.amount is not None
+                else None
+            ),
+
+            "status": item.status,
+
+            "status_label": item.get_status_display(),
+
+            "status_reason": item.status_reason,
+
+            "created_at": timezone.localtime(
+                item.created_at
+            ).strftime("%d %b %Y, %I:%M %p"),
+
+            "is_recipient": is_recipient,
+
+            "can_update_status": (
+                is_recipient and
+                item.status in ["pending", "delayed"]
+            ),
+
+            "attachments": [
+
+                {
+                    "id": attachment.id,
+                    "name": attachment.original_name,
+                    "size": attachment.file_size
+                }
+
+                for attachment in item.attachments.filter(
+                    reply__isnull=True
+                )
+
+            ]
+
+        }
+
+    })
+
+
+@never_cache
+@require_POST
+@csrf_protect
+def department_request_status_api(request, request_id):
+
+    current_user = _department_request_current_user(request)
+
+    if current_user is None:
+        return JsonResponse({
+            "success": False,
+            "message": "Access denied."
+        }, status=403)
+
+    new_status = request.POST.get(
+        "status", ""
+    ).strip().lower()
+
+    reason = request.POST.get(
+        "reason", ""
+    ).strip()
+
+    if new_status not in {
+        "approved", "rejected", "delayed"
+    }:
+
+        return JsonResponse({
+            "success": False,
+            "message": "Invalid request status."
+        }, status=400)
+
+    if new_status in {
+        "rejected", "delayed"
+    } and not reason:
+
+        return JsonResponse({
+            "success": False,
+            "message": "Please enter a reason."
+        }, status=400)
+
+    if len(reason) > 2000:
+
+        return JsonResponse({
+            "success": False,
+            "message": "Reason cannot exceed 2000 characters."
+        }, status=400)
+
+    with transaction.atomic():
+
+        item = DepartmentRequest.objects.select_for_update().filter(
+            pk=request_id,
+            recipient=current_user
+        ).first()
+
+        if item is None:
+
+            return JsonResponse({
+                "success": False,
+                "message": "Request not found or access denied."
+            }, status=404)
+
+        if item.status not in {
+            "pending", "delayed"
+        }:
+
+            return JsonResponse({
+                "success": False,
+                "message": "This request is already resolved."
+            }, status=409)
+
+        if item.status == new_status:
+
+            return JsonResponse({
+                "success": False,
+                "message": "Request already has this status."
+            }, status=409)
+
+        previous_status = item.status
+
+        item.status = new_status
+
+        item.status_reason = reason
+
+        item.status_updated_at = timezone.now()
+
+        if item.recipient_read_at is None:
+            item.recipient_read_at = timezone.now()
+
+        item.save(update_fields=[
+
+            "status",
+
+            "status_reason",
+
+            "status_updated_at",
+
+            "recipient_read_at",
+
+            "updated_at"
+
+        ])
+
+        DepartmentRequestHistory.objects.create(
+
+            request=item,
+
+            actor=current_user,
+
+            action=new_status,
+
+            previous_status=previous_status,
+
+            new_status=new_status,
+
+            reason=reason
+
+        )
+
+    return JsonResponse({
+
+        "success": True,
+
+        "message": "Request status updated successfully.",
+
+        "request_id": item.id,
+
+        "status": item.status,
+
+        "status_label": item.get_status_display()
+
+    })
+
+# Append to existing views.py, not a new Django module.
+import logging
+from django.http import FileResponse, Http404
+from django.urls import reverse
+from .models import TeamLeadNotification
+
+
+def _dr_participant(user, request_id):
+    return DepartmentRequest.objects.filter(Q(sender=user) | Q(recipient=user), pk=request_id).first()
+
+
+def _dr_notify_teamlead(item, recipient, action, event_id):
+
+    from .models import AccountsNotification
+
+    role = _department_request_normalize_role(
+        recipient.job_Position
+    )
+
+    routes = {
+        "team_lead": "teamlead_department_requests",
+        "team_member": "teammember_department_requests",
+        "accounts": "accounts_department_requests",
+        "accounts_team": "accounts_department_requests",
+            "hr": "hr_department_requests",
+    "hr_team": "hr_department_requests",
+    }
+
+    if role not in routes:
+        return
+
+    recipient_id = recipient.pk
+    request_id = item.pk
+
+    is_accounts = role in {"accounts", "accounts_team"}
+
+    notification_model = (
+        AccountsNotification
+        if is_accounts
+        else TeamLeadNotification
+    )
+
+    portal = "accounts" if is_accounts else role
+
+    title = {
+        "created": "New department request",
+        "replied": "New request reply",
+    }.get(action, "Request " + action)
+
+    def deliver():
+
+        try:
+
+            url = (
+                reverse(routes[role])
+                + "?request_id="
+                + str(request_id)
+            )
+
+            notification, created = (
+                notification_model.objects.get_or_create(
+                    event_key=(
+                        f"dr:{request_id}:{action}:"
+                        f"{event_id}:{recipient_id}"
+                    ),
+                    defaults={
+                        "recipient_id": recipient_id,
+                        "kind": "department_request",
+                        "title": title,
+                        "message": (
+                            "Open Department Requests "
+                            "for details."
+                        ),
+                        "url": url,
+                    }
+                )
+            )
+
+            if created:
+
+                from .components.windows_push.delivery import (
+                    send_windows_push
+                )
+
+                send_windows_push(
+                    recipient=recipient,
+                    portal=portal,
+                    title=title,
+                    message=notification.message,
+                    url=url,
+                    tag=f"dr-{notification.pk}",
+                )
+
+        except Exception:
+
+            logging.getLogger(__name__).exception(
+                "Department request notification failed"
+            )
+
+    transaction.on_commit(deliver)
+@never_cache
+@require_GET
+def department_request_activity_api(request, request_id):
+    user = _department_request_current_user(request)
+    if user is None:
+        return JsonResponse({'success': False, 'message': 'Access denied.'}, status=403)
+    item = _dr_participant(user, request_id)
+    if item is None:
+        return JsonResponse({'success': False, 'message': 'Request not found.'}, status=404)
+    def date(value):
+        return timezone.localtime(value).strftime('%d %b %Y, %I:%M %p')
+    replies = [{'sender': r.sender.name, 'message': r.message, 'date': date(r.created_at)} for r in item.replies.select_related('sender').order_by('created_at', 'pk')]
+    history = [{'actor': h.actor.name, 'action': h.action, 'reason': h.reason, 'date': date(h.created_at)} for h in item.history.select_related('actor').order_by('-created_at', '-pk')]
+    item.replies.exclude(sender=user).filter(read_at__isnull=True).update(read_at=timezone.now())
+    return JsonResponse({'success': True, 'replies': replies, 'history': history})
+
+
+@never_cache
+@require_POST
+@csrf_protect
+def department_request_reply_api(request, request_id):
+    user = _department_request_current_user(request)
+    if user is None:
+        return JsonResponse({'success': False, 'message': 'Access denied.'}, status=403)
+    message = request.POST.get('message', '').strip()
+    if not message or len(message) > 4000:
+        return JsonResponse({'success': False, 'message': 'Enter a reply of 1 to 4000 characters.'}, status=400)
+    with transaction.atomic():
+        item = DepartmentRequest.objects.select_for_update().filter(Q(sender=user) | Q(recipient=user), pk=request_id).first()
+        if item is None:
+            return JsonResponse({'success': False, 'message': 'Request not found.'}, status=404)
+        reply = DepartmentRequestReply.objects.create(request=item, sender=user, message=message)
+        DepartmentRequestHistory.objects.create(request=item, actor=user, action='replied', previous_status=item.status, new_status=item.status)
+        other = item.recipient if item.sender_id == user.pk else item.sender
+        _dr_notify_teamlead(item, other, 'replied', reply.pk)
+    return JsonResponse({'success': True}, status=201)
+
+
+@never_cache
+@require_GET
+def department_request_download_api(request, attachment_id):
+    user = _department_request_current_user(request)
+    if user is None:
+        raise Http404
+    attachment = DepartmentRequestAttachment.objects.filter(Q(request__sender=user) | Q(request__recipient=user), pk=attachment_id).first()
+    if attachment is None:
+        raise Http404
+    try:
+        stream = attachment.file.open('rb')
+    except (OSError, ValueError):
+        raise Http404
+    response = FileResponse(stream, as_attachment=True, filename=attachment.original_name, content_type='application/octet-stream')
+    response['X-Content-Type-Options'] = 'nosniff'
+    return response
+
+
+@never_cache
+@require_GET
+def teammember_department_requests(request):
+
+    current_user = _department_request_current_user(request)
+
+    if (
+        current_user is None
+        or _department_request_normalize_role(
+            current_user.job_Position
+        ) != "team_member"
+    ):
+        return HttpResponseForbidden("Access denied.")
+
+    return render(
+        request,
+        "team_member/teammember_department_requests.html",
+        {
+            "logged_in_user": current_user,
+            "user": current_user,
+        }
+    )
+
+
+@never_cache
+@require_GET
+def accounts_department_requests(request):
+
+    if not request.session.get("user_id"):
+        return redirect("login_view")
+
+    current_user = _accounts_user(request)
+
+    if current_user is None:
+        return HttpResponseForbidden("Access denied.")
+
+    return render(
+        request,
+        "accounts/accounts_department_requests.html",
+        {
+            "current_user": current_user,
+            "accounts_active": "department_requests",
+        }
+    )
+
+
+@never_cache
+@require_GET
+def hr_department_requests(request):
+
+    current_user = _department_request_current_user(request)
+
+    if (
+        current_user is None
+        or _department_request_normalize_role(
+            current_user.job_Position
+        ) not in {"hr", "hr_team"}
+    ):
+        return HttpResponseForbidden("Access denied.")
+
+    return render(
+        request,
+        "hr/hr_department_requests.html",
+        {
+            "current_user": current_user,
+            "hr_active": "department_requests",
+        }
+    )
+    
+
+@never_cache
+@require_GET
+def admin_department_requests(request):
+
+    current_user = _department_request_current_user(request)
+
+    if current_user is None:
+        return HttpResponseForbidden("Access denied.")
+
+    role = _department_request_normalize_role(
+        current_user.job_Position
+    )
+
+    if role not in {"management", "admin"}:
+        return HttpResponseForbidden("Access denied.")
+
+    return render(
+        request,
+        "admin_panel/admin_department_requests.html",
+        {
+            "current_user": current_user,
+            "logged_in_user": current_user,
+        }
+    )    
+def _dr_department_name(department, user):
+
+    if department is not None:
+        return department.name
+
+    if _department_request_normalize_role(
+        user.job_Position
+    ) == "master_admin":
+        return "Master Admin"
+
+    return "Not Assigned"
+
+
+from django.contrib.auth import get_user_model
+
+DR_MASTER_ADMIN_DEPARTMENT_ID = -1
+
+
+def _dr_sync_master_admin_identities():
+
+    accounts = get_user_model().objects.filter(
+        is_active=True,
+        is_superuser=True,
+    )
+
+    for account in accounts:
+        master_chat_user(account, create=True)
+
+
+from django.core.paginator import Paginator
+from django.utils.dateparse import parse_date
+from django.contrib.auth import get_user_model
+
+
+def _dr_master_admin_allowed(request):
+
+    if not _master_admin_allowed(request):
+        return False
+
+    return get_user_model().objects.filter(
+        pk=request.user.pk,
+        is_active=True,
+        is_superuser=True,
+    ).exists()
+
+
+@never_cache
+@require_GET
+def master_admin_department_requests_api(request):
+
+    if not _dr_master_admin_allowed(request):
+        return JsonResponse({
+            "success": False,
+            "message": "Access denied.",
+        }, status=403)
+
+    # ----------------------------------------------------
+    # ALL DEPARTMENT REQUESTS
+    # ----------------------------------------------------
+
+    queryset = DepartmentRequest.objects.select_related(
+        "sender",
+        "recipient",
+        "sender_department",
+        "recipient_department",
+        "sender__branch",
+        "recipient__branch",
+    )
+
+    # ----------------------------------------------------
+    # OVERALL STATUS COUNTS
+    # ----------------------------------------------------
+
+    counts = queryset.aggregate(
+        total=Count("id"),
+        pending=Count(
+            "id", filter=Q(status="pending")
+        ),
+        approved=Count(
+            "id", filter=Q(status="approved")
+        ),
+        rejected=Count(
+            "id", filter=Q(status="rejected")
+        ),
+        delayed=Count(
+            "id", filter=Q(status="delayed")
+        ),
+    )
+
+    # ----------------------------------------------------
+    # FILTER PARAMETERS
+    # ----------------------------------------------------
+
+    search = request.GET.get("search", "").strip()
+    status = request.GET.get("status", "").strip()
+    branch_id = request.GET.get("branch_id", "").strip()
+    department_id = request.GET.get("department_id", "").strip()
+    employee_id = request.GET.get("employee_id", "").strip()
+    date_from = request.GET.get("date_from", "").strip()
+    date_to = request.GET.get("date_to", "").strip()
+
+    # ----------------------------------------------------
+    # SEARCH
+    # ----------------------------------------------------
+
+    if search:
+
+        queryset = queryset.filter(
+            Q(subject__icontains=search)
+            | Q(purpose__icontains=search)
+            | Q(sender__name__icontains=search)
+            | Q(recipient__name__icontains=search)
+            | Q(sender_department__name__icontains=search)
+            | Q(recipient_department__name__icontains=search)
+        )
+
+    # ----------------------------------------------------
+    # STATUS FILTER
+    # ----------------------------------------------------
+
+    if status:
+
+        if status not in {
+            "pending",
+            "approved",
+            "rejected",
+            "delayed",
+        }:
+            return JsonResponse({
+                "success": False,
+                "message": "Invalid status.",
+            }, status=400)
+
+        queryset = queryset.filter(status=status)
+
+    # ----------------------------------------------------
+    # BRANCH / DEPARTMENT / EMPLOYEE FILTERS
+    # ----------------------------------------------------
+
+    try:
+
+        if branch_id:
+
+            branch_id = int(branch_id)
+
+            if branch_id <= 0:
+                raise ValueError
+
+            queryset = queryset.filter(
+                Q(sender__branch_id=branch_id)
+                | Q(recipient__branch_id=branch_id)
+            )
+
+        if department_id:
+
+            department_id = int(department_id)
+
+            if department_id == -1:
+
+                queryset = queryset.filter(
+                    Q(
+                        sender_department__isnull=True,
+                        sender__job_Position__iexact="Master Admin",
+                    )
+                    | Q(
+                        recipient_department__isnull=True,
+                        recipient__job_Position__iexact="Master Admin",
+                    )
+                )
+
+            elif department_id > 0:
+
+                queryset = queryset.filter(
+                    Q(sender_department_id=department_id)
+                    | Q(recipient_department_id=department_id)
+                )
+
+            else:
+                raise ValueError
+
+        if employee_id:
+
+            employee_id = int(employee_id)
+
+            if employee_id <= 0:
+                raise ValueError
+
+            queryset = queryset.filter(
+                Q(sender_id=employee_id)
+                | Q(recipient_id=employee_id)
+            )
+
+    except (TypeError, ValueError):
+
+        return JsonResponse({
+            "success": False,
+            "message": "Invalid filter value.",
+        }, status=400)
+
+    # ----------------------------------------------------
+    # DATE FILTER
+    # ----------------------------------------------------
+
+    try:
+
+        start_date = parse_date(date_from) if date_from else None
+        end_date = parse_date(date_to) if date_to else None
+
+        if date_from and start_date is None:
+            raise ValueError
+
+        if date_to and end_date is None:
+            raise ValueError
+
+        if start_date and end_date and start_date > end_date:
+            raise ValueError
+
+    except (TypeError, ValueError):
+
+        return JsonResponse({
+            "success": False,
+            "message": "Invalid date range.",
+        }, status=400)
+
+    if start_date:
+        queryset = queryset.filter(
+            created_at__date__gte=start_date
+        )
+
+    if end_date:
+        queryset = queryset.filter(
+            created_at__date__lte=end_date
+        )
+
+    # ----------------------------------------------------
+    # PAGINATION
+    # ----------------------------------------------------
+
+    queryset = queryset.order_by(
+        "-created_at",
+        "-pk",
+    )
+
+    paginator = Paginator(queryset, 20)
+
+    page = paginator.get_page(
+        request.GET.get("page", 1)
+    )
+
+    # ----------------------------------------------------
+    # RESPONSE DATA
+    # ----------------------------------------------------
+
+    request_list = []
+
+    for item in page.object_list:
+
+        request_list.append({
+
+            "id": item.pk,
+
+            "subject": item.subject,
+
+            "sender": item.sender.name,
+
+            "sender_department": _dr_department_name(
+                item.sender_department,
+                item.sender,
+            ),
+
+            "sender_branch": (
+                str(item.sender.branch)
+                if item.sender.branch_id
+                else "—"
+            ),
+
+            "recipient": item.recipient.name,
+
+            "recipient_department": _dr_department_name(
+                item.recipient_department,
+                item.recipient,
+            ),
+
+            "recipient_branch": (
+                str(item.recipient.branch)
+                if item.recipient.branch_id
+                else "—"
+            ),
+
+            "status": item.status,
+
+            "status_label": item.get_status_display(),
+
+            "amount": (
+                str(item.amount)
+                if item.amount is not None
+                else None
+            ),
+
+            "created_at": timezone.localtime(
+                item.created_at
+            ).strftime("%d %b %Y, %I:%M %p"),
+
+        })
+
+    return JsonResponse({
+
+        "success": True,
+
+        "counts": counts,
+
+        "requests": request_list,
+
+        "pagination": {
+            "page": page.number,
+            "total_pages": paginator.num_pages,
+            "total_results": paginator.count,
+            "has_next": page.has_next(),
+            "has_previous": page.has_previous(),
+        },
+
+    })
+
+from django.core.paginator import Paginator
+from django.utils.dateparse import parse_date
+from django.contrib.auth import get_user_model
+
+
+def _dr_master_admin_allowed(request):
+
+    if not _master_admin_allowed(request):
+        return False
+
+    return get_user_model().objects.filter(
+        pk=request.user.pk,
+        is_active=True,
+        is_superuser=True,
+    ).exists()
+
+
+@never_cache
+@require_GET
+def master_admin_department_requests_api(request):
+
+    if not _dr_master_admin_allowed(request):
+        return JsonResponse({
+            "success": False,
+            "message": "Access denied.",
+        }, status=403)
+
+    # ----------------------------------------------------
+    # ALL DEPARTMENT REQUESTS
+    # ----------------------------------------------------
+
+    queryset = DepartmentRequest.objects.select_related(
+        "sender",
+        "recipient",
+        "sender_department",
+        "recipient_department",
+        "sender__branch",
+        "recipient__branch",
+    )
+
+    # ----------------------------------------------------
+    # OVERALL STATUS COUNTS
+    # ----------------------------------------------------
+
+    counts = queryset.aggregate(
+        total=Count("id"),
+        pending=Count(
+            "id", filter=Q(status="pending")
+        ),
+        approved=Count(
+            "id", filter=Q(status="approved")
+        ),
+        rejected=Count(
+            "id", filter=Q(status="rejected")
+        ),
+        delayed=Count(
+            "id", filter=Q(status="delayed")
+        ),
+    )
+
+    # ----------------------------------------------------
+    # FILTER PARAMETERS
+    # ----------------------------------------------------
+
+    search = request.GET.get("search", "").strip()
+    status = request.GET.get("status", "").strip()
+    branch_id = request.GET.get("branch_id", "").strip()
+    department_id = request.GET.get("department_id", "").strip()
+    employee_id = request.GET.get("employee_id", "").strip()
+    date_from = request.GET.get("date_from", "").strip()
+    date_to = request.GET.get("date_to", "").strip()
+
+    # ----------------------------------------------------
+    # SEARCH
+    # ----------------------------------------------------
+
+    if search:
+
+        queryset = queryset.filter(
+            Q(subject__icontains=search)
+            | Q(purpose__icontains=search)
+            | Q(sender__name__icontains=search)
+            | Q(recipient__name__icontains=search)
+            | Q(sender_department__name__icontains=search)
+            | Q(recipient_department__name__icontains=search)
+        )
+
+    # ----------------------------------------------------
+    # STATUS FILTER
+    # ----------------------------------------------------
+
+    if status:
+
+        if status not in {
+            "pending",
+            "approved",
+            "rejected",
+            "delayed",
+        }:
+            return JsonResponse({
+                "success": False,
+                "message": "Invalid status.",
+            }, status=400)
+
+        queryset = queryset.filter(status=status)
+
+    # ----------------------------------------------------
+    # BRANCH / DEPARTMENT / EMPLOYEE FILTERS
+    # ----------------------------------------------------
+
+    try:
+
+        if branch_id:
+
+            branch_id = int(branch_id)
+
+            if branch_id <= 0:
+                raise ValueError
+
+            queryset = queryset.filter(
+                Q(sender__branch_id=branch_id)
+                | Q(recipient__branch_id=branch_id)
+            )
+
+        if department_id:
+
+            department_id = int(department_id)
+
+            if department_id == -1:
+
+                queryset = queryset.filter(
+                    Q(
+                        sender_department__isnull=True,
+                        sender__job_Position__iexact="Master Admin",
+                    )
+                    | Q(
+                        recipient_department__isnull=True,
+                        recipient__job_Position__iexact="Master Admin",
+                    )
+                )
+
+            elif department_id > 0:
+
+                queryset = queryset.filter(
+                    Q(sender_department_id=department_id)
+                    | Q(recipient_department_id=department_id)
+                )
+
+            else:
+                raise ValueError
+
+        if employee_id:
+
+            employee_id = int(employee_id)
+
+            if employee_id <= 0:
+                raise ValueError
+
+            queryset = queryset.filter(
+                Q(sender_id=employee_id)
+                | Q(recipient_id=employee_id)
+            )
+
+    except (TypeError, ValueError):
+
+        return JsonResponse({
+            "success": False,
+            "message": "Invalid filter value.",
+        }, status=400)
+
+    # ----------------------------------------------------
+    # DATE FILTER
+    # ----------------------------------------------------
+
+    try:
+
+        start_date = parse_date(date_from) if date_from else None
+        end_date = parse_date(date_to) if date_to else None
+
+        if date_from and start_date is None:
+            raise ValueError
+
+        if date_to and end_date is None:
+            raise ValueError
+
+        if start_date and end_date and start_date > end_date:
+            raise ValueError
+
+    except (TypeError, ValueError):
+
+        return JsonResponse({
+            "success": False,
+            "message": "Invalid date range.",
+        }, status=400)
+
+    if start_date:
+        queryset = queryset.filter(
+            created_at__date__gte=start_date
+        )
+
+    if end_date:
+        queryset = queryset.filter(
+            created_at__date__lte=end_date
+        )
+
+    # ----------------------------------------------------
+    # PAGINATION
+    # ----------------------------------------------------
+
+    queryset = queryset.order_by(
+        "-created_at",
+        "-pk",
+    )
+
+    paginator = Paginator(queryset, 20)
+
+    page = paginator.get_page(
+        request.GET.get("page", 1)
+    )
+
+    # ----------------------------------------------------
+    # RESPONSE DATA
+    # ----------------------------------------------------
+
+    request_list = []
+
+    for item in page.object_list:
+
+        request_list.append({
+
+            "id": item.pk,
+
+            "subject": item.subject,
+
+            "sender": item.sender.name,
+
+            "sender_department": _dr_department_name(
+                item.sender_department,
+                item.sender,
+            ),
+
+            "sender_branch": (
+                str(item.sender.branch)
+                if item.sender.branch_id
+                else "—"
+            ),
+
+            "recipient": item.recipient.name,
+
+            "recipient_department": _dr_department_name(
+                item.recipient_department,
+                item.recipient,
+            ),
+
+            "recipient_branch": (
+                str(item.recipient.branch)
+                if item.recipient.branch_id
+                else "—"
+            ),
+
+            "status": item.status,
+
+            "status_label": item.get_status_display(),
+
+            "amount": (
+                str(item.amount)
+                if item.amount is not None
+                else None
+            ),
+
+            "created_at": timezone.localtime(
+                item.created_at
+            ).strftime("%d %b %Y, %I:%M %p"),
+
+        })
+
+    return JsonResponse({
+
+        "success": True,
+
+        "counts": counts,
+
+        "requests": request_list,
+
+        "pagination": {
+            "page": page.number,
+            "total_pages": paginator.num_pages,
+            "total_results": paginator.count,
+            "has_next": page.has_next(),
+            "has_previous": page.has_previous(),
+        },
+
+    })
+
+@never_cache
+@require_GET
+def master_admin_department_request_detail_api(request, request_id):
+
+    if not _dr_master_admin_allowed(request):
+        return JsonResponse({
+            "success": False,
+            "message": "Access denied.",
+        }, status=403)
+
+    item = DepartmentRequest.objects.select_related(
+        "sender",
+        "recipient",
+        "sender_department",
+        "recipient_department",
+        "sender__branch",
+        "recipient__branch",
+    ).filter(
+        pk=request_id
+    ).first()
+
+    if item is None:
+        return JsonResponse({
+            "success": False,
+            "message": "Request not found.",
+        }, status=404)
+
+    attachments = []
+
+    for attachment in item.attachments.all():
+
+        attachments.append({
+            "id": attachment.pk,
+            "name": attachment.original_name,
+            "size": attachment.file_size,
+            "download_url": reverse(
+                "master_admin_department_request_download_api",
+                args=[attachment.pk],
+            ),
+        })
+
+    return JsonResponse({
+
+        "success": True,
+
+        "request": {
+
+            "id": item.pk,
+
+            "subject": item.subject,
+
+            "purpose": item.purpose,
+
+            "sender": item.sender.name,
+
+            "sender_department": _dr_department_name(
+                item.sender_department,
+                item.sender,
+            ),
+
+            "sender_branch": (
+                str(item.sender.branch)
+                if item.sender.branch_id
+                else "—"
+            ),
+
+            "recipient": item.recipient.name,
+
+            "recipient_department": _dr_department_name(
+                item.recipient_department,
+                item.recipient,
+            ),
+
+            "recipient_branch": (
+                str(item.recipient.branch)
+                if item.recipient.branch_id
+                else "—"
+            ),
+
+            "amount": (
+                str(item.amount)
+                if item.amount is not None
+                else None
+            ),
+
+            "status": item.status,
+
+            "status_label": item.get_status_display(),
+
+            "status_reason": item.status_reason,
+
+            "created_at": timezone.localtime(
+                item.created_at
+            ).strftime("%d %b %Y, %I:%M %p"),
+
+            "status_updated_at": (
+                timezone.localtime(
+                    item.status_updated_at
+                ).strftime("%d %b %Y, %I:%M %p")
+                if item.status_updated_at
+                else None
+            ),
+
+            "attachments": attachments,
+
+            "is_recipient": False,
+
+            "can_update_status": False,
+
+            "can_reply": False,
+
+            "read_only": True,
+
+        },
+
+    })
+
+@never_cache
+@require_GET
+def master_admin_department_request_activity_api(request, request_id):
+
+    if not _dr_master_admin_allowed(request):
+        return JsonResponse({
+            "success": False,
+            "message": "Access denied.",
+        }, status=403)
+
+    item = DepartmentRequest.objects.filter(
+        pk=request_id
+    ).first()
+
+    if item is None:
+        return JsonResponse({
+            "success": False,
+            "message": "Request not found.",
+        }, status=404)
+
+    def format_date(value):
+
+        return timezone.localtime(
+            value
+        ).strftime("%d %b %Y, %I:%M %p")
+
+    replies = []
+
+    for reply in item.replies.select_related(
+        "sender"
+    ).order_by(
+        "created_at",
+        "pk",
+    ):
+
+        replies.append({
+            "id": reply.pk,
+            "sender": reply.sender.name,
+            "message": reply.message,
+            "date": format_date(reply.created_at),
+        })
+
+    history = []
+
+    for entry in item.history.select_related(
+        "actor"
+    ).order_by(
+        "-created_at",
+        "-pk",
+    ):
+
+        history.append({
+            "id": entry.pk,
+            "actor": entry.actor.name,
+            "action": entry.action,
+            "previous_status": entry.previous_status,
+            "new_status": entry.new_status,
+            "reason": entry.reason,
+            "date": format_date(entry.created_at),
+        })
+
+    return JsonResponse({
+
+        "success": True,
+
+        "read_only": True,
+
+        "replies": replies,
+
+        "history": history,
+
+    })
+
+from django.http import FileResponse, Http404
+
+
+@never_cache
+@require_GET
+def master_admin_department_request_download_api(
+    request,
+    attachment_id,
+):
+
+    if not _dr_master_admin_allowed(request):
+        raise Http404
+
+    attachment = DepartmentRequestAttachment.objects.filter(
+        pk=attachment_id
+    ).first()
+
+    if attachment is None:
+        raise Http404
+
+    try:
+
+        stream = attachment.file.open("rb")
+
+    except (OSError, ValueError):
+
+        raise Http404
+
+    response = FileResponse(
+        stream,
+        as_attachment=True,
+        filename=attachment.original_name,
+        content_type="application/octet-stream",
+    )
+
+    response["X-Content-Type-Options"] = "nosniff"
+
+    return response
+from .models import Branch
+
+
+@never_cache
+@require_GET
+def master_admin_department_requests(request):
+
+    if not _dr_master_admin_allowed(request):
+        return HttpResponseForbidden("Access denied.")
+
+    current_user = master_chat_user(
+        request.user,
+        create=True,
+    )
+
+    if current_user is None:
+        return HttpResponseForbidden("Access denied.")
+
+    _dr_sync_master_admin_identities()
+
+    employees = _department_request_eligible_employees(
+        current_user
+    ) | User.objects.filter(pk=current_user.pk)
+
+    context = {
+
+        "current_user": current_user,
+
+        "dr_branches": Branch.objects.all().order_by("pk"),
+
+        "dr_departments": Department.objects.all().order_by("name"),
+
+        "dr_employees": employees.order_by("name", "pk"),
+
+        "dr_metrics": [
+            ("total", "Total Requests"),
+            ("pending", "Pending"),
+            ("approved", "Approved"),
+            ("rejected", "Rejected"),
+            ("delayed", "Delayed"),
+        ],
+
+    }
+
+    return render(
+        request,
+        "master_admin/master_admin_department_requests.html",
+        context,
+    )   

@@ -9,6 +9,7 @@
 {% url 'accounts_notifications' as notifications_url %}
 {% url 'accounts_profile' as profile_url %}
 {% url 'accounts_logout' as logout_url %}
+{% url 'accounts_department_requests' as department_requests_url %}
 <button type="button" class="accounts-menu-toggle" id="accountsMenuButton" aria-label="Open sidebar" aria-controls="accountsSidebar" aria-expanded="false"><i data-lucide="menu" aria-hidden="true"></i></button>
 <div class="accounts-overlay" id="accountsOverlay" hidden></div>
 <aside class="accounts-sidebar" id="accountsSidebar" aria-label="Accounts navigation">
@@ -47,6 +48,17 @@
   <i data-lucide="calendar-clock" aria-hidden="true"></i>
   <span>Reminders</span>
 </a>
+{% if department_requests_url %}
+
+<a
+    class="accounts-nav-item {% if accounts_active == 'department_requests' %}active{% endif %}"
+    href="{{ department_requests_url }}"
+>
+    <i data-lucide="file-input" aria-hidden="true"></i>
+    <span>Department Requests</span>
+</a>
+
+{% endif %}
 {% endif %}
 {% if notifications_url %}
 <a

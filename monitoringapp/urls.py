@@ -15,6 +15,11 @@ urlpatterns = [
         name="admin_notepad_delete",
     ),
     path(
+    "admin-panel/department-requests/",
+    views.admin_department_requests,
+    name="admin_department_requests",
+),
+    path(
         "admin-panel/repository/",
         views.admin_repository,
         name="admin_repository",
@@ -254,6 +259,11 @@ urlpatterns = [
         name="teamlead_delete_client",
     ),
     path("teamlead/leave-management/", views.teamlead_leave, name="teamlead_leave"),
+    path(
+    "teamlead/department-requests/",
+    views.teamlead_department_requests,
+    name="teamlead_department_requests"
+),
     # <---TEAM MEMBERS--->
     path("teammember/logout/", views.teammember_logout, name="teammember_logout"),
     path(
@@ -338,6 +348,11 @@ urlpatterns = [
         name="chat_mark_read",
     ),
     path("teammember/leave-management/", views.member_leave, name="member_leave"),
+    path(
+    "teammember/department-requests/",
+    views.teammember_department_requests,
+    name="teammember_department_requests"
+),
     # <----------------------ACCOUNTS TEAM--------------------->
     path("accounts/dashboard/", views.accounts_dashboard, name="accounts_dashboard"),
     path("accounts/logout/", views.accounts_logout, name="accounts_logout"),
@@ -490,6 +505,12 @@ path(
     "accounts/quotations/<int:pk>/delete/",
     views.accounts_quotation_delete,
     name="accounts_quotation_delete",
+),
+
+path(
+    "accounts/department-requests/",
+    views.accounts_department_requests,
+    name="accounts_department_requests",
 ),
 
 
@@ -751,6 +772,33 @@ path(
         name="chat_push_unsubscribe",
     ),
     path("masteradmin/leave-history/", views.masteradmin_leave_history, name="masteradmin_leave_history"),
+    path(
+    "master-admin/department-requests/api/all/",
+    views.master_admin_department_requests_api,
+    name="master_admin_department_requests_api",
+),
+path(
+    "master-admin/department-requests/api/<int:request_id>/detail/",
+    views.master_admin_department_request_detail_api,
+    name="master_admin_department_request_detail_api",
+),
+
+path(
+    "master-admin/department-requests/api/<int:request_id>/activity/",
+    views.master_admin_department_request_activity_api,
+    name="master_admin_department_request_activity_api",
+),
+
+path(
+    "master-admin/department-requests/api/attachment/<int:attachment_id>/",
+    views.master_admin_department_request_download_api,
+    name="master_admin_department_request_download_api",
+),
+path(
+    "master-admin/department-requests/",
+    views.master_admin_department_requests,
+    name="master_admin_department_requests",
+),
     # <----HR------>
     path("hr/dashboard/", views.hr_dashboard, name="hr_dashboard"),
     path("hr/logout/", views.hr_logout, name="hr_logout"),
@@ -831,6 +879,11 @@ path(
     views.hr_reminder_delete,
     name="hr_reminder_delete",
 ),
+path(
+    "hr/department-requests/",
+    views.hr_department_requests,
+    name="hr_department_requests",
+),
 # ============================================================
 # DEPARTMENT REQUESTS URLS
 # ============================================================
@@ -845,5 +898,45 @@ path(
     "department-requests/api/employees/",
     views.department_request_employees_api,
     name="department_request_employees_api",
+),
+path(
+    "department-requests/api/create/",
+    views.department_request_create_api,
+    name="department_request_create_api",
+),
+path(
+    "department-requests/api/list/",
+    views.department_request_list_api,
+    name="department_request_list_api"
+),
+path(
+    "department-requests/api/<int:request_id>/detail/",
+    views.department_request_detail_api,
+    name="department_request_detail_api"
+),
+
+path(
+    "department-requests/api/<int:request_id>/status/",
+    views.department_request_status_api,
+    name="department_request_status_api"
+),
+# Department Requests - Activity, Reply & Download
+
+path(
+    "department-requests/api/<int:request_id>/activity/",
+    views.department_request_activity_api,
+    name="department_request_activity_api"
+),
+
+path(
+    "department-requests/api/<int:request_id>/reply/",
+    views.department_request_reply_api,
+    name="department_request_reply_api"
+),
+
+path(
+    "department-requests/api/attachment/<int:attachment_id>/",
+    views.department_request_download_api,
+    name="department_request_download_api"
 ),
 ]

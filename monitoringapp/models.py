@@ -1168,6 +1168,7 @@ class AccountsNotification(models.Model):
             ("reminder", "Reminder"),
             ("announcement", "Announcement"),
             ("meeting", "Meeting"),
+            ("department_request", "Department Request"),
         ],
         db_index=True,
     )
@@ -1782,17 +1783,20 @@ class DepartmentRequest(models.Model):
         on_delete=models.PROTECT,
         related_name="department_requests_received",
     )
-
     sender_department = models.ForeignKey(
         Department,
         on_delete=models.PROTECT,
         related_name="outgoing_department_requests",
+        null=True,
+        blank=True,
     )
 
     recipient_department = models.ForeignKey(
         Department,
         on_delete=models.PROTECT,
         related_name="incoming_department_requests",
+        null=True,
+        blank=True,
     )
 
     subject = models.CharField(max_length=255)

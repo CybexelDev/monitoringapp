@@ -1,0 +1,1923 @@
+{% extends "master_admin/base.html" %}
+{% load static tz %}
+{% block title %}Master Admin Department Requests - Cybexel {% endblock %}
+{% block page_class %}master-dr-page{% endblock %}
+{% block extra_css %}
+<style>
+
+        /* ==========================================
+           DEPARTMENT REQUESTS - PAGE LAYOUT
+        ========================================== */
+
+        .dr-main-area {
+            min-width: 0;
+        }   
+
+        .dr-main-area {
+            overflow-y: auto;
+            overflow-x: hidden;
+            min-width: 0;
+        }
+
+        .dr-main-area .dashboard-header-content {
+            flex-wrap: wrap;
+        }
+
+        .dr-main-area .dashboard-header h1 {
+            font-size: clamp(24px, 2.5vw, 34px);
+            line-height: 1.15;
+            overflow-wrap: anywhere;
+        }
+
+        .dr-main-area .dashboard-content {
+            padding: 16px 0;
+        }
+
+        /* ==========================================
+           BUTTONS
+        ========================================== */
+
+        .dr-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+
+            min-height: 44px;
+            padding: 11px 18px;
+
+            border: 1px solid rgba(167,139,250,.35);
+            border-radius: 12px;
+
+            background: linear-gradient(
+                135deg,
+                #7549c6,
+                #514298
+            );
+
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 700;
+
+            cursor: pointer;
+            white-space: nowrap;
+            transition: .2s ease;
+        }
+
+        .dr-button:hover {
+            filter: brightness(1.15);
+            transform: translateY(-1px);
+        }
+
+        .dr-button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .dr-button svg {
+            width: 17px;
+            height: 17px;
+        }
+
+        .dr-secondary {
+            background: rgba(255,255,255,.05);
+            border-color: rgba(255,255,255,.1);
+        }
+
+         .dr-stat-icon { width:42px; height:42px; display:flex; align-items:center; justify-content:center; border-radius:12px; background:rgba(139,92,246,.1); }
+        .dr-stat-icon svg { width:20px; height:20px; }
+        .dr-purple { color:#c4b5fd; }
+        /* ==========================================
+           REQUEST PANEL
+        ========================================== */
+
+        .dr-request-panel {
+            padding: 22px;
+        }
+
+        .dr-tabs {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+
+            padding-bottom: 16px;
+            overflow-x: auto;
+
+            border-bottom: 1px solid rgba(255,255,255,.08);
+            scrollbar-width: thin;
+        }
+
+        .dr-tab {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+
+            padding: 11px 15px;
+
+            border: 1px solid transparent;
+            border-radius: 11px;
+
+            background: transparent;
+            color: #a7a0b0;
+
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .dr-tab svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .dr-tab:hover {
+            background: rgba(255,255,255,.04);
+            color: #ffffff;
+        }
+
+        .dr-tab.active {
+            background: rgba(139,92,246,.13);
+            border-color: rgba(139,92,246,.25);
+            color: #d5c3ff;
+        }
+
+        .dr-tab-count {
+            min-width: 20px;
+            padding: 2px 6px;
+            border-radius: 7px;
+            background: rgba(255,255,255,.08);
+            font-size: 10px;
+            text-align: center;
+        }
+
+        /* ==========================================
+           SEARCH AND FILTER
+        ========================================== */
+
+        .dr-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin: 22px 0;
+        }
+
+        .dr-toolbar h2 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .dr-filters {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .dr-search {
+            position: relative;
+        }
+
+        .dr-search svg {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 16px;
+            color: #81798e;
+            pointer-events: none;
+        }
+
+        .dr-input {
+            width: 100%;
+            min-height: 44px;
+
+            padding: 11px 13px;
+
+            border: 1px solid rgba(255,255,255,.11);
+            border-radius: 11px;
+
+            background: #100e17;
+            color: #ffffff;
+
+            font-family: inherit;
+            font-size: 12px;
+            outline: none;
+            color-scheme: dark;
+        }
+
+        .dr-input:focus {
+            border-color: #9871e6;
+            box-shadow: 0 0 0 3px rgba(139,92,246,.08);
+        }
+
+        .dr-input:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+        }
+
+        .dr-search .dr-input {
+            padding-left: 37px;
+        }
+
+        .dr-filters select {
+            width: auto;
+        }
+
+        /* ==========================================
+           EMPTY STATE
+        ========================================== */
+
+        .dr-empty-state {
+            min-height: 230px;
+            padding: 30px 20px;
+
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+
+            text-align: center;
+        }
+
+        .dr-empty-icon {
+            width: 70px;
+            height: 70px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            border-radius: 22px;
+            background: rgba(139,92,246,.07);
+            border: 1px solid rgba(139,92,246,.12);
+            color: #9277c1;
+
+            margin-bottom: 17px;
+        }
+
+        .dr-empty-icon svg {
+            width: 32px;
+            height: 32px;
+        }
+
+        .dr-empty-state h3 {
+            margin: 0 0 8px;
+            font-size: 15px;
+            font-weight: 700;
+            color: #ded9e6;
+        }
+
+        .dr-empty-state p {
+            margin: 0;
+            max-width: 400px;
+            color: #898390;
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        /* ==========================================
+           NEW REQUEST MODAL
+        ========================================== */
+
+        .dr-dialog {
+            position: fixed;
+            inset: 0;
+            margin: auto;
+
+            width: min(650px, calc(100vw - 28px));
+            max-height: 90vh;
+            max-height: 90dvh;
+
+            padding: 25px;
+
+            border: 1px solid rgba(167,139,250,.28);
+            border-radius: 24px;
+
+            background: linear-gradient(
+                145deg, #231b30, #121019
+            );
+
+            color: #ffffff;
+            overflow-y: auto;
+            color-scheme: dark;
+        }
+
+        .dr-dialog::backdrop {
+            background: rgba(0,0,0,.7);
+            backdrop-filter: blur(6px);
+        }
+
+        .dr-dialog-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+
+            padding-bottom: 20px;
+            margin-bottom: 22px;
+
+            border-bottom: 1px solid rgba(255,255,255,.08);
+        }
+
+        .dr-dialog-heading {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+        }
+
+        .dr-dialog-heading h2 {
+            margin: 0;
+            font-size: 19px;
+            font-weight: 700;
+        }
+
+        .dr-dialog-heading p {
+            margin: 5px 0 0;
+            color: #a39aaa;
+            font-size: 11px;
+        }
+
+        .dr-close {
+            width: 35px;
+            height: 35px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            border: 1px solid rgba(255,255,255,.08);
+            border-radius: 10px;
+
+            background: rgba(255,255,255,.04);
+            color: #bdb5ca;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .dr-close svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .dr-form-row {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 15px;
+        }
+
+        .dr-form-group {
+            margin-bottom: 18px;
+            min-width: 0;
+        }
+
+        .dr-form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #d2c9df;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .dr-required {
+            color: #fb7185;
+        }
+
+        .dr-form-group textarea {
+            min-height: 110px;
+            resize: vertical;
+        }
+
+        .dr-form-help {
+            margin: 7px 0 0;
+            font-size: 10px;
+            line-height: 1.6;
+            color: #91899c;
+        }
+
+        .dr-file-input {
+            border-style: dashed;
+            padding: 14px;
+        }
+
+        .dr-file-input::file-selector-button {
+            margin-right: 10px;
+            padding: 8px 12px;
+
+            border: 0;
+            border-radius: 7px;
+
+            background: #44305f;
+            color: #e4d5ff;
+
+            font-size: 11px;
+            cursor: pointer;
+        }
+
+        .dr-form-footer {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 24px;
+        }
+
+        .dr-feedback {
+            font-size: 12px;
+            line-height: 1.6;
+            color: #c4b5fd;
+        }
+
+        .dr-feedback.error {
+            color: #fb9aa8;
+        }
+
+        .dr-feedback.success {
+            color: #6ee7b7;
+        }
+
+        .dr-main-area button:focus-visible,
+        .dr-dialog button:focus-visible {
+            outline: 2px solid #c4b5fd;
+            outline-offset: 3px;
+        }
+
+        /* ==========================================
+           RESPONSIVE
+        ========================================== */
+
+        @media (min-width: 769px) {
+
+            
+
+        }
+
+        
+
+        
+
+        @media (max-width: 768px) {
+
+            
+
+            .dr-main-area {
+                
+                
+                padding: 12px;
+            }
+
+            .dr-main-area .dashboard-header-content {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 20px;
+            }
+
+            .dr-main-area .dashboard-header h1 {
+                font-size: clamp(25px, 6vw, 36px);
+            }
+
+
+
+
+
+            .dr-request-panel {
+                padding: 15px;
+            }
+
+            .dr-filters {
+                width: 100%;
+            }
+
+            .dr-search,
+            .dr-filters select {
+                width: 100%;
+            }
+
+            .dr-form-row {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+
+            .dr-dialog {
+                padding: 18px;
+            }
+
+            .dr-input {
+                font-size: 16px;
+            }
+
+        }
+
+        
+
+        @media (prefers-reduced-motion: reduce) {
+
+            .dr-main-area *,
+            .dr-dialog * {
+                transition: none !important;
+            }
+
+        }
+
+    
+.dr-status-badge {display:inline-flex;padding:5px 10px;border-radius:7px;font-size:11px;font-weight:600;white-space:nowrap}
+.dr-status-pending {background:rgba(251,191,36,.1);color:#fbbf24}
+.dr-status-approved {background:rgba(52,211,153,.1);color:#34d399}
+.dr-status-rejected {background:rgba(251,113,133,.1);color:#fb7185}
+.dr-status-delayed {background:rgba(167,139,250,.1);color:#c4b5fd}
+.dr-unread-row {background:rgba(139,92,246,.05);font-weight:600}
+.dr-table-message {padding:45px 15px!important;text-align:center!important;color:#a5a0af;font-size:13px}
+.dr-detail-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0;}
+.dr-detail-grid dt {font-size:11px;color:#a39aaa;}
+.dr-detail-grid dd,.dr-detail-text {white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;}
+.dr-detail-text {margin:8px 0 18px;}
+#drDetails [hidden] {display:none!important;}
+@media(max-width:480px){.dr-detail-grid{grid-template-columns:1fr;}}
+
+.dr-main-area .dashboard-header {
+            position: relative;
+
+            min-height: 168px;
+
+            display: flex;
+            align-items: center;
+
+            padding: 30px 32px;
+
+            border-radius: 25px;
+
+            overflow: hidden;
+
+            background:
+                linear-gradient(
+                    110deg,
+                    rgba(44, 32, 55, 0.62),
+                    rgba(18, 23, 31, 0.72),
+                    rgba(30, 31, 59, 0.62)
+                );
+
+            border: 1px solid rgba(255, 255, 255, 0.10);
+
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        }
+.dr-main-area .dashboard-header::before {
+            content: "";
+
+            position: absolute;
+
+            width: 260px;
+            height: 260px;
+
+            right: -100px;
+            top: -130px;
+
+            background: rgba(99, 102, 241, 0.13);
+
+            filter: blur(80px);
+
+            pointer-events: none;
+        }
+.dr-main-area .dashboard-header-content {
+            position: relative;
+            z-index: 2;
+
+            width: 100%;
+
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+
+            gap: 25px;
+        }
+.dr-main-area .dashboard-eyebrow {
+            margin-bottom: 15px;
+
+            color: #a78bfa;
+
+            font-size: 10px;
+            font-weight: 800;
+
+            letter-spacing: 3px;
+        }
+.dr-main-area .dashboard-header h1 {
+            margin: 0;
+
+            font-size: clamp(34px, 4vw, 52px);
+
+            line-height: 1;
+            font-weight: 900;
+
+            letter-spacing: -2px;
+
+            background:
+                linear-gradient(
+                    90deg,
+                    #ffffff 0%,
+                    #c4b5fd 45%,
+                    #67c8ff 100%
+                );
+
+            -webkit-background-clip: text;
+            background-clip: text;
+
+            -webkit-text-fill-color: transparent;
+        }
+.dr-main-area .dashboard-header p {
+            margin: 18px 0 0;
+
+            color: #96939e;
+
+            font-size: 14px;
+        }
+
+.dr-main-area .dashboard-header {margin-bottom: 12px;}
+.dr-toolbar .dr-filters {margin-left:auto;}
+.dr-toolbar #drNewRequest {flex-shrink:0;}
+.dr-toolbar .dr-filters select {color-scheme:dark;}
+.dr-dialog {color-scheme:dark;}
+.dr-dialog select option,.dr-filters select option {background:#15101e;color:#f2effa;}
+.dr-dialog .dr-form-footer {position:sticky;bottom:0;background:#181322;padding:12px 0;z-index:2;}
+@media(max-width:768px){.dr-main-area .dashboard-header{min-height:auto;padding:25px 20px;}.dr-main-area .dashboard-header h1{font-size:clamp(26px,5vw,34px);letter-spacing:-1px;}.dr-toolbar .dr-filters{margin-left:0;}.dr-toolbar #drNewRequest{margin-left:auto;}}
+
+ .dr-download{color:#c4b5fd;text-decoration:underline;} .dr-activity-item{padding:10px;border:1px solid #393047;border-radius:10px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere;} .dr-input:is(select){color-scheme:dark;background-color:#15101e;color:#f2effa;border-color:#514067;} .dr-input:is(select) option{background:#15101e;color:#f2effa;} #drReplyText{width:100%;min-height:80px;}
+</style>
+<style>
+@media(max-width:768px){.dr-main-area{padding-top:48px;}}
+</style>
+<style>
+body.master-dr-page .dr-main-area {height:100%; min-width:0; padding:16px;}
+body.master-dr-page .dr-main-area .table-wrapper {overflow-x:auto; max-width:100%;}
+body.master-dr-page .dr-main-area .dashboard-content {min-width:0;}
+body.master-dr-page .dr-main-area .dashboard-card {transform:none;}
+body.master-dr-page .dr-main-area .table-wrapper {max-height:none; margin:0; width:100%;}
+body.master-dr-page .dr-main-area table {min-width:760px;}
+body.master-dr-page .dr-main-area th,body.master-dr-page .dr-main-area td {padding:12px 14px; vertical-align:middle;}
+body.master-dr-page .dr-main-area .dashboard-header h1 {font-size:clamp(28px,4vw,52px);}
+body.master-dr-page .dr-dialog {font-family:inherit;}
+body.master-dr-page .dr-dialog button {cursor:pointer;}
+body.master-dr-page .dr-dialog button:disabled {cursor:not-allowed;}
+@media(max-width:768px){body.master-dr-page .dr-main-area {padding:58px 12px 12px;} body.master-dr-page .dr-main-area .dashboard-header h1 {font-size:clamp(25px,6vw,36px);} body.master-dr-page .dr-main-area .dashboard-header-content>div:first-child {padding-right:0;} body.master-dr-page .dr-filters {width:100%;} body.master-dr-page .dr-search {flex:1 1 100%;} body.master-dr-page .dr-filters select {flex:1 1 120px;width:auto;} }
+</style>
+<style>
+.dr-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:12px;margin:0 0 20px}.dr-metric{border:1px solid #40354f;background:rgba(37,29,49,.8);border-radius:14px;padding:16px;color:#bcb3cb}.dr-metric strong{display:block;font-size:28px;color:#fff;margin-top:8px}.dr-advanced{display:flex;flex-wrap:wrap;gap:10px;padding:12px 0}.dr-advanced[hidden],#drPagination[hidden],#drReplyForm[hidden]{display:none!important}.dr-advanced label{display:grid;gap:5px;flex:1 1 140px;font-size:12px;color:#bcb3cb}.dr-pagination{display:flex;justify-content:flex-end;align-items:center;gap:12px;padding:14px}.dr-pagination button:disabled{opacity:.4}.dr-monitor-note{color:#c4b5fd;font-size:12px;margin:8px 0}
+</style>
+<style>
+.dr-view-icon{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:1.5px solid #59497e;border-radius:12px;background:rgba(139,92,246,.09);color:#c4b5fd;cursor:pointer;transition:.18s ease}
+.dr-view-icon:hover{background:rgba(139,92,246,.23);border-color:#a78bfa;box-shadow:0 0 14px rgba(139,92,246,.16)}
+.dr-view-icon svg{width:20px;height:20px;stroke-width:2.2}
+.dr-dialog{background:linear-gradient(145deg,rgba(34,28,48,.97),rgba(16,15,25,.98) 55%,rgba(19,19,32,.97));border:1px solid rgba(167,139,250,.23);box-shadow:0 24px 90px #0008,inset 0 1px 0 #ffffff0d;backdrop-filter:blur(24px);}
+.dr-dialog::backdrop{background:rgba(8,7,15,.65);backdrop-filter:blur(9px)}
+.dr-dialog .dr-form-footer{background:linear-gradient(180deg,rgba(20,17,29,.95),#14111d)}
+#drDetailsFields>div,.dr-dialog .dr-activity-item{background:rgba(255,255,255,.025);border:1px solid rgba(167,139,250,.13);border-radius:12px;padding:12px}
+#drDetails h4{font-size:13px;font-weight:650;color:#d8cdf0;margin-top:14px}
+.dr-glass-select{position:relative;min-width:0;width:100%}
+.dr-filters .dr-glass-select{width:150px}
+.dr-glass-native{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;padding:0!important;min-height:0!important}
+.dr-glass-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;background:linear-gradient(125deg,#211a30,#14131f);border-color:#403650;color:#e9e3f5;cursor:pointer}
+.dr-glass-trigger span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dr-glass-trigger svg{width:16px;height:16px;flex-shrink:0;color:#b5a2e6}
+.dr-glass-menu{position:fixed;z-index:99999;margin:0;padding:9px;border:1px solid #393344;border-radius:16px;background:linear-gradient(145deg,rgba(31,27,45,.98),rgba(15,14,23,.99) 55%,rgba(18,16,28,.98));box-shadow:0 12px 32px #0007,inset 0 1px 0 #ffffff0b;backdrop-filter:blur(20px);overflow:auto;max-height:280px;box-sizing:border-box;color:#eee8f8}
+.dr-glass-option{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 14px;border:0;border-radius:9px;background:transparent;color:#eee8f8;text-align:left;font-size:13px;cursor:pointer;overflow-wrap:anywhere}
+.dr-glass-option:hover,.dr-glass-option:focus-visible{background:#ffffff0b;outline:none}
+.dr-glass-option[aria-selected=true]{background:linear-gradient(100deg,#3a2858,#292641);font-weight:650}
+.dr-glass-option:disabled{opacity:.35;cursor:not-allowed}
+.dr-glass-option .dr-tick{color:#ddd2ff;font-size:16px;flex-shrink:0}
+@media(max-width:768px){.dr-filters .dr-glass-select{width:100%}}
+
+
+/* Exact dashboard Department dropdown palette (final dashboard overrides). */
+.dr-glass-menu,.dr-dialog{background:radial-gradient(circle at 90% 0%,rgba(96,165,250,.13),transparent 32%),radial-gradient(circle at 0% 0%,rgba(139,92,246,.20),transparent 38%),rgba(12,11,20,.98);border:1px solid rgba(255,255,255,.13);box-shadow:0 20px 45px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);scrollbar-width:thin;scrollbar-color:rgba(139,92,246,.50) transparent;box-sizing:border-box}
+.dr-glass-menu{padding:8px;border-radius:14px;inset:auto;backdrop-filter:none}
+.dr-glass-option{min-height:40px;padding:10px 12px;border-radius:8px;font-family:inherit;font-size:14px;font-weight:400;line-height:1.45;color:#eeebf5;box-sizing:border-box}
+.dr-glass-option:hover,.dr-glass-option:focus-visible{background:rgba(139,92,246,.12);color:#fff}
+.dr-glass-option[aria-selected=true]{background:rgba(139,92,246,.18);color:#ede9fe;font-weight:500}
+.dr-glass-trigger,.dr-dialog .dr-input{box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.13);background:#0c0b13;color:#eeebf5;font-size:14px;line-height:20px;font-weight:400;box-shadow:none}
+.dr-filters .dr-glass-trigger{background:rgba(7,7,11,.72);border-color:rgba(255,255,255,.08);color:#f4f4f5}
+.dr-glass-trigger:hover,.dr-glass-trigger[aria-expanded=true],.dr-glass-trigger:focus-visible,.dr-dialog .dr-input:focus{border-color:rgba(139,92,246,.5);box-shadow:0 0 0 2px rgba(139,92,246,.10);outline:none}
+.dr-glass-trigger svg{color:#a99cce}.dr-glass-trigger[aria-expanded=true] svg{transform:rotate(180deg)}
+.dr-dialog{width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 32px);padding:24px;border-radius:18px;overflow-y:auto;overscroll-behavior:contain;color:#eeebf5;backdrop-filter:none}
+#drDetails{width:min(860px,calc(100vw - 24px))}
+.dr-dialog-header{align-items:center;margin:0 0 20px;padding:0 0 16px}.dr-dialog-header h2{font-size:19px;font-weight:700;margin:0;line-height:1.4}
+.dr-dialog .dr-form-row{gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}.dr-dialog .dr-form-group{margin:0 0 16px;min-width:0}.dr-dialog label{display:block;font-size:12px;color:#b8b1c5;margin:0 0 8px;font-weight:500}
+.dr-dialog textarea{display:block;min-height:100px;resize:vertical}.dr-dialog input[type=file]{height:auto;padding:10px;max-width:100%}.dr-dialog input[type=file]::file-selector-button{background:rgba(139,92,246,.18);border:1px solid rgba(139,92,246,.25);color:#ede9fe;border-radius:7px;padding:6px 10px}
+.dr-dialog .dr-form-footer{position:static;background:none;display:flex;justify-content:flex-end;align-items:center;gap:10px;margin:16px 0 0;padding:14px 0 0;border-top:1px solid rgba(255,255,255,.08)}
+.dr-dialog .dr-button{min-height:44px}.dr-dialog .dr-feedback:empty{display:none}
+#drDetailsSubject{margin:0 0 10px;line-height:1.5}#drDetailsStatus{margin:0 0 4px}.dr-detail-grid{gap:12px;margin:16px 0;grid-template-columns:repeat(2,minmax(0,1fr))}#drDetailsFields>div{min-width:0;background:rgba(7,7,11,.45);border:1px solid rgba(255,255,255,.08);padding:14px;border-radius:10px}.dr-detail-grid dt{margin:0 0 6px;color:#b8b1c5}.dr-detail-grid dd{margin:0;line-height:1.5;color:#eeebf5}
+#drDetails h4{margin:20px 0 8px;color:#eeebf5;font-size:14px}.dr-detail-text{margin:0 0 16px;line-height:1.6;overflow-wrap:anywhere}#drDetailsPurpose,#drDetailsReason,#drDetailsFiles{padding:12px;background:rgba(7,7,11,.45);border:1px solid rgba(255,255,255,.08);border-radius:10px}#drDetailsFiles li{margin:4px 0;list-style-position:inside}#drReplyForm,#drStatusForm{padding:16px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(7,7,11,.30);margin:16px 0}#drStatusForm[hidden]{display:none!important}
+@media(max-width:640px){.dr-dialog{padding:18px;max-height:calc(100dvh - 24px)}.dr-dialog .dr-form-row,.dr-detail-grid{grid-template-columns:minmax(0,1fr);gap:0}.dr-detail-grid{gap:10px}.dr-dialog .dr-input,.dr-glass-trigger,.dr-glass-option{font-size:16px}.dr-glass-option{min-height:44px}.dr-dialog .dr-form-footer .dr-button{flex:1}.dr-dialog-header h2{font-size:17px}}
+
+
+/* Final responsive layout; retain dashboard palette. */
+.dr-main-area *, .dr-dialog * {box-sizing:border-box}
+.dr-main-area .dashboard-box,.dr-main-area .dashboard-content,.dr-request-panel{min-width:0;max-width:100%}
+.dr-request-panel{padding:clamp(12px,2vw,22px)}
+.dr-toolbar{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,auto);gap:14px;align-items:center}
+.dr-toolbar .dr-filters{display:grid;grid-template-columns:minmax(150px,240px) minmax(130px,150px) auto auto;gap:10px;margin:0;min-width:0}
+.dr-filters .dr-glass-select,.dr-filters .dr-search,.dr-filters select{width:100%;min-width:0}
+.dr-toolbar .dr-input,.dr-toolbar .dr-button{height:44px;min-height:44px}
+.dr-main-area .table-wrapper{width:100%;max-width:100%;max-height:none;overflow-x:auto;overscroll-behavior-inline:contain}
+.dr-main-area .table-wrapper table{width:100%;min-width:760px;border-collapse:collapse;table-layout:auto}
+.dr-main-area .table-wrapper th,.dr-main-area .table-wrapper td{padding:12px 14px;vertical-align:middle;text-align:left;overflow-wrap:anywhere}
+.dr-main-area .table-wrapper th:last-child,.dr-main-area .table-wrapper td:last-child{text-align:center;width:76px}
+.dr-main-area .table-wrapper td:nth-child(2){min-width:140px;max-width:300px}
+.dr-main-area .table-wrapper td:nth-child(5){min-width:130px}
+.dr-dialog{max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overscroll-behavior:contain}
+.dr-dialog-header,.dr-dialog-heading{min-width:0}.dr-dialog-heading>div:last-child{min-width:0;overflow-wrap:anywhere}.dr-stat-icon{flex-shrink:0}
+.dr-dialog .dr-form-row{align-items:start}.dr-dialog .dr-form-group{width:100%;min-width:0}
+.dr-dialog .dr-input,.dr-dialog .dr-glass-select{max-width:100%;min-width:0}
+.dr-dialog .dr-form-footer{position:sticky;bottom:-24px;z-index:3;background:#100e19;padding:12px 0;flex-wrap:wrap}
+.dr-detail-grid>div{min-width:0}.dr-detail-grid dd,.dr-download,.dr-activity-item{overflow-wrap:anywhere;word-break:break-word}
+.dr-activity-item p{margin:0 0 5px}.dr-activity-item p:last-child{margin-bottom:0}.dr-activity-item p:first-child{font-weight:600;color:#e4d5ff}.dr-activity-item p:nth-child(2){font-size:11px;color:#a39aaa}
+#drRefresh{padding:10px 12px}#drRefresh svg{flex-shrink:0}
+@media(max-width:1200px){.dr-toolbar{grid-template-columns:1fr}.dr-toolbar .dr-filters{grid-template-columns:minmax(0,1fr) minmax(120px,160px) auto auto}}
+@media(max-width:768px){.dr-main-area .dashboard-box{padding:10px}.dr-main-area .dashboard-header{padding:22px 16px}.dr-tabs{gap:4px}.dr-tab{padding:10px;flex-shrink:0}.dr-toolbar .dr-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.dr-toolbar #drNewRequest{margin:0;width:100%}.dr-toolbar #drRefresh{width:100%}.dr-dialog .dr-form-footer{bottom:-18px}.dr-dialog .dr-form-row{grid-template-columns:minmax(0,1fr);gap:0}}
+@media(max-width:380px){.dr-toolbar .dr-filters{grid-template-columns:1fr}.dr-dialog{padding:14px}.dr-dialog .dr-form-footer{bottom:-14px}.dr-dialog .dr-form-footer .dr-button{flex-basis:100%}.dr-main-area .dashboard-header h1{font-size:24px}}
+
+
+
+.dr-metrics{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:16px 0 4px}
+.dr-metric{min-width:0;padding:18px;border:1px solid rgba(255,255,255,.10);background:radial-gradient(circle at 0 0,rgba(139,92,246,.14),transparent 65%),rgba(12,11,20,.8);border-radius:14px;overflow-wrap:anywhere}
+.dr-metric strong{font-size:clamp(22px,3vw,32px);font-variant-numeric:tabular-nums}
+.dr-advanced{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:12px;padding:16px;margin:0 0 18px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(7,7,11,.25)}
+.dr-advanced label{min-width:0;display:block;line-height:1.5}.dr-advanced label>.dr-input,.dr-advanced label>.dr-glass-select{margin-top:6px}.dr-advanced .dr-input{box-sizing:border-box;width:100%;min-width:0;font-size:14px}.dr-advanced .dr-button{width:100%}
+.dr-pagination{flex-wrap:wrap;justify-content:flex-end;padding:14px 0 0;font-size:12px;color:#bcb3cb}.dr-pagination span{text-align:center}.dr-pagination button{min-height:40px}
+body.master-dr-page .dr-main-area .table-wrapper table{min-width:900px}.dr-monitor-note{padding:10px 12px;border:1px solid rgba(139,92,246,.25);border-radius:10px;background:rgba(139,92,246,.08)}
+@media(max-width:1100px){.dr-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:768px){.dr-metrics,.dr-advanced{grid-template-columns:repeat(2,minmax(0,1fr))}.dr-metric{padding:14px}.dr-advanced{padding:12px}.dr-pagination{justify-content:center}.dr-advanced .dr-input{font-size:16px}}
+@media(max-width:420px){.dr-advanced{grid-template-columns:1fr}.dr-metrics{gap:8px}.dr-metric{padding:10px}.dr-pagination button{flex:1}.dr-pagination span{order:-1;width:100%}}
+
+
+/* Department Requests: single vertical scroll owner, fixed sidebar. */
+body.admin-workspace.master-dr-page #adminMain.main-area {
+    overflow: hidden;
+    min-height: 0;
+    min-width: 0;
+}
+body.admin-workspace.master-dr-page #adminMain > .dashboard-box.dr-main-area {
+    width: 100%; height: 100% !important; max-height: 100% !important;
+    min-height: 0; min-width: 0; max-width: 100%;
+    overflow-y: auto !important; overflow-x: hidden !important;
+    overscroll-behavior-y: contain; touch-action: pan-x pan-y;
+    -webkit-overflow-scrolling: touch;
+}
+body.admin-workspace.master-dr-page.admin-menu-open #adminMain > .dashboard-box.dr-main-area {overflow: hidden !important;}
+body.admin-workspace.master-dr-page .dr-main-area .table-wrapper {
+    height: auto; max-height: none; overflow-x: auto; overflow-y: hidden;
+    overscroll-behavior-x: contain; overscroll-behavior-y: auto;
+}
+body.admin-workspace.master-dr-page .dr-main-area .table-wrapper thead th {position: static;}
+body.master-dr-page .dr-toolbar {grid-template-columns: minmax(0,1fr);}
+body.master-dr-page .dr-toolbar .dr-filters {grid-template-columns:minmax(0,1fr) minmax(120px,160px) auto auto; width:100%;}
+body.master-dr-page .dr-tabs {max-width:100%; overflow-x:auto; overscroll-behavior-x:contain; overscroll-behavior-y:auto;}
+body.master-dr-page .dr-advanced > *, body.master-dr-page .dr-glass-select {min-width:0;}
+@media(max-width:768px){
+ body.admin-workspace.master-dr-page #adminMain > .dashboard-box.dr-main-area {padding:58px 12px 16px;}
+ body.master-dr-page .dr-toolbar .dr-filters {grid-template-columns:repeat(2,minmax(0,1fr));}
+ body.master-dr-page .dr-toolbar .dr-button {width:100%; justify-content:center;}
+ body.master-dr-page .dr-main-area .dashboard-header h1 {font-size:clamp(24px,6vw,36px) !important;}
+ body.master-dr-page .dr-main-area .dashboard-header-content > div:first-child {padding-right:0;}
+}
+@media(max-width:420px){
+ body.master-dr-page .dr-toolbar .dr-filters {grid-template-columns:minmax(0,1fr);}
+ body.master-dr-page .dr-advanced {grid-template-columns:minmax(0,1fr);}
+}
+
+</style>{% endblock %}
+{% block content %}
+<div class="dashboard-box dr-main-area">
+            <header class="dashboard-header">
+
+                <div class="dashboard-header-content">
+
+                    <div>
+
+                        <div class="dashboard-eyebrow">CYBEXEL MASTER ADMIN PANEL</div>
+                        <h1>DEPARTMENT REQUESTS</h1>
+
+                        <p>
+                            Monitor department requests across all branches and manage your own requests.
+                        </p>
+
+                    </div>
+
+                    
+
+                </div>
+
+            </header>
+<div class="dr-metrics">{% for key,label in dr_metrics %}<div class="dr-metric">{{ label }}<strong id="drCount_{{ key }}">—</strong></div>{% endfor %}</div>
+<section class="dashboard-content">
+                <section class="dashboard-card dr-request-panel">
+
+                    <nav class="dr-tabs"
+                         aria-label="Department request sections">
+<button type="button" class="dr-tab active" data-section="all" data-title="All Requests" aria-pressed="true"><i data-lucide="list"></i> All Requests</button>
+
+                        <button type="button"
+                                class="dr-tab"
+                                data-section="inbox"
+                                data-title="Inbox"
+                                aria-pressed="false">
+
+                            <i data-lucide="inbox"></i>
+
+                            Inbox
+
+                        </button>
+
+                        <button type="button"
+                                class="dr-tab"
+                                data-section="sent"
+                                data-title="Sent Requests"
+                                aria-pressed="false">
+
+                            <i data-lucide="send"></i>
+
+                            Sent Requests
+
+                        </button>
+
+                        <button type="button"
+                                class="dr-tab"
+                                data-section="history"
+                                data-title="Request History"
+                                aria-pressed="false">
+
+                            <i data-lucide="history"></i>
+
+                            History
+
+                        </button>
+
+                    </nav>
+
+
+                    <!-- SEARCH AND FILTER -->
+
+                    <div class="dr-toolbar">
+
+                        <h2 id="drSectionTitle">
+                            All Requests
+                        </h2>
+
+                        <div class="dr-filters">
+
+                            <div class="dr-search">
+
+                                <i data-lucide="search"></i>
+
+                                <input type="search" id="drSearch"
+                                       class="dr-input"
+                                       placeholder="Search requests..."
+                                       aria-label="Search requests">
+
+                            </div>
+
+                            <select id="drStatusFilter" class="dr-input"
+                                    aria-label="Filter requests by status">
+
+                                <option value="">All Status</option>
+                                <option value="pending">Pending</option>
+                                <option value="approved">Approved</option>
+                                <option value="rejected">Rejected</option>
+                                <option value="delayed">Delayed</option>
+
+                            </select>
+
+                        <button type="button" class="dr-button dr-secondary" id="drRefresh" aria-label="Refresh requests"><i data-lucide="refresh-cw"></i> Refresh</button>
+                        <button type="button"
+                            class="dr-button"
+                            id="drNewRequest">
+
+                        <i data-lucide="plus"></i>
+
+                        New Request
+
+                    </button>
+</div>
+
+                    </div>
+
+
+                    <div id="drAdvanced" class="dr-advanced">
+<div><label for="drBranch">Branch</label><select class="dr-input" id="drBranch"><option value="">All branches</option>{% for branch in dr_branches %}<option value="{{ branch.pk }}">{{ branch }}</option>{% endfor %}</select></div>
+<div><label for="drFilterDepartment">Department</label><select class="dr-input" id="drFilterDepartment"><option value="">All departments</option>{% for dep in dr_departments %}<option value="{{ dep.pk }}">{{ dep.name }}</option>{% endfor %}<option value="-1">Master Admin</option></select></div>
+<div><label for="drFilterEmployee">Employee</label><select class="dr-input" id="drFilterEmployee"><option value="">All employees</option>{% for person in dr_employees %}<option value="{{ person.pk }}">{{ person.name }} — {{ person.job_Position }}</option>{% endfor %}</select></div>
+<label>From date<input class="dr-input" type="date" id="drFrom"></label><label>To date<input class="dr-input" type="date" id="drTo"></label>
+<button type="button" class="dr-button dr-secondary" id="drReset">Reset filters</button></div>
+<!-- REQUEST TABLE -->
+
+                    <div class="table-wrapper">
+
+                        <table>
+
+                            <thead>
+
+                                <tr>
+
+                                    <th>Request ID</th>
+                                    <th>Subject</th>
+                                    <th id="drEmployeeHeading">Sender → Recipient</th>
+                                    <th id="drDepartmentHeading">Departments / branches</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody id="drRequestTable">
+
+                                <tr>
+
+                                    <td colspan="7">
+
+                                        <div class="dr-empty-state">
+
+                                            <div class="dr-empty-icon">
+
+                                                <i data-lucide="inbox"></i>
+
+                                            </div>
+
+                                            <h3 id="drEmptyTitle">
+                                                Inbox
+                                            </h3>
+
+                                            <p id="drEmptyDescription">
+                                                Loading requests...
+                                            </p>
+
+                                        </div>
+
+                                    </td>
+
+                                </tr>
+
+                            </tbody>
+
+                        </table></div><div id="drPagination" class="dr-pagination" hidden><button type="button" class="dr-button dr-secondary" id="drPrev">Previous</button><span id="drPageLabel"></span><button type="button" class="dr-button dr-secondary" id="drNext">Next</button></div>
+
+                </section>
+</section>
+</div>
+    <dialog class="dr-dialog"
+            id="drDialog"
+            aria-labelledby="drDialogTitle">
+
+        <div class="dr-dialog-header">
+
+            <div class="dr-dialog-heading">
+
+                <div class="dr-stat-icon dr-purple">
+
+                    <i data-lucide="file-plus"></i>
+
+                </div>
+
+                <div>
+
+                    <h2 id="drDialogTitle">
+                        New Department Request
+                    </h2>
+
+                    <p>
+                        Send a request to another employee.
+                    </p>
+
+                </div>
+
+            </div>
+
+            <button type="button"
+                    class="dr-close"
+                    id="drClose"
+                    aria-label="Close">
+
+                <i data-lucide="x"></i>
+
+            </button>
+
+        </div>
+
+
+        <form id="drForm"
+              method="post"
+              enctype="multipart/form-data">
+
+            {% csrf_token %}
+
+            <!-- DEPARTMENT AND EMPLOYEE -->
+
+            <div class="dr-form-row">
+
+                <div class="dr-form-group">
+
+                    <label for="drDepartment">
+
+                        Department
+                        <span class="dr-required">*</span>
+
+                    </label>
+
+                    <select id="drDepartment"
+                            name="department_id"
+                            class="dr-input"
+                            required>
+
+                        <option value="">
+                            Select department
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <div class="dr-form-group">
+
+                    <label for="drEmployee">
+
+                        Recipient
+                        <span class="dr-required">*</span>
+
+                    </label>
+
+                    <select id="drEmployee"
+                            name="recipient_id"
+                            class="dr-input"
+                            required
+                            disabled>
+
+                        <option value="">
+                            Select department first
+                        </option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+
+            <!-- SUBJECT -->
+
+            <div class="dr-form-group">
+
+                <label for="drSubject">
+
+                    Subject
+                    <span class="dr-required">*</span>
+
+                </label>
+
+                <input type="text"
+                       id="drSubject"
+                       name="subject"
+                       class="dr-input"
+                       maxlength="255"
+                       placeholder="Enter request subject"
+                       required>
+
+            </div>
+
+
+            <!-- PURPOSE -->
+
+            <div class="dr-form-group">
+
+                <label for="drPurpose">
+
+                    Purpose / Description
+                    <span class="dr-required">*</span>
+
+                </label>
+
+                <textarea id="drPurpose"
+                          name="purpose"
+                          class="dr-input"
+                          placeholder="Describe the purpose of your request..."
+                          required></textarea>
+
+            </div>
+
+
+            <!-- AMOUNT -->
+
+            <div class="dr-form-group">
+
+                <label for="drAmount">
+                    Amount (₹) — Optional
+                </label>
+
+                <input type="number"
+                       id="drAmount"
+                       name="amount"
+                       class="dr-input"
+                       min="0.01"
+                       max="999999999999.99"
+                       step="0.01"
+                       placeholder="0.00">
+
+                <p class="dr-form-help">
+                    Enter an amount only if applicable.
+                </p>
+
+            </div>
+
+
+            <!-- ATTACHMENTS -->
+
+            <div class="dr-form-group">
+
+                <label for="drAttachments">
+                    Attachments — Optional
+                </label>
+
+                <input type="file"
+                       id="drAttachments"
+                       name="attachments"
+                       class="dr-input dr-file-input"
+                       accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.xlsx,.csv,.txt"
+                       multiple>
+
+                <p class="dr-form-help">
+                    Maximum 5 files, up to 10 MB per file.
+                </p>
+
+            </div>
+
+
+            <!-- FEEDBACK -->
+
+            <p class="dr-feedback"
+               id="drFeedback"
+               role="status"
+               aria-live="polite"></p>
+
+
+            <!-- ACTIONS -->
+
+            <div class="dr-form-footer">
+
+                <button type="button"
+                        class="dr-button dr-secondary"
+                        id="drCancel">
+
+                    Cancel
+
+                </button>
+
+                <button type="submit"
+                        class="dr-button"
+                        id="drSubmit"
+                        disabled>
+
+                    <i data-lucide="send"></i>
+
+                    Send Request
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </dialog>
+<dialog class="dr-dialog" id="drDetails" aria-labelledby="drDetailsTitle">
+  <div class="dr-dialog-header"><h2 id="drDetailsTitle">Request Details</h2><button type="button" class="dr-close" id="drDetailsClose" aria-label="Close">&times;</button></div>
+  <p id="drDetailsFeedback" class="dr-feedback" role="status" aria-live="polite"></p>
+  <div id="drDetailsBody" hidden>
+    <h3 id="drDetailsSubject" style="font-size:18px;font-weight:700;overflow-wrap:anywhere"></h3>
+    <p id="drDetailsStatus" class="dr-status-badge"></p>
+    <dl class="dr-detail-grid" id="drDetailsFields"></dl>
+    <h4>Purpose / Description</h4><p class="dr-detail-text" id="drDetailsPurpose"></p>
+    <h4>Status reason</h4><p class="dr-detail-text" id="drDetailsReason"></p>
+    <h4>Attachments</h4><ul id="drDetailsFiles" class="dr-detail-text"></ul>
+    <h4>Replies</h4><div id="drReplies" class="dr-detail-text"></div>
+    <form id="drReplyForm"><label for="drReplyText">Reply</label><textarea id="drReplyText" class="dr-input" required maxlength="4000" rows="3"></textarea><div class="dr-form-footer"><button type="submit" class="dr-button" id="drReplySubmit">Send Reply</button></div></form>
+    <h4>Activity History</h4><div id="drActivity" class="dr-detail-text"></div>
+    <form id="drStatusForm" hidden>
+      <div class="dr-form-group"><label for="drDecision">Action</label><select id="drDecision" class="dr-input" required><option value="">Select action</option><option value="approved">Approve</option><option value="rejected">Reject</option><option value="delayed">Delay</option></select></div>
+      <div class="dr-form-group"><label for="drReason">Reason <span id="drReasonRequired"></span></label><textarea id="drReason" class="dr-input" maxlength="2000"></textarea></div>
+      <div class="dr-form-footer"><button class="dr-button" id="drStatusSubmit" type="submit">Update Status</button></div>
+    </form>
+  </div>
+</dialog>
+
+{% endblock %}
+{% block extra_js %}
+    <script>
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+
+
+            /* ======================================
+               ELEMENTS
+            ====================================== */
+
+            const dialog =
+                document.getElementById("drDialog");
+
+            const form =
+                document.getElementById("drForm");
+
+            const department =
+                document.getElementById("drDepartment");
+
+            const employee =
+                document.getElementById("drEmployee");
+
+            const feedback =
+                document.getElementById("drFeedback");
+
+            const submitButton =
+                document.getElementById("drSubmit");
+
+            const attachments =
+                document.getElementById("drAttachments");
+
+
+            const departmentsURL =
+                "{% url 'department_request_departments_api' %}";
+
+            const employeesURL =
+                "{% url 'department_request_employees_api' %}";
+
+
+            let departmentVersion = 0;
+
+            let employeeVersion = 0;
+
+
+            /* ======================================
+               FEEDBACK
+            ====================================== */
+
+            function showFeedback(message, type = "") {
+
+                feedback.textContent = message;
+
+                feedback.className =
+                    "dr-feedback" + (type ? ` ${type}` : "");
+
+            }
+
+
+            /* ======================================
+               API HELPER
+            ====================================== */
+
+            async function fetchData(url) {
+
+                const response = await fetch(url, {
+
+                    method: "GET",
+
+                    credentials: "same-origin",
+
+                    cache: "no-store",
+
+                    headers: {
+                        "Accept": "application/json"
+                    }
+
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+
+                    throw new Error(
+                        data.message || "Unable to load data."
+                    );
+
+                }
+
+                return data;
+
+            }
+
+
+            /* ======================================
+               LOAD DEPARTMENTS
+            ====================================== */
+
+            async function loadDepartments() {
+
+                const version = ++departmentVersion;
+
+                department.disabled = true;
+
+                department.replaceChildren(
+                    new Option("Loading departments...", "")
+                );
+
+                try {
+
+                    const data = await fetchData(
+                        departmentsURL
+                    );
+
+                    if (version !== departmentVersion) return;
+
+                    department.replaceChildren(
+                        new Option("Select department", "")
+                    );
+
+                    data.departments.forEach(function (item) {
+
+                        department.add(
+                            new Option(item.name, item.id)
+                        );
+
+                    });
+
+                } catch (error) {
+
+                    if (version !== departmentVersion) return;
+
+                    department.replaceChildren(
+                        new Option("Unable to load departments", "")
+                    );
+
+                    showFeedback(error.message, "error");
+
+                } finally {
+
+                    if (version === departmentVersion) {
+                        department.disabled = false;
+                    }
+
+                }
+
+            }
+
+
+            /* ======================================
+               LOAD EMPLOYEES
+            ====================================== */
+
+            department.addEventListener("change", async function () {
+
+                const version = ++employeeVersion;
+
+                const departmentId = department.value;
+
+                employee.disabled = true;
+
+                submitButton.disabled = true;
+
+                showFeedback("");
+
+                employee.replaceChildren(
+                    new Option("Select recipient", "")
+                );
+
+                if (!departmentId) return;
+
+                employee.replaceChildren(
+                    new Option("Loading employees...", "")
+                );
+
+                try {
+
+                    const url = employeesURL +
+                        "?department_id=" +
+                        encodeURIComponent(departmentId);
+
+                    const data = await fetchData(url);
+
+                    if (version !== employeeVersion) return;
+
+                    employee.replaceChildren(
+                        new Option("Select recipient", "")
+                    );
+
+                    if (!data.employees.length) {
+
+                        employee.replaceChildren(
+                            new Option("No eligible employees", "")
+                        );
+
+                        showFeedback(
+                            "No eligible employees found in this department."
+                        );
+
+                        return;
+
+                    }
+
+                    data.employees.forEach(function (item) {
+
+                        const label = [
+                            item.name,
+                            item.job_position,
+                            item.branch
+                        ].filter(Boolean).join(" — ");
+
+                        employee.add(
+                            new Option(label, item.id)
+                        );
+
+                    });
+
+                    employee.disabled = false;
+
+                } catch (error) {
+
+                    if (version !== employeeVersion) return;
+
+                    employee.replaceChildren(
+                        new Option("Unable to load employees", "")
+                    );
+
+                    showFeedback(error.message, "error");
+
+                }
+
+            });
+
+
+            /* ======================================
+               OPEN MODAL
+            ====================================== */
+
+            document.getElementById("drNewRequest")
+                .addEventListener("click", function () {
+
+                    form.reset();
+
+                    employeeVersion++;
+
+                    showFeedback("");
+
+                    employee.disabled = true;
+
+                    submitButton.disabled = true;
+
+                    employee.replaceChildren(
+                        new Option("Select department first", "")
+                    );
+
+                    dialog.showModal();
+
+                    loadDepartments();
+
+                });
+
+
+            /* ======================================
+               CLOSE MODAL
+            ====================================== */
+
+           function closeDialog() {
+
+    if (isSubmitting) return;
+
+    departmentVersion++;
+
+    employeeVersion++;
+
+    dialog.close();
+
+}
+
+            document.getElementById("drClose")
+                .addEventListener("click", closeDialog);
+
+            document.getElementById("drCancel")
+                .addEventListener("click", closeDialog);
+
+            dialog.addEventListener("cancel", function (event) {
+
+                event.preventDefault();
+
+                closeDialog();
+
+            });
+
+
+            /* ======================================
+               RECIPIENT VALIDATION
+            ====================================== */
+
+            employee.addEventListener("change", function () {
+
+                submitButton.disabled = !employee.value;
+
+            });
+
+
+            /* ======================================
+               ATTACHMENT VALIDATION
+            ====================================== */
+
+            attachments.addEventListener("change", function () {
+
+                const files = Array.from(attachments.files);
+
+                const allowedExtensions = [
+                    "pdf", "jpg", "jpeg", "png",
+                    "webp", "docx", "xlsx", "csv", "txt"
+                ];
+
+                if (files.length > 5) {
+
+                    attachments.value = "";
+
+                    showFeedback(
+                        "You can upload a maximum of 5 files.",
+                        "error"
+                    );
+
+                    return;
+
+                }
+
+                for (const file of files) {
+
+                    const extension = file.name
+                        .split(".")
+                        .pop()
+                        .toLowerCase();
+
+                    if (!allowedExtensions.includes(extension)) {
+
+                        attachments.value = "";
+
+                        showFeedback(
+                            "Unsupported file type: " + file.name,
+                            "error"
+                        );
+
+                        return;
+
+                    }
+
+                    if (
+                        file.size === 0 ||
+                        file.size > 10 * 1024 * 1024
+                    ) {
+
+                        attachments.value = "";
+
+                        showFeedback(
+                            "Each file must be non-empty and below 10 MB.",
+                            "error"
+                        );
+
+                        return;
+
+                    }
+
+                }
+
+                showFeedback("");
+
+            });
+
+
+            /* INBOX AND SENT REQUESTS */
+const listURL = "{% url 'department_request_list_api' %}";
+const requestTable = document.getElementById("drRequestTable");
+const searchInput = document.getElementById("drSearch");
+const statusFilter = document.getElementById("drStatusFilter");
+let activeSection = "all", listVersion = 0, searchTimer, currentPage = 1;
+const allURL = "{% url 'master_admin_department_requests_api' %}";
+const advanced = document.getElementById("drAdvanced"), pagination = document.getElementById("drPagination");
+const filters = {branch_id:"drBranch",department_id:"drFilterDepartment",employee_id:"drFilterEmployee",date_from:"drFrom",date_to:"drTo"};
+function updateCounts(counts){for(const [key,value] of Object.entries(counts||{})){const el=document.getElementById("drCount_"+key);if(el)el.textContent=value;}}
+async function refreshCounts(){try{updateCounts((await fetchData(allURL)).counts);}catch(e){console.warn("Unable to refresh counts",e);}}
+for(const id of Object.values(filters))document.getElementById(id).addEventListener("change",()=>{currentPage=1;loadRequests();});
+document.getElementById("drReset").addEventListener("click",()=>{for(const id of Object.values(filters))document.getElementById(id).value="";searchInput.value=statusFilter.value="";document.dispatchEvent(new Event("dr:sync-selects"));currentPage=1;loadRequests();});
+document.getElementById("drPrev").addEventListener("click",()=>{if(currentPage>1){currentPage--;loadRequests();}});
+document.getElementById("drNext").addEventListener("click",()=>{currentPage++;loadRequests();});
+function showTableMessage(message) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 7; cell.className = "dr-table-message";
+    cell.textContent = message; row.append(cell); requestTable.replaceChildren(row);
+}
+function createRequestCell(value) {
+    const cell = document.createElement("td"); cell.textContent = value ?? "—"; return cell;
+}
+function renderRequests(items) {
+    requestTable.replaceChildren();
+    if (!items.length) { showTableMessage(activeSection === "inbox" ? "No incoming requests found." : activeSection === "history" ? "No request history found." : activeSection === "all" ? "No matching requests found." : "No sent requests found."); return; }
+    for (const item of items) {
+        const row = document.createElement("tr");
+        if (item.is_unread) row.classList.add("dr-unread-row");
+        for (const value of ["#" + item.id, item.subject, activeSection === "all" ? item.sender + " → " + item.recipient : item.employee, activeSection === "all" ? item.sender_department + " (" + item.sender_branch + ") → " + item.recipient_department + " (" + item.recipient_branch + ")" : item.department, item.created_at]) row.append(createRequestCell(value));
+        const statusCell = document.createElement("td"), badge = document.createElement("span");
+        badge.className = "dr-status-badge dr-status-" + item.status; badge.textContent = item.status_label;
+        statusCell.append(badge); row.append(statusCell);
+        const actionCell = document.createElement("td"), button = document.createElement("button");
+        button.type = "button"; button.className = "dr-view-icon"; button.setAttribute("aria-label", "View request " + item.id); button.title="View request"; button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+        button.dataset.requestId = item.id; button.addEventListener("click", () => openDetails(item.id, "", activeSection === "all"));
+        actionCell.append(button); row.append(actionCell); requestTable.append(row);
+    }
+}
+let lastRenderKey = "";
+async function loadRequests(silent = false) {
+    const version = ++listVersion;
+    
+    if (!silent) { showTableMessage("Loading requests..."); lastRenderKey=""; }
+    const params = new URLSearchParams({section:activeSection, search:searchInput.value.trim(), status:statusFilter.value});
+    try {
+        const monitoring=activeSection === "all";
+        if (!silent) pagination.hidden=true;
+        if(monitoring){for(const [key,id] of Object.entries(filters))params.set(key,document.getElementById(id).value);params.set("page",currentPage);}
+        const data = await fetchData((monitoring?allURL:listURL) + "?" + params.toString());
+        if (version !== listVersion) return;
+        const renderKey=JSON.stringify([activeSection,data.requests]);
+        if (!silent || renderKey!==lastRenderKey) {renderRequests(data.requests);lastRenderKey=renderKey;}
+        if(monitoring){updateCounts(data.counts);const p=data.pagination;currentPage=p.page;pagination.hidden=false;document.getElementById("drPageLabel").textContent=`Page ${p.page} of ${p.total_pages} · ${p.total_results} requests`;document.getElementById("drPrev").disabled=!p.has_previous;document.getElementById("drNext").disabled=!p.has_next;}else refreshCounts();
+    } catch (error) { if (version === listVersion && !silent) showTableMessage(error.message || "Unable to load requests."); }
+}
+document.querySelectorAll(".dr-tab").forEach(tab => tab.addEventListener("click", () => {
+    clearTimeout(searchTimer);
+    document.querySelectorAll(".dr-tab").forEach(item => { item.classList.toggle("active", item === tab); item.setAttribute("aria-pressed", String(item === tab)); });
+    activeSection = tab.dataset.section;currentPage=1;advanced.hidden=activeSection!=="all";pagination.hidden=true;
+    document.getElementById("drEmployeeHeading").textContent=activeSection==="all"?"Sender → Recipient":"Employee";
+    document.getElementById("drDepartmentHeading").textContent=activeSection==="all"?"Departments / branches":"Department";
+    document.getElementById("drSectionTitle").textContent = tab.dataset.title;
+    searchInput.value = ""; statusFilter.value = "";
+    searchInput.disabled = statusFilter.disabled = false;
+    loadRequests();
+}));
+searchInput.addEventListener("input", () => { clearTimeout(searchTimer); ++listVersion; currentPage=1; searchTimer = setTimeout(() => loadRequests(), 350); });
+statusFilter.addEventListener("change", () => { clearTimeout(searchTimer); currentPage=1; loadRequests(); });
+loadRequests();
+
+
+const detailsDialog = document.getElementById("drDetails");
+const detailsBody = document.getElementById("drDetailsBody");
+const detailsFeedback = document.getElementById("drDetailsFeedback");
+const statusForm = document.getElementById("drStatusForm");
+const decision = document.getElementById("drDecision");
+const reason = document.getElementById("drReason");
+const statusSubmit = document.getElementById("drStatusSubmit");
+const detailURL = "{% url 'department_request_detail_api' 0 %}";
+const statusURL = "{% url 'department_request_status_api' 0 %}";
+let detailVersion = 0, detailId = null, updatingStatus = false;
+function requestURL(template, id) { return template.replace(/\/0\//, "/" + encodeURIComponent(id) + "/"); }
+function detailMessage(message, type = "") { detailsFeedback.textContent = message; detailsFeedback.className = "dr-feedback " + type; }
+function closeDetails() { if (updatingStatus || replying) return; ++detailVersion; detailsDialog.close(); }
+document.getElementById("drDetailsClose").addEventListener("click", closeDetails);
+detailsDialog.addEventListener("cancel", e => { e.preventDefault(); closeDetails(); });
+function syncReason() { reason.required = ["rejected", "delayed"].includes(decision.value); document.getElementById("drReasonRequired").textContent = reason.required ? "(required)" : "(optional)"; }
+decision.addEventListener("change", syncReason);
+const monitorDetailURL="{% url 'master_admin_department_request_detail_api' 0 %}";
+const monitorActivityURL="{% url 'master_admin_department_request_activity_api' 0 %}";
+const monitorDownloadURL="{% url 'master_admin_department_request_download_api' 0 %}";
+let monitoringDetail=false;
+async function openDetails(id, successMessage = "", readOnly = false) {
+    monitoringDetail=readOnly;
+    document.getElementById("drReplyForm").hidden=true;
+    const version = ++detailVersion; detailId = id;
+    detailsBody.hidden = true; statusForm.hidden = true; statusForm.reset(); syncReason();
+    detailMessage("Loading request...");
+    if (!detailsDialog.open) detailsDialog.showModal();
+    try {
+        const data = await fetchData(requestURL(readOnly?monitorDetailURL:detailURL, id));
+        if (version !== detailVersion) return;
+        const item = data.request;
+        document.getElementById("drDetailsSubject").textContent = "#" + item.id + " — " + item.subject;
+        const badge = document.getElementById("drDetailsStatus"); badge.className = "dr-status-badge dr-status-" + item.status; badge.textContent = item.status_label;
+        const fields = document.getElementById("drDetailsFields"); fields.replaceChildren();
+        for (const [label,value] of [["From",item.sender],["To",item.recipient],["Sender department",item.sender_department],["Recipient department",item.recipient_department],["Date",item.created_at],["Amount",item.amount == null ? "Not specified" : "₹" + item.amount]]) {
+            const group = document.createElement("div"), dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = label; dd.textContent = value; group.append(dt,dd); fields.append(group);
+        }
+        document.getElementById("drDetailsPurpose").textContent = item.purpose;
+        document.getElementById("drDetailsReason").textContent = item.status_reason || "—";
+        const files = document.getElementById("drDetailsFiles"); files.replaceChildren();
+        for (const file of item.attachments || []) { const li = document.createElement("li"); const link = document.createElement("a"); link.href = requestURL(readOnly?monitorDownloadURL:downloadURL, file.id); link.textContent = file.name + " (" + file.size + " bytes)"; link.className = "dr-download"; li.append(link); files.append(li); }
+        if (!files.children.length) files.textContent = "No attachments";
+        decision.querySelector('[value="delayed"]').disabled = item.status === "delayed";
+        statusForm.hidden = readOnly || !item.can_update_status; document.getElementById("drReplyForm").hidden=readOnly; detailsBody.hidden = false;
+        document.getElementById("drReplies").textContent = "Loading..."; document.getElementById("drActivity").textContent = "Loading...";
+        try { const activity = await fetchData(requestURL(readOnly?monitorActivityURL:activityURL,id)); if(version !== detailVersion) return; renderActivity(activity); } catch(e) { if(version !== detailVersion) return; document.getElementById("drReplies").textContent = e.message; document.getElementById("drActivity").textContent = e.message; }
+        detailMessage(readOnly ? "Read-only monitoring — use Inbox or Sent Requests to manage your own requests." : successMessage, successMessage ? "success" : ""); loadRequests(true);
+    } catch(error) { if (version === detailVersion) detailMessage(error.message || "Unable to load details.", "error"); }
+}
+statusForm.addEventListener("submit", async e => {
+    e.preventDefault(); if (updatingStatus || statusForm.hidden || monitoringDetail) return;
+    if (reason.required && !reason.value.trim()) { detailMessage("Please enter a reason.", "error"); return; }
+    if (!statusForm.reportValidity()) return;
+    if (!window.confirm("Update this request to " + decision.value + "?")) return;
+    const body = new FormData(); body.set("status", decision.value); body.set("reason", reason.value.trim());
+    const token = form.querySelector('[name="csrfmiddlewaretoken"]').value;
+    updatingStatus = true; statusSubmit.disabled = decision.disabled = reason.disabled = true; detailMessage("Updating status...");
+    try {
+        const response = await fetch(requestURL(statusURL, detailId), {method:"POST",credentials:"same-origin",headers:{"X-CSRFToken":token,"Accept":"application/json"},body});
+        const data = await response.json().catch(() => null);
+        if (!response.ok || !data?.success) throw new Error(data?.message || "Unable to update status.");
+        await openDetails(detailId, "Request status updated successfully.");
+    } catch(error) { detailMessage(error.message, "error"); }
+    finally { updatingStatus = false; statusSubmit.disabled = decision.disabled = reason.disabled = false; }
+});
+
+const activityURL = "{% url 'department_request_activity_api' 0 %}";
+const replyURL = "{% url 'department_request_reply_api' 0 %}";
+const downloadURL = "{% url 'department_request_download_api' 0 %}";
+let replying = false;
+function renderActivity(data) {
+    for (const [id, items, format] of [["drReplies",data.replies,r => [r.sender,r.date,r.message]], ["drActivity",data.history,h => [h.actor + " - " + h.action,h.date,h.reason]]]) {
+        const target = document.getElementById(id); target.replaceChildren();
+        for (const item of items) { const box = document.createElement("div"); box.className = "dr-activity-item"; for (const value of format(item)) { const p = document.createElement("p"); p.textContent = value; box.append(p); } target.append(box); }
+        if (!items.length) target.textContent = "No entries yet.";
+    }
+}
+document.getElementById("drReplyForm").addEventListener("submit", async e => {
+    e.preventDefault(); if(replying || updatingStatus || monitoringDetail) return;
+    const input = document.getElementById("drReplyText"), button = document.getElementById("drReplySubmit");
+    if(!input.value.trim()) return;
+    const body = new FormData(); body.set("message",input.value.trim());
+    replying = true; input.disabled = button.disabled = statusSubmit.disabled = true;
+    try { const response = await fetch(requestURL(replyURL,detailId),{method:"POST",credentials:"same-origin",headers:{"X-CSRFToken":form.querySelector('[name="csrfmiddlewaretoken"]').value},body}); const data = await response.json(); if(!response.ok || !data.success) throw new Error(data.message || "Reply failed."); input.value = ""; await openDetails(detailId,"Reply sent."); } catch(e) { detailMessage(e.message,"error"); } finally { replying = false; input.disabled = button.disabled = statusSubmit.disabled = false; }
+});
+const initialRequest = new URLSearchParams(location.search).get("request_id");
+if(initialRequest && /^\d+$/.test(initialRequest)) openDetails(initialRequest);
+
+/* ======================================
+   CREATE DEPARTMENT REQUEST
+====================================== */
+
+const createURL =
+    "{% url 'department_request_create_api' %}";
+
+let isSubmitting = false;
+let refreshing=false;
+async function refreshList(silent=true){if(refreshing)return;refreshing=true;try{await loadRequests(silent);}finally{refreshing=false;}}
+const refreshButton=document.getElementById("drRefresh");
+refreshButton.addEventListener("click",async()=>{refreshButton.disabled=true;try{await refreshList(false);}finally{refreshButton.disabled=false;}});
+function canRefresh(){return !document.hidden&&!dialog.open&&!detailsDialog.open&&!isSubmitting&&!searchInput.matches(':focus')&&!advanced.contains(document.activeElement)&&!document.querySelector('.dr-glass-trigger[aria-expanded=true]');}
+setInterval(()=>{if(canRefresh())refreshList();},15000);
+document.addEventListener("visibilitychange",()=>{if(canRefresh())refreshList();});
+
+form.addEventListener("submit", async function (event) {
+
+    event.preventDefault();
+
+    if (isSubmitting) return;
+
+    showFeedback("");
+
+    if (!department.value || !employee.value) {
+
+        showFeedback(
+            "Please select a department and recipient.",
+            "error"
+        );
+
+        return;
+
+    }
+
+    if (!form.reportValidity()) return;
+
+    const formData = new FormData(form);
+
+    const csrfToken = form.querySelector(
+        '[name="csrfmiddlewaretoken"]'
+    ).value;
+
+    isSubmitting = true;
+
+    const lockedFields = Array.from(form.querySelectorAll("input:not([type=hidden]), select, textarea")).filter(field => !field.disabled);
+    lockedFields.forEach(field => field.disabled = true);
+    submitButton.disabled = true;
+
+    const originalButtonHTML = submitButton.innerHTML;
+
+    submitButton.innerHTML = `
+        <i data-lucide="loader-circle"
+           class="animate-spin"></i>
+        Sending...
+    `;
+
+    if (window.lucide) {
+        lucide.createIcons();
+    }
+
+    showFeedback("Sending your request...");
+
+    try {
+
+        const response = await fetch(createURL, {
+
+            method: "POST",
+
+            credentials: "same-origin",
+
+            headers: {
+                "X-CSRFToken": csrfToken,
+                "Accept": "application/json"
+            },
+
+            body: formData
+
+        });
+
+        const data = await response.json().catch(() => null);
+
+        if (!response.ok || !data?.success) {
+
+            throw new Error(
+                data?.message ||
+                "Unable to send request. Please try again."
+            );
+
+        }
+
+        showFeedback(
+            "Department request sent successfully!",
+            "success"
+        );
+
+        submitButton.innerHTML = `
+            <i data-lucide="circle-check"></i>
+            Request Sent
+        `;
+
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+
+        setTimeout(function () {
+
+            isSubmitting=false;
+            lockedFields.forEach(field=>field.disabled=false);
+            submitButton.innerHTML=originalButtonHTML;
+            form.reset(); closeDialog();
+            document.querySelector('.dr-tab[data-section="sent"]').click();
+            if(window.lucide)lucide.createIcons();
+
+        }, 1200);
+
+    } catch (error) {
+
+        showFeedback(error.message, "error");
+
+        isSubmitting = false;
+        lockedFields.forEach(field => field.disabled = false);
+
+        submitButton.disabled = !employee.value;
+
+        submitButton.innerHTML = originalButtonHTML;
+
+        if (window.lucide) {
+            lucide.createIcons();
+        }
+
+    }
+
+});
+
+        });
+
+    </script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  if (!HTMLElement.prototype.showPopover) return;
+  for (const select of document.querySelectorAll('select.dr-input')) {
+    const wrap = document.createElement('div'); wrap.className='dr-glass-select';
+    select.before(wrap); wrap.append(select); select.classList.add('dr-glass-native'); select.tabIndex=-1;
+    const trigger=document.createElement('button'); trigger.type='button'; trigger.className='dr-input dr-glass-trigger';
+    trigger.setAttribute('aria-haspopup','listbox'); trigger.setAttribute('aria-expanded','false');
+    const label=select.getAttribute('aria-label') || select.labels?.[0]?.textContent.trim() || 'Select option';
+    trigger.setAttribute('aria-label',label);
+    trigger.innerHTML='<span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+    const menu=document.createElement('div'); menu.className='dr-glass-menu'; menu.setAttribute('popover','auto'); menu.setAttribute('role','listbox'); menu.id=select.id+'GlassMenu'; trigger.setAttribute('aria-controls',menu.id); wrap.append(trigger,menu);
+    const sync=()=>{trigger.querySelector('span').textContent=select.selectedOptions[0]?.textContent.trim() || 'Select option'; trigger.disabled=select.disabled; if(select.disabled && menu.matches(':popover-open'))menu.hidePopover();};
+    const position=()=>{const r=trigger.getBoundingClientRect();const w=Math.min(Math.max(r.width,200),innerWidth-16); menu.style.width=w+'px';menu.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';const below=innerHeight-r.bottom-12;const above=r.top-12;const up=below<180 && above>below;menu.style.maxHeight=Math.max(60,Math.min(280,up?above:below))+'px';menu.style.top=up?'auto':(r.bottom+5)+'px';menu.style.bottom=up?(innerHeight-r.top+5)+'px':'auto';};
+    const open=()=>{if(select.disabled)return;menu.replaceChildren(); for(const option of select.options){const b=document.createElement('button');b.type='button';b.className='dr-glass-option';b.setAttribute('role','option');b.setAttribute('aria-selected',String(option.selected));b.disabled=option.disabled;const t=document.createElement('span');t.textContent=option.textContent.trim();b.append(t);if(option.selected){const tick=document.createElement('span');tick.className='dr-tick';tick.textContent='✓';b.append(tick);}b.addEventListener('click',()=>{select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));sync();menu.hidePopover();trigger.focus();});menu.append(b);}position();menu.showPopover();(menu.querySelector('[aria-selected=true]:not(:disabled)')||menu.querySelector('button:not(:disabled)'))?.focus();};
+    trigger.addEventListener('click',()=>menu.matches(':popover-open')?menu.hidePopover():open());
+    trigger.addEventListener('keydown',e=>{if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();open();}});
+    menu.addEventListener('toggle',()=>trigger.setAttribute('aria-expanded',String(menu.matches(':popover-open'))));
+    menu.addEventListener('keydown',e=>{const options=[...menu.querySelectorAll('button:not(:disabled)')];const i=options.indexOf(document.activeElement);if(e.key==='Escape'){e.preventDefault();e.stopPropagation();menu.hidePopover();trigger.focus();}else if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();options[e.key==='Home'?0:e.key==='End'?options.length-1:(i+(e.key==='ArrowDown'?1:-1)+options.length)%options.length]?.focus();}});
+    document.addEventListener('dr:sync-selects',sync);select.addEventListener('change',sync);select.addEventListener('invalid',()=>{sync();trigger.focus();});
+    new MutationObserver(sync).observe(select,{childList:true,subtree:true,attributes:true,characterData:true});
+    select.form?.addEventListener('reset',()=>queueMicrotask(sync));
+    document.querySelectorAll('.dr-tab').forEach(t=>t.addEventListener('click',()=>queueMicrotask(sync)));
+    window.addEventListener('resize',()=>{if(menu.matches(':popover-open'))position();});
+    document.addEventListener('scroll',e=>{if(menu.matches(':popover-open')&&!menu.contains(e.target))position();},true);
+    select.closest('dialog')?.addEventListener('close',()=>{if(menu.matches(':popover-open'))menu.hidePopover();});
+    sync();
+  }
+});
+</script>
+{% endblock %}
