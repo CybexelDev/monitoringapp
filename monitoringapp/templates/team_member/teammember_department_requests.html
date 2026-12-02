@@ -732,6 +732,33 @@
 .dr-main-area{min-width:0;max-width:100%;height:auto!important;max-height:none!important;overflow:visible!important;}
 @media(min-width:769px){.dr-main-area{position:relative;left:auto;right:auto;padding:0;}}
 @media(max-width:768px){.dr-main-area{position:relative;left:auto!important;right:auto!important;padding:48px 12px 12px!important;}}
+
+/* Compact equal-width request tabs */
+.dr-main-area .dr-tabs {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+    width:100%; gap:4px; padding:5px;
+    border:1px solid rgba(255,255,255,.09); border-radius:13px;
+    background:rgba(255,255,255,.025); overflow:visible;
+}
+.dr-main-area .dr-tab {
+    width:100%; min-width:0; min-height:38px; padding:8px 6px;
+    justify-content:center; gap:7px; border-radius:9px;
+    font-size:12px; line-height:1.3;
+}
+.dr-main-area .dr-tab.active {
+    background:linear-gradient(110deg,rgba(139,92,246,.24),rgba(99,102,241,.13));
+    border-color:rgba(167,139,250,.28); color:#f4efff;
+}
+.dr-main-area .dr-tab svg {
+    width:16px; height:16px; flex-shrink:0;
+}
+@media(max-width:480px) {
+    .dr-main-area .dr-tab {
+        font-size:11px; gap:4px; padding:7px 3px; white-space:normal; text-align:center;
+    }
+    .dr-main-area .dr-tab svg {width:14px;height:14px;}
+}
+
 </style>
 {% endblock %}
 {% block content %}

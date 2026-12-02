@@ -792,6 +792,32 @@ body.accounts-department-requests-page .dr-request-panel {padding:22px;width:100
 body.accounts-department-requests-page .dr-main-area .dr-toolbar{display:grid;grid-template-columns:1fr;gap:12px}body.accounts-department-requests-page .dr-main-area .dr-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,160px) auto auto;gap:10px;margin:0;width:100%}body.accounts-department-requests-page .dr-main-area .dr-search{max-width:none;width:100%;grid-column:auto}.dr-main-area .dr-filters .dr-glass-select{width:100%;min-width:0}.dr-main-area .dr-table-scroll{max-height:none;overflow-x:auto}.dr-main-area .dr-table-scroll .dr-table{min-width:780px}.dr-dialog #drStatusForm .dr-form-footer,.dr-dialog #drReplyForm .dr-form-footer{position:static;background:transparent}.dr-dialog #drDetailsFiles{padding:12px}.dr-dialog .dr-detail-grid>div{min-width:0}.dr-dialog .dr-form-footer .dr-button{white-space:normal}#drDialog .dr-form-footer{background:#100e19;bottom:-24px}.dr-main-area .dr-view-icon svg{width:20px;height:20px}
 @media(max-width:768px){body.accounts-department-requests-page .dr-main-area .dr-filters{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}body.accounts-department-requests-page .dr-main-area .dr-search{grid-column:auto}#drDialog .dr-form-footer{bottom:-18px}}
 @media(max-width:420px){body.accounts-department-requests-page .dr-main-area .dr-filters{grid-template-columns:1fr}#drDialog .dr-form-footer{bottom:-14px}}
+
+/* Compact full-width segmented request tabs */
+body.accounts-department-requests-page .dr-main-area .dr-tabs {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+    width:100%; gap:4px; padding:5px;
+    border:1px solid rgba(255,255,255,.09); border-radius:13px;
+    background:rgba(255,255,255,.025); overflow:visible;
+}
+body.accounts-department-requests-page .dr-main-area .dr-tab {
+    width:100%; min-width:0; min-height:38px; padding:8px 6px;
+    justify-content:center; gap:7px; border-radius:9px;
+    font-size:12px; line-height:1.3;
+}
+body.accounts-department-requests-page .dr-main-area .dr-tab.active {
+    background:linear-gradient(110deg,rgba(139,92,246,.24),rgba(99,102,241,.13));
+    border-color:rgba(167,139,250,.28); color:#f4efff;
+}
+body.accounts-department-requests-page .dr-main-area .dr-tab svg {
+    width:16px; height:16px; flex-shrink:0;
+}
+@media(max-width:480px) {
+    body.accounts-department-requests-page .dr-main-area .dr-tab {
+        font-size:11px; gap:4px; padding:7px 3px; white-space:normal; text-align:center;
+    }
+    body.accounts-department-requests-page .dr-main-area .dr-tab svg {width:14px;height:14px;}
+}
 </style>
 {% endblock %}
 {% block content %}
