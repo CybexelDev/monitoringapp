@@ -159,6 +159,139 @@ body.master-tasks-page .mt .task-filter-actions>.btn{min-height:46px;height:46px
 body.master-tasks-page .mt .filters.has-branch{grid-template-columns:minmax(0,2fr) minmax(140px,1fr) minmax(140px,1fr) auto}
 @media(max-width:850px){body.master-tasks-page .mt .filters.has-branch{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}body.master-tasks-page .mt .filters.has-branch .task-filter-actions{grid-column:1/-1}}
 @media(max-width:520px){body.master-tasks-page .mt .filters.has-branch{grid-template-columns:minmax(0,1fr)}}
+/* HR Task Management - Responsive Fixes */
+
+body.master-tasks-page .mt .task-main {
+    min-width: 0;
+    width: 100%;
+}
+
+body.master-tasks-page .mt .stat {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+body.master-tasks-page .mt .task-actions {
+    align-items: center;
+    justify-content: end;
+}
+
+body.master-tasks-page .mt .task-actions .icon {
+    width: 42px;
+    height: 42px;
+}
+
+body.master-tasks-page .finance-select-option {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+body.master-tasks-page .mt .task-popup-title {
+    flex: 1;
+    min-width: 0;
+}
+
+body.master-tasks-page .mt #mtEditor {
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow-y: auto;
+}
+
+body.master-tasks-page .mt .dialog-footer > .btn {
+    min-height: 44px;
+}
+
+/* Delete button */
+
+body.master-tasks-page .mt #mtConfirmDelete {
+    background: linear-gradient(
+        110deg, #a93650, #81273d
+    ) !important;
+
+    border-color: rgba(255,110,130,.25) !important;
+    color: #fff !important;
+}
+
+/* Tablet */
+
+@media (max-width: 1100px) {
+
+    body.master-tasks-page .mt .filters,
+    body.master-tasks-page .mt .filters.has-branch {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    body.master-tasks-page .mt .filters .search {
+        grid-column: 1 / -1;
+    }
+
+    body.master-tasks-page .mt .task-filter-actions {
+        grid-column: 1 / -1;
+    }
+}
+
+/* Mobile */
+
+@media (max-width: 768px) {
+
+    body.master-tasks-page .mt .task-actions .icon {
+        width: 44px;
+        height: 44px;
+    }
+
+    body.master-tasks-page .mt .task-list {
+        max-height: none;
+        overflow: visible;
+        padding: 0;
+    }
+
+    body.master-tasks-page .mt .task-actions {
+        justify-content: flex-start;
+    }
+
+    body.master-tasks-page .mt .finance-select-toggle {
+        min-height: 44px;
+    }
+}
+
+@media (max-width: 520px) {
+
+    body.master-tasks-page .mt .filters,
+    body.master-tasks-page .mt .filters.has-branch {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body.master-tasks-page .mt .task-filter-actions {
+        width: 100%;
+    }
+
+    body.master-tasks-page .mt .task-filter-actions > .btn {
+        flex: 1;
+    }
+
+    body.master-tasks-page .mt .task-actions > .status,
+    body.master-tasks-page .mt .task-actions > .finance-choice {
+        flex: 1 1 100%;
+    }
+
+    body.master-tasks-page .mt dialog .dialog-footer {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    body.master-tasks-page .mt dialog .dialog-footer > .btn {
+        width: 100%;
+    }
+
+    body.master-tasks-page .mt .stat {
+        min-height: 100px;
+        padding: 15px;
+    }
+
+    body.master-tasks-page .mt .empty {
+        padding: 24px 14px;
+    }
+}
 </style>
 {% endblock %}
 {% block content %}
@@ -207,7 +340,45 @@ body.master-tasks-page .mt .filters.has-branch{grid-template-columns:minmax(0,2f
  function highlight(index){if(!current||!current.menu.children.length)return;const rows=[...current.menu.children];active=(index+rows.length)%rows.length;rows.forEach((row,i)=>row.classList.toggle('is-active',i===active));current.button.setAttribute('aria-activedescendant',rows[active].id);const row=rows[active],menu=current.menu;if(row.offsetTop<menu.scrollTop)menu.scrollTop=row.offsetTop;else if(row.offsetTop+row.offsetHeight>menu.scrollTop+menu.clientHeight)menu.scrollTop=row.offsetTop+row.offsetHeight-menu.clientHeight;}
  function choose(index){if(!current)return;const entry=current,option=entry.select.options[index];if(!option||option.disabled)return;entry.select.selectedIndex=index;sync(entry);close();entry.select.dispatchEvent(new Event('change',{bubbles:true}));entry.button.removeAttribute('aria-invalid');entry.button.focus();}
  function open(entry){close();sync(entry);if(entry.select.disabled)return;current=entry;const host=entry.select.closest('dialog')||document.body;host.append(entry.menu);entry.menu.replaceChildren();[...entry.select.options].forEach((option,index)=>{const row=document.createElement('div');row.id=entry.menu.id+'-'+index;row.className='finance-select-option';row.setAttribute('role','option');row.setAttribute('aria-selected',String(option.selected));row.setAttribute('aria-disabled',String(option.disabled));row.textContent=option.textContent.trim();row.addEventListener('pointerdown',event=>event.preventDefault());row.addEventListener('click',()=>choose(index));entry.menu.append(row);});
-  const rect=entry.button.getBoundingClientRect(),below=innerHeight-rect.bottom-12,above=rect.top-12;const menuWidth=Math.min(Math.max(rect.width,220),innerWidth-24);entry.menu.style.width=menuWidth+'px';entry.menu.style.left=Math.max(12,Math.min(rect.left,innerWidth-menuWidth-12))+'px';entry.menu.style.maxHeight=Math.min(280,Math.max(above,below))+'px';entry.menu.hidden=false;const height=entry.menu.getBoundingClientRect().height;entry.menu.style.top=(below>=height?rect.bottom+7:Math.max(12,rect.top-height-7))+'px';entry.button.setAttribute('aria-expanded','true');highlight(Math.max(0,entry.select.selectedIndex));
+const rect = entry.button.getBoundingClientRect();
+
+const gap = 7;
+const margin = 12;
+
+const below = Math.max(
+    0, innerHeight - rect.bottom - gap - margin
+);
+
+const above = Math.max(
+    0, rect.top - gap - margin
+);
+
+const menuWidth = Math.min(
+    Math.max(rect.width, 220),
+    innerWidth - margin * 2
+);
+
+entry.menu.style.width = menuWidth + 'px';
+
+entry.menu.style.left = Math.max(
+    margin,
+    Math.min(rect.left, innerWidth - menuWidth - margin)
+) + 'px';
+
+entry.menu.style.maxHeight = Math.min(
+    280, Math.max(above, below)
+) + 'px';
+
+entry.menu.hidden = false;
+
+const height = entry.menu.getBoundingClientRect().height;
+
+const top = below >= height || below >= above
+    ? rect.bottom + gap
+    : rect.top - height - gap;
+
+entry.menu.style.top = Math.max(margin, top) + 'px';  
+  entry.button.setAttribute('aria-expanded','true');highlight(Math.max(0,entry.select.selectedIndex));
  }
  function init(){
   for(const entry of entries){if(!entry.select.isConnected){if(current===entry)close();entry.observer.disconnect();entry.menu.remove();entries.delete(entry);}else sync(entry);}
@@ -247,13 +418,30 @@ body.master-tasks-page .mt .filters.has-branch{grid-template-columns:minmax(0,2f
  current.searchParams.delete('team');if(new URL(location.href).searchParams.has('team'))history.replaceState({},'',current);
  const items=()=>JSON.parse(document.getElementById('mtTaskData').textContent);
  const icons=()=>{if(window.lucide)window.lucide.createIcons();};
- const toast=(message,type='success')=>{
-  const host=(document.getElementById('toastContainer')||document.getElementById('toast-container'));
-  const active=[edit,view,del].find(dialog=>dialog.open);
-  // Move the one shared toast container into the active dialog's top layer.
-  if(host){(active||document.body).append(host);}
-  if(typeof window.showToast==='function'){window.showToast(message,type);}else{alert(message);}
- };
+
+ const toast = (message, type = 'success') => {
+
+    const host = document.getElementById('toastContainer')
+        || document.getElementById('toast-container');
+
+    const active = [edit, view, del]
+        .find(dialog => dialog.open);
+
+    if (host) {
+        const target = active || document.body;
+
+        if (host.parentElement !== target) {
+            target.append(host);
+        }
+    }
+
+    if (typeof window.showToast === 'function') {
+        window.showToast(message, type);
+    } else {
+        console.warn('Toast unavailable:', message);
+    }
+};
+ 
  [edit,view,del].forEach(dialog=>dialog.addEventListener('close',()=>{
   const host=(document.getElementById('toastContainer')||document.getElementById('toast-container'));
   if(host&&dialog.contains(host))document.body.append(host);
@@ -286,16 +474,18 @@ body.master-tasks-page .mt .filters.has-branch{grid-template-columns:minmax(0,2f
    }
    const incoming=doc.getElementById('mtAssignee'),select=document.getElementById('mtAssignee');
    if(incoming&&select&&incoming.innerHTML!==select.innerHTML){const previous=select.value;select.replaceChildren(...Array.from(incoming.childNodes));select.value=previous;}
+   const incomingPeople = doc.getElementById('mtPeopleData');
+const currentPeople = document.getElementById('mtPeopleData');
+
+if (incomingPeople && currentPeople) {
+    if (incomingPeople.textContent !== currentPeople.textContent) {
+        currentPeople.textContent = incomingPeople.textContent;
+    }
+}
    if(navigate){current=target;history.pushState({},'',current);filters.elements.namedItem('tab').value=current.searchParams.get('tab')||'all';}
    return true;
   }finally{clearTimeout(timeout);if(pending===controller)pending=null;}
  }
-
-//  async function post(url,data){
-//   pending?.abort();++latest;
-//   if(!data.has('csrfmiddlewaretoken'))data.set('csrfmiddlewaretoken',csrf);
-//   let response;
-//   try{response=await fetch(url,{method:'POST',body:data,credentials:'same-origin',cache:'no-store',headers:{'X-CSRFToken':csrf,'X-Requested-With':'XMLHttpRequest','Accept':'application/json'},signal:AbortSignal.timeout(20000)});}
 
 async function post(url,data,method='POST'){
   pending?.abort();++latest;
@@ -314,8 +504,19 @@ async function post(url,data,method='POST'){
    throw new Error('The server returned an unexpected response (HTTP '+response.status+').');
   }
   if(!response.ok||result.ok!==true){
-   const detail=Object.entries(result.errors||{}).map(([field,entries])=>field+': '+entries.map(x=>x.message).join(' ')).join('\n');
-   throw new Error(detail||result.message||'Unable to save the task.');
+const detail = Object.entries(result.errors || {})
+    .map(([field, entries]) => {
+        const messages = Array.isArray(entries)
+            ? entries
+            : [entries];
+
+        return field + ': ' + messages.map(item =>
+            typeof item === 'string'
+                ? item
+                : item?.message || 'Invalid value'
+        ).join(' ');
+    }).join('\n');
+    throw new Error(detail||result.message||'Unable to save the task.');
   }
   return result;
  }
@@ -330,12 +531,249 @@ async function post(url,data,method='POST'){
   if(button.dataset.action==='view'){document.getElementById('mtViewBody').textContent=item.title+'\n\n'+(item.description||'No description')+'\n\nAssigned to: '+item.assignee+'\nCreated by: '+item.creator+'\nStatus: '+item.status.replaceAll('_',' ')+' · '+item.progress+'%';show(view);}
   if(button.dataset.action==='delete'){deleting=row.dataset.delete;document.getElementById('mtDeleteText').textContent=item.title;document.getElementById('mtDeleteError').textContent='';show(del);}
  });
- editor.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;busy=true;++latest;save.disabled=true;errors.textContent='';let result;try{result=await post(editor.getAttribute('action'),new FormData(editor));edit.close();toast(result.message||'Task updated successfully.');}catch(err){errors.textContent=err.message;toast(err.message,'error');}finally{busy=false;save.disabled=false;}if(result)try{await refresh();}catch(err){toast('Saved successfully. '+err.message,'warning');}});
- confirm.addEventListener('click',async()=>{if(busy||!deleting)return;busy=true;++latest;confirm.disabled=true;let result;try{result=await post(deleting,new FormData(),'DELETE');del.close();toast(result.message||'Task updated successfully.');}catch(err){document.getElementById('mtDeleteError').textContent=err.message;toast(err.message,'error');}finally{busy=false;confirm.disabled=false;}if(result)try{await refresh();}catch(err){toast('Deleted successfully. '+err.message,'warning');}});
- results.addEventListener('change',async e=>{if(!e.target.matches('.mtStatus'))return;const select=e.target,row=select.closest('[data-id]');if(busy){select.value=items().find(i=>String(i.id)===row.dataset.id).status;return;}busy=true;++latest;select.disabled=true;const original=items().find(i=>String(i.id)===row.dataset.id).status;let result;try{const data=new FormData();data.set('mode','status');data.set('status',select.value);result=await post(row.dataset.update,data);toast(result.message||'Task updated successfully.');}catch(err){select.value=original;toast(err.message,'error');}finally{busy=false;select.disabled=false;}if(result)try{await refresh();}catch(err){toast('Status saved. '+err.message,'warning');}});
- document.getElementById('mtState').addEventListener('change',e=>{document.getElementById('mtProgress').value={pending:0,in_progress:50,completed:100}[e.target.value];});
- filters.addEventListener('submit',async e=>{e.preventDefault();if(busy||anyOpen())return;const url=new URL(root.dataset.listUrl,location.origin);for(const [key,value] of new FormData(filters))if(value)url.searchParams.set(key,value);try{await refresh(url,true);}catch(err){toast(err.message,'error');}});
+ /* ASSIGN / EDIT TASK */
 
+editor.addEventListener('submit', async e => {
+
+    e.preventDefault();
+
+    if (busy) return;
+
+    const isEditing =
+        editor.getAttribute('action') !== root.dataset.listUrl;
+
+    busy = true;
+    ++latest;
+
+    save.disabled = true;
+    errors.textContent = '';
+
+    let result;
+
+    try {
+
+        result = await post(
+            editor.getAttribute('action'),
+            new FormData(editor)
+        );
+
+        edit.close();
+
+        toast(
+            result.message || (
+                isEditing
+                    ? 'Task updated successfully.'
+                    : 'Task assigned successfully.'
+            ),
+            'success'
+        );
+
+    } catch (err) {
+
+        errors.textContent = err.message;
+        toast(err.message, 'error');
+
+    } finally {
+
+        busy = false;
+        save.disabled = false;
+    }
+
+    if (result) {
+
+        try {
+            await refresh();
+        } catch (err) {
+            toast(
+                'Saved successfully. ' + err.message,
+                'warning'
+            );
+        }
+    }
+});
+
+
+/* DELETE TASK */
+
+confirm.addEventListener('click', async () => {
+
+    if (busy || !deleting) return;
+
+    busy = true;
+    ++latest;
+
+    confirm.disabled = true;
+
+    document.getElementById('mtDeleteError').textContent = '';
+
+    let result;
+
+    try {
+
+        result = await post(
+            deleting,
+            new FormData(),
+            'DELETE'
+        );
+
+        del.close();
+
+        toast(
+            result.message || 'Task deleted successfully.',
+            'success'
+        );
+
+    } catch (err) {
+
+        document.getElementById('mtDeleteError').textContent =
+            err.message;
+
+        toast(err.message, 'error');
+
+    } finally {
+
+        busy = false;
+        confirm.disabled = false;
+    }
+
+    if (result) {
+
+        try {
+            await refresh();
+        } catch (err) {
+            toast(
+                'Deleted successfully. ' + err.message,
+                'warning'
+            );
+        }
+    }
+});
+
+
+/* TASK STATUS UPDATE */
+
+results.addEventListener('change', async e => {
+
+    if (!e.target.matches('.mtStatus')) return;
+
+    const select = e.target;
+    const row = select.closest('[data-id]');
+
+    const item = items().find(
+        i => String(i.id) === row.dataset.id
+    );
+
+    if (!item) return;
+
+    const original = item.status;
+
+    if (busy) {
+
+        select.value = original;
+
+        select.dispatchEvent(
+            new Event('change')
+        );
+
+        return;
+    }
+
+    busy = true;
+    ++latest;
+
+    select.disabled = true;
+
+    let result;
+
+    try {
+
+        const data = new FormData();
+
+        data.set('mode', 'status');
+        data.set('status', select.value);
+
+        result = await post(
+            row.dataset.update,
+            data
+        );
+
+        toast(
+            result.message || 'Task status updated successfully.',
+            'success'
+        );
+
+    } catch (err) {
+
+        select.value = original;
+
+        select.dispatchEvent(
+            new Event('change')
+        );
+
+        toast(err.message, 'error');
+
+    } finally {
+
+        busy = false;
+        select.disabled = false;
+    }
+
+    if (result) {
+
+        try {
+            await refresh();
+        } catch (err) {
+            toast(
+                'Status saved. ' + err.message,
+                'warning'
+            );
+        }
+    }
+});
+
+
+/* AUTOMATIC PROGRESS UPDATE */
+
+document.getElementById('mtState')
+    .addEventListener('change', e => {
+
+        document.getElementById('mtProgress').value = {
+            pending: 0,
+            in_progress: 50,
+            completed: 100
+        }[e.target.value];
+    });
+
+
+/* AJAX FILTER UPDATE */
+
+filters.addEventListener('submit', async e => {
+
+    e.preventDefault();
+
+    if (busy || anyOpen()) return;
+
+    const url = new URL(
+        root.dataset.listUrl,
+        location.origin
+    );
+
+    for (const [key, value] of new FormData(filters)) {
+
+        if (value) {
+            url.searchParams.set(key, value);
+        }
+    }
+
+    try {
+
+        await refresh(url, true);
+
+    } catch (err) {
+
+        toast(err.message, 'error');
+    }
+});
  document.getElementById('mtReset').addEventListener('click',async()=>{
   if(busy||anyOpen())return;
   filters.elements.namedItem('q').value='';
@@ -346,7 +784,7 @@ async function post(url,data,method='POST'){
  });
  window.addEventListener('popstate',async()=>{current=new URL(location.href);for(const key of ['tab','q','status','branch'].filter(k=>filters.elements.namedItem(k)))filters.elements.namedItem(key).value=current.searchParams.get(key)||(key==='tab'?'all':'');try{await refresh();}catch(err){toast(err.message,'error');}});
  async function poll(){if(pagePaused||sessionExpired||pending||document.hidden||anyOpen()||busy||polling)return;polling=true;try{await refresh();}catch{}finally{polling=false;}}
- setInterval(poll,20000);window.addEventListener('online',poll);
+ setInterval(poll,20000);window.addEventListener('online',poll);window.addEventListener('focus', poll);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){++latest;pending?.abort();pending=null;}else poll();});
  window.addEventListener('pagehide',()=>{pagePaused=true;++latest;pending?.abort();pending=null;});
  window.addEventListener('pageshow',()=>{pagePaused=false;poll();});
@@ -359,8 +797,10 @@ async function post(url,data,method='POST'){
 (() => {
  const branch=document.getElementById('mtBranch'),editor=document.getElementById('mtEditor');
  if(!branch||!editor)return;
- const people=JSON.parse(document.getElementById('mtPeopleData').textContent);
  function rebuild(){
+    const people = JSON.parse(
+    document.getElementById('mtPeopleData').textContent
+);
   const select=editor.elements.namedItem('assigned_to'),keep=select.value,b=branch.value;
   const options=[new Option('Choose team lead or member','')];
   people.filter(p=>!b||String(p.branch)===b).forEach(p=>options.push(new Option(p.label,p.id)));

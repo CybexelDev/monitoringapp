@@ -740,6 +740,110 @@ body.tl-reports-page .hr-filter-actions .report-month-picker .custom-calendar{wi
 @media(max-width:560px){body.tl-reports-page .report-toolbar .filter-area{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}body.tl-reports-page .hr-filter-field:has(input[type=search]){grid-column:1/-1;}body.tl-reports-page .hr-filter-actions{grid-template-columns:repeat(2,minmax(0,1fr));}body.tl-reports-page .hr-filter-actions .glass-button{grid-column:auto;}body.tl-reports-page .hr-filter-actions button[value=daily],body.tl-reports-page .hr-filter-actions .report-month-picker,body.tl-reports-page .hr-filter-actions button[value=monthly]{grid-column:1/-1;}body.tl-reports-page .hr-filter-actions .report-month-picker .custom-calendar{left:0;right:auto;}}
 @media(max-width:360px){body.tl-reports-page .report-toolbar .filter-area{grid-template-columns:1fr;}}
 
+/* ===== FINAL HR REPORTS RESPONSIVE FIX ===== */
+
+body.tl-reports-page .hr-form-card,
+body.tl-reports-page .hr-form-card label,
+body.tl-reports-page .report-toolbar,
+body.tl-reports-page .report-card,
+body.tl-reports-page .table-wrapper {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+body.tl-reports-page .hr-form-card textarea {
+    width: 100%;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+body.tl-reports-page .table-wrapper {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+body.tl-reports-page .hr-dd {
+    min-width: 0;
+}
+
+body.tl-reports-page .hr-dd-menu {
+    box-sizing: border-box;
+    max-height: min(260px, 45dvh);
+    overscroll-behavior: contain;
+}
+
+@media (max-width: 768px) {
+
+    body.tl-reports-page .hr-form-card {
+        padding: 16px;
+        gap: 14px;
+    }
+
+    body.tl-reports-page .hr-form-card textarea,
+    body.tl-reports-page .hr-filter-field input {
+        font-size: 16px;
+    }
+
+    body.tl-reports-page .glass-button,
+    body.tl-reports-page .hr-dd-btn,
+    body.tl-reports-page .report-role-tab {
+        min-height: 44px;
+    }
+
+    body.tl-reports-page .report-table td {
+        padding: 12px;
+    }
+}
+
+@media (max-width: 480px) {
+
+    body.tl-reports-page .hr-form-card {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 14px;
+    }
+
+    body.tl-reports-page .hr-form-card .glass-button {
+        width: 100%;
+    }
+
+    body.tl-reports-page .report-toolbar .filter-area {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body.tl-reports-page .hr-filter-actions {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body.tl-reports-page .hr-filter-actions > * {
+        grid-column: 1 / -1;
+    }
+
+    body.tl-reports-page .report-role-tab {
+        font-size: 11px;
+        padding: 8px 4px;
+    }
+
+    body.tl-reports-page .dashboard-box {
+        padding: 10px;
+    }
+
+    body.tl-reports-page .custom-calendar {
+        max-width: 100%;
+    }
+}
+/* Prevent native dropdown from appearing */
+body.tl-reports-page .hr-dd > select {
+    display: none !important;
+}
+
+body.tl-reports-page .hr-dd.open {
+    z-index: 1100;
+}
+
+body.tl-reports-page .hr-dd-menu {
+    z-index: 1101;
+}
 </style>
 {% endblock %}
 
@@ -775,22 +879,23 @@ body.tl-reports-page .hr-filter-actions .report-month-picker .custom-calendar{wi
 
     {% if tab == 'my' %}
     <form id="hrrForm" class="hr-form-card" autocomplete="off">
-      <label>Report type
-        <select name="report_type" id="hrrType">
-          <option value="morning" {% if today_done.morning %}disabled{% endif %}>Morning report{% if today_done.morning %} (submitted today){% endif %}</option>
-          <option value="evening" {% if today_done.evening %}disabled{% endif %}>Evening report{% if today_done.evening %} (submitted today){% endif %}</option>
-        </select>
-      </label>
+     <label>Report type
+    <select name="report_type" id="hrrType">
+        <option value="morning">Morning report</option>
+        <option value="evening">Evening report</option>
+    </select>
+</label>
       <label>Status
-        <select name="status">
-          <option>Pending</option><option>In Progress</option><option>Completed</option>
-        </select>
-      </label>
+    <select name="status" id="hrrStatus">
+        <option value="Pending">Pending</option>
+        <option value="In Progress">In Progress</option>
+        <option value="Completed">Completed</option>
+    </select>
+</label>
       <label class="hr-span">Report
         <textarea name="report_text" maxlength="5000" required placeholder="What did you work on? What is planned next?"></textarea>
       </label>
       <div class="hr-span"><button type="submit" class="glass-button primary" id="hrrSubmit"><i data-lucide="send"></i> Submit report</button></div>
-      <div class="hrr-msg hr-span" id="hrrMsg" role="status"></div>
     </form>
     {% endif %}
 
@@ -1061,8 +1166,7 @@ window.initTeamReportMonthPickers = function (root = document) {
         });
 
         if (form) {
-            btn.disabled = [...type.options].every(o => o.disabled);
-  form.addEventListener("submit", function (e) {
+                form.addEventListener("submit", function (e) {
                 if (e.submitter?.value === "monthly" && !input.value) { e.preventDefault(); openPicker(); }
             });
         }
@@ -1150,32 +1254,127 @@ window.hrInitDates();
 {% if tab == 'my' %}
 <script>
 (function () {
-  var form = document.getElementById("hrrForm");
-  var msg = document.getElementById("hrrMsg");
-  var btn = document.getElementById("hrrSubmit");
-  var type = document.getElementById("hrrType");
-  if (type.options[type.selectedIndex].disabled) {
-    for (var i = 0; i < type.options.length; i++) {
-      if (!type.options[i].disabled) { type.selectedIndex = i; break; }
+    const form = document.getElementById("hrrForm");
+    const btn = document.getElementById("hrrSubmit");
+    const type = document.getElementById("hrrType");
+
+    if (!form || !btn || !type) return;
+
+    function notify(message, status = "success") {
+        if (typeof window.showToast === "function") {
+            window.showToast(message, status);
+        }
     }
-  }
-  form.addEventListener("submit", function (e) {
-    e.preventDefault();
-    const submittedType = type.value;
-    btn.disabled = true;
-    msg.textContent = "";
-    fetch(window.location.pathname, {
-      method: "POST",
-      headers: { "X-Requested-With": "XMLHttpRequest", "X-CSRFToken": "{{ csrf_token }}" },
-      body: new FormData(form),
-    })
-      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
-      .then(function (res) {
-        msg.textContent = res.d.message || "";
-        if (res.ok) { form.reset(); type.querySelector('option[value="' + submittedType + '"]').disabled = true; type.querySelector('option[value="' + submittedType + '"]').textContent += ' (submitted today)'; const available = [...type.options].find(o => !o.disabled); if (available) type.value = available.value; type.dispatchEvent(new Event('change', {bubbles:true})); form.querySelector('[name="status"]').dispatchEvent(new Event('change', {bubbles:true})); btn.disabled = !available; window.hrRefreshReports?.(); } else { btn.disabled = false; }
-      })
-      .catch(function () { msg.textContent = "Network error. Please try again."; btn.disabled = false; });
-  });
+function syncAvailableType() {
+    const available = [...type.options].find(
+        option => !option.disabled
+    );
+
+    type.disabled = !available;
+    btn.disabled = !available;
+
+    if (available && type.selectedOptions[0]?.disabled) {
+        type.value = available.value;
+    }
+
+    type.dispatchEvent(
+        new Event("change", { bubbles: true })
+    );
+}
+
+
+    form.addEventListener("submit", async function (e) {
+        e.preventDefault();
+
+        if (btn.disabled) return;
+
+        const text = form.querySelector(
+            '[name="report_text"]'
+        );
+
+        if (!text.value.trim()) {
+            notify("Please enter your report.", "warning");
+            text.focus();
+            return;
+        }
+
+        const submittedType = type.value;
+        const data = new FormData(form);
+
+        data.set("report_text", text.value.trim());
+
+        btn.disabled = true;
+
+        const originalHTML = btn.innerHTML;
+        btn.textContent = "Submitting...";
+
+        const controller = new AbortController();
+        const timer = setTimeout(
+            () => controller.abort(), 30000
+        );
+
+        try {
+            const response = await fetch(
+                window.location.pathname,
+                {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest",
+                        "X-CSRFToken": "{{ csrf_token }}"
+                    },
+                    body: data,
+                    signal: controller.signal
+                }
+            );
+
+            const result = await response.json();
+
+            if (
+                !response.ok ||
+                result.success === false ||
+                result.ok === false
+            ) {
+                throw new Error(
+                    result.error ||
+                    result.message ||
+                    "Unable to submit report."
+                );
+            }
+form.reset();
+
+form.querySelectorAll("select").forEach(select => {
+    select.dispatchEvent(
+        new Event("change", { bubbles: true })
+    );
+});
+
+            notify(
+                result.message ||
+                "Report submitted successfully.",
+                "success"
+            );
+
+            window.hrRefreshReports?.();
+
+        } catch (error) {
+            notify(
+                error.name === "AbortError"
+                    ? "Request timed out. Check your reports before retrying."
+                    : error.message || "Unable to submit report.",
+                "error"
+            );
+
+        } finally {
+    clearTimeout(timer);
+
+    btn.innerHTML = originalHTML;
+    btn.disabled = false;
+
+    window.lucide?.createIcons();
+}
+    });
+
 })();
 </script>
 {% endif %}
@@ -1201,6 +1400,8 @@ window.hrInitDates();
     const menu = document.createElement('div'); menu.className = 'hr-dd-menu'; menu.setAttribute('role', 'listbox');
     wrap.append(btn, menu);
     select.tabIndex = -1;
+    select.style.display = "none";
+    select.setAttribute("aria-hidden", "true");
     let active = -1;
 
     const rows = () => [...menu.children];

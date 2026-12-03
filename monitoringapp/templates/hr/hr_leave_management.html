@@ -715,7 +715,138 @@ a.glass-button { text-decoration:none; }
         font-size: 10px;
     }
 }
+/* ===== HR LEAVE FINAL RESPONSIVE FIX ===== */
 
+.leave-grid {
+    grid-template-columns:
+        repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
+
+.filter-bar {
+    grid-template-columns:
+        minmax(0, 2fr)
+        repeat(3, minmax(0, 1fr))
+        auto;
+}
+
+.filter-bar > *,
+.leave-card,
+.leave-count,
+.report-role-tab,
+.dashboard-header-content > * {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.report-role-tab {
+    white-space: normal;
+    text-align: center;
+}
+
+.report-role-tab svg,
+.tab-count,
+.glass-button svg {
+    flex-shrink: 0;
+}
+
+.leave-count span,
+.system-status,
+.leave-warn {
+    overflow-wrap: anywhere;
+}
+
+.leave-actions {
+    align-items: center;
+}
+
+.reject-box:not([open]) {
+    width: auto;
+}
+
+.reject-box[open] {
+    width: 100%;
+}
+
+.reject-box textarea {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.lh-dropdown[open] {
+    z-index: 1100;
+}
+
+.lh-dropdown-menu {
+    box-sizing: border-box;
+    max-height: min(260px, 40dvh);
+    overscroll-behavior: contain;
+}
+
+.glass-button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+    transform: none;
+}
+
+@media (max-width: 1250px) {
+
+    .filter-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .filter-bar .f-search,
+    .filter-actions {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 768px) {
+
+    .filter-bar,
+    .leave-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .filter-bar input,
+    .reject-box textarea {
+        font-size: 16px;
+    }
+
+    .glass-button,
+    .leave-actions .glass-button,
+    .report-role-tab,
+    .lh-dropdown summary {
+        min-height: 44px;
+    }
+
+    .leave-card {
+        padding: 15px;
+    }
+
+    .pager-links {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 360px) {
+
+    .leave-counts {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .leave-count {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px;
+    }
+
+    .report-role-tab {
+        gap: 4px;
+    }
+}
 
 </style>
 {% endblock %}
@@ -1047,12 +1178,28 @@ window.lucide && lucide.createIcons();
 
 function positionCalendar(field) {
     const rect = field.display.getBoundingClientRect();
+
     const width = Math.min(310, window.innerWidth - 20);
 
     popup.style.width = `${width}px`;
-    popup.style.left = `${Math.max(10, Math.min(rect.left, window.innerWidth - width - 10))}px`;
 
-    const top = rect.bottom + 7;
+    popup.style.left = `${Math.max(
+        10,
+        Math.min(rect.left, window.innerWidth - width - 10)
+    )}px`;
+
+    const height = popup.offsetHeight;
+
+    let top = rect.bottom + 7;
+
+    if (top + height > window.innerHeight - 10) {
+        top = rect.top - height - 7;
+    }
+
+    top = Math.max(
+        10,
+        Math.min(top, window.innerHeight - height - 10)
+    );
 
     popup.style.top = `${top}px`;
 }

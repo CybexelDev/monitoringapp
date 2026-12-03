@@ -2134,64 +2134,7 @@
         line-height: 1.5;
     }
 
-    /* Self-contained toast if shared window.showToast is unavailable. */
-    .announcement-toast-stack {
-        position: fixed;
-        right: 24px;
-        bottom: 24px;
-        z-index: 200100;
-        width: min(370px, calc(100vw - 32px));
-        display: grid;
-        gap: 9px;
-        pointer-events: none;
-    }
 
-    .announcement-toast {
-        display: flex;
-        align-items: flex-start;
-        gap: 10px;
-        padding: 12px 14px;
-        border-radius: 12px;
-        border: 1px solid #514169;
-        background: #181321;
-        color: #f4ecff;
-        box-shadow: 0 15px 38px #0009;
-        font-size: 12px;
-        line-height: 1.5;
-        pointer-events: auto;
-        overflow-wrap: anywhere;
-    }
-
-    .announcement-toast::before {
-        content: '✓';
-        color: #a4e5bb;
-        font-weight: 900;
-        font-size: 14px;
-    }
-
-    .announcement-toast[data-type=error] {
-        border-color: #875060;
-    }
-
-    .announcement-toast[data-type=error]::before {
-        content: '!';
-        color: #ff9ead;
-    }
-
-    .announcement-toast[data-type=warning]::before {
-        content: '!';
-        color: #f2ce92;
-    }
-
-    body.admin-announcements-page #toastContainer {
-        position: fixed !important;
-        right: 24px !important;
-        left: auto !important;
-        top: auto !important;
-        bottom: 24px !important;
-        z-index: 200100 !important;
-        max-width: calc(100vw - 32px) !important;
-    }
 
     @media(max-width:768px) {
         body.admin-announcements-page .dashboard-box {
@@ -2320,6 +2263,78 @@
             bottom: 16px !important;
         }
     }
+    /* HR ANNOUNCEMENTS RESPONSIVE FIX */
+
+body.admin-announcements-page .announcement-meta {
+    overflow-wrap: anywhere;
+    line-height: 1.6;
+}
+
+body.admin-announcements-page .send-options {
+    min-width: 0;
+}
+
+body.admin-announcements-page .member-option {
+    min-height: 44px;
+}
+
+body.admin-announcements-page .post-button:disabled,
+body.admin-announcements-page .announcement-action:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+    transform: none;
+}
+
+body.admin-announcements-page .seen-modal-card {
+    max-height: calc(100dvh - 36px);
+}
+
+@media (max-width: 768px) {
+
+    body.admin-announcements-page .announcement-textarea {
+        font-size: 16px;
+    }
+
+    body.admin-announcements-page .post-button {
+        min-height: 44px;
+    }
+
+    body.admin-announcements-page .announcement-message {
+        font-size: 12px;
+    }
+
+    body.admin-announcements-page .member-name {
+        font-size: 12px;
+    }
+
+    body.admin-announcements-page .member-designation {
+        font-size: 10px;
+    }
+}
+
+@media (max-width: 480px) {
+
+    body.admin-announcements-page .announcement-title-row {
+        flex-wrap: wrap;
+    }
+
+    body.admin-announcements-page .announcement-title {
+        flex: 1 1 100%;
+    }
+
+    body.admin-announcements-page .announcement-actions {
+        margin-left: auto;
+    }
+
+    body.admin-announcements-page .announcement-action {
+        width: 44px !important;
+        height: 44px !important;
+    }
+
+    body.admin-announcements-page .seen-modal-card {
+        max-height: calc(100dvh - 24px);
+    }
+}
 </style>
 
 
@@ -2424,66 +2439,564 @@
   {% endif %}
   </section>
 </div>
+
+<div id="hrDeleteModal"
+     class="seen-modal"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="hrDeleteTitle"
+     aria-hidden="true">
+
+    <div class="seen-modal-card">
+
+        <div class="seen-modal-header">
+            <div>
+                <span class="seen-modal-eyebrow">
+                    CONFIRM ACTION
+                </span>
+
+                <h3 id="hrDeleteTitle">
+                    Delete Announcement
+                </h3>
+            </div>
+
+            <button type="button"
+                    class="seen-modal-close"
+                    data-close-delete
+                    aria-label="Close">
+                <i data-lucide="x"></i>
+            </button>
+        </div>
+
+        <div class="seen-modal-body">
+
+            <p class="delete-confirm-text">
+                Are you sure you want to delete this
+                announcement? This action cannot be undone.
+            </p>
+
+            <div class="delete-confirm-actions">
+
+                <button type="button"
+                        class="delete-confirm-cancel"
+                        data-close-delete>
+                    Cancel
+                </button>
+
+                <button type="button"
+                        id="hrConfirmDelete"
+                        class="delete-confirm-submit">
+                    Delete
+                </button>
+
+            </div>
+        </div>
+    </div>
+</div>
+
 {% endblock %}
+
 {% block extra_js %}
 <script>
 (() => {
-  const url = "{% url 'hr_announcements' %}";
-  const form = document.getElementById('hrAnnForm');
-  if (!form) { window.lucide?.createIcons(); return; }
-  const box = document.getElementById('announcementRecipients');
 
-  const csrf = () => form.querySelector('[name=csrfmiddlewaretoken]').value;
+    const url = "{% url 'hr_announcements' %}";
 
-  function toggle() {
-    const v = form.querySelector('input[name="send_to"]:checked')?.value;
-    box.style.display = v === 'selected' ? 'block' : 'none';
-    if (v !== 'selected') form.querySelectorAll('.announcement-member-checkbox').forEach(c => c.checked = false);
-  }
-  form.querySelectorAll('input[name="send_to"]').forEach(r => r.addEventListener('change', toggle));
-  toggle();
+    const form = document.getElementById('hrAnnForm');
+    const history = document.getElementById('hrAnnHistory');
 
-  async function reloadHistory() {
-    const r = await fetch(url, {credentials: 'same-origin', cache: 'no-store'});
-    if (!r.ok) return;
-    const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
-    const next = doc.getElementById('hrAnnHistory');
-    if (next) document.getElementById('hrAnnHistory').innerHTML = next.innerHTML;
-    window.lucide?.createIcons();
-  }
-  async function call(options) {
-    const r = await fetch(options.url || url, {credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': csrf()}, ...options});
-    if (!(r.headers.get('Content-Type') || '').includes('application/json')) throw Error('The server did not confirm this change. Check your login.');
-    const d = await r.json();
-    if (!r.ok || !d.ok) throw Error(d.message || 'Request failed.');
-    return d;
-  }
-
-  form.addEventListener('submit', async e => {
-    e.preventDefault();
-    const selected = form.querySelector('input[name="send_to"]:checked')?.value;
-    if (selected === 'selected' && !form.querySelector('.announcement-member-checkbox:checked')) {
-      notify('Select at least one recipient.', 'error'); return;
+    if (!form || !history) {
+        window.lucide?.createIcons();
+        return;
     }
-    const btn = form.querySelector('.post-button'); btn.disabled = true;
-    try {
-      const d = await call({method: 'POST', body: new FormData(form)});
-      form.reset(); toggle(); await reloadHistory();
-    } catch (err) { }
-    finally { btn.disabled = false; }
-  });
 
-  document.addEventListener('click', async e => {
-    const b = e.target.closest('[data-hr-delete]');
-    if (!b || !confirm('Delete this announcement? This cannot be undone.')) return;
-    b.disabled = true;
-    try {
-      const u = new URL(url, location.origin); u.searchParams.set('announcement_id', b.dataset.hrDelete);
-      const d = await call({method: 'DELETE', url: u});
-       await reloadHistory();
-    } catch (err) { b.disabled = false; }
-  });
-  window.lucide?.createIcons();
+    const box = document.getElementById(
+        'announcementRecipients'
+    );
+
+    const modal = document.getElementById(
+        'hrDeleteModal'
+    );
+
+    const confirmBtn = document.getElementById(
+        'hrConfirmDelete'
+    );
+
+    let deleteId = null;
+    let deleteTrigger = null;
+    let busy = false;
+    let refreshTask = null;
+    let lastHTML = history.innerHTML;
+
+    const csrf = () =>
+        form.querySelector(
+            '[name=csrfmiddlewaretoken]'
+        ).value;
+
+
+    /* COMMON TOAST */
+
+    function notify(message, type = 'success') {
+
+        if (typeof window.showToast === 'function') {
+            window.showToast(message, type);
+        } else {
+            console.warn(message);
+        }
+    }
+
+
+    /* RECIPIENT SELECTION */
+
+    function toggle() {
+
+        const selected = form.querySelector(
+            'input[name="send_to"]:checked'
+        )?.value;
+
+        box.style.display =
+            selected === 'selected' ? 'block' : 'none';
+
+        if (selected !== 'selected') {
+
+            form.querySelectorAll(
+                '.announcement-member-checkbox'
+            ).forEach(c => c.checked = false);
+        }
+    }
+
+    form.querySelectorAll(
+        'input[name="send_to"]'
+    ).forEach(r => {
+        r.addEventListener('change', toggle);
+    });
+
+    toggle();
+
+
+    /* FETCH WITH TIMEOUT */
+
+    async function request(target, options, parse) {
+
+        const controller = new AbortController();
+
+        const timeout = setTimeout(() => {
+            controller.abort();
+        }, 15000);
+
+        try {
+
+            const response = await fetch(target, {
+                credentials: 'same-origin',
+                cache: 'no-store',
+                ...options,
+                signal: controller.signal
+            });
+
+            return await parse(response);
+
+        } finally {
+
+            clearTimeout(timeout);
+        }
+    }
+
+
+    /* API REQUEST */
+
+    async function call(options) {
+
+        const { url: target = url, ...config } = options;
+
+        return request(target, {
+
+            ...config,
+
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRFToken': csrf(),
+                'Accept': 'application/json'
+            }
+
+        }, async response => {
+
+            const contentType =
+                response.headers.get('Content-Type') || '';
+
+            if (
+                response.redirected ||
+                !contentType.includes('application/json')
+            ) {
+                throw new Error(
+                    'Server response invalid. Check your login.'
+                );
+            }
+
+            const data = await response.json();
+
+            if (!response.ok || !data.ok) {
+                throw new Error(
+                    data.message || 'Request failed.'
+                );
+            }
+
+            return data;
+        });
+    }
+
+
+    /* LIVE HISTORY UPDATE */
+
+    async function reloadHistory(force = false) {
+
+        if (refreshTask) {
+            if (!force) return refreshTask;
+            try {
+                await refreshTask;
+            } catch (_) {}
+        }
+
+        if (!force && (
+            document.hidden ||
+            busy ||
+            modal.classList.contains('open')
+        )) return;
+
+        refreshTask = (async () => {
+
+            const html = await request(url, {
+
+                method: 'GET',
+
+                headers: {
+                    'Accept': 'text/html'
+                }
+
+            }, async response => {
+
+                if (!response.ok || response.redirected) {
+                    throw new Error(
+                        'Unable to update announcements.'
+                    );
+                }
+
+                return response.text();
+            });
+
+            const doc = new DOMParser().parseFromString(
+                html,
+                'text/html'
+            );
+
+            const next = doc.getElementById(
+                'hrAnnHistory'
+            );
+
+            if (!next) {
+                throw new Error(
+                    'Announcement history unavailable.'
+                );
+            }
+
+            if (!force && (
+                busy ||
+                document.hidden ||
+                modal.classList.contains('open')
+            )) return;
+
+            if (next.innerHTML === lastHTML) return;
+
+            const scrollTop = history.querySelector(
+                '.announcement-list'
+            )?.scrollTop || 0;
+
+            history.innerHTML = next.innerHTML;
+
+            lastHTML = next.innerHTML;
+
+            window.lucide?.createIcons();
+
+            const list = history.querySelector(
+                '.announcement-list'
+            );
+
+            if (list) list.scrollTop = scrollTop;
+
+        })();
+
+        try {
+
+            await refreshTask;
+
+        } finally {
+
+            refreshTask = null;
+        }
+    }
+
+
+    /* BACKGROUND REFRESH */
+
+    function backgroundRefresh() {
+
+        reloadHistory().catch(err => {
+            console.warn('Announcement refresh:', err);
+        });
+    }
+
+
+    /* ERROR MESSAGE */
+
+    function errorMessage(err) {
+
+        if (err.name === 'AbortError') {
+            return 'Request timed out. Please check the history before retrying.';
+        }
+
+        return err.message || 'Something went wrong.';
+    }
+
+
+    /* POST ANNOUNCEMENT */
+
+    form.addEventListener('submit', async e => {
+
+        e.preventDefault();
+
+        if (busy) return;
+
+        const message = form.querySelector(
+            '[name="message"]'
+        );
+
+        if (!message.value.trim()) {
+
+            notify(
+                'Please enter an announcement.',
+                'warning'
+            );
+
+            message.focus();
+            return;
+        }
+
+        const selected = form.querySelector(
+            'input[name="send_to"]:checked'
+        )?.value;
+
+        if (
+            selected === 'selected' &&
+            !form.querySelector(
+                '.announcement-member-checkbox:checked'
+            )
+        ) {
+
+            notify(
+                'Select at least one recipient.',
+                'warning'
+            );
+
+            return;
+        }
+
+        const btn = form.querySelector('.post-button');
+
+        busy = true;
+        btn.disabled = true;
+
+        try {
+
+            const data = await call({
+                method: 'POST',
+                body: new FormData(form)
+            });
+
+            form.reset();
+            toggle();
+
+            notify(
+                data.message ||
+                'Announcement posted successfully.',
+                'success'
+            );
+
+            try {
+
+                await reloadHistory(true);
+
+            } catch (_) {
+
+                notify(
+                    'Announcement posted. History update pending.',
+                    'warning'
+                );
+            }
+
+        } catch (err) {
+
+            notify(errorMessage(err), 'error');
+
+        } finally {
+
+            busy = false;
+            btn.disabled = false;
+        }
+    });
+
+
+    /* DELETE CONFIRMATION */
+
+    function openDelete(button) {
+
+        if (busy) return;
+
+        deleteId = button.dataset.hrDelete;
+        deleteTrigger = button;
+
+        modal.classList.add('open');
+        modal.setAttribute('aria-hidden', 'false');
+
+        modal.querySelector(
+            '.delete-confirm-cancel'
+        )?.focus();
+    }
+
+    function closeDelete() {
+
+        modal.classList.remove('open');
+        modal.setAttribute('aria-hidden', 'true');
+
+        deleteId = null;
+
+        if (deleteTrigger?.isConnected) {
+            deleteTrigger.focus();
+        } else {
+            form.querySelector('.post-button')?.focus();
+        }
+
+        deleteTrigger = null;
+    }
+
+    document.addEventListener('click', e => {
+
+        const button = e.target.closest('[data-hr-delete]');
+
+        if (button) openDelete(button);
+
+        if (
+            !busy &&
+            (e.target.closest('[data-close-delete]') ||
+             e.target === modal)
+        ) {
+            closeDelete();
+        }
+    });
+
+    document.addEventListener('keydown', e => {
+
+        if (!modal.classList.contains('open')) return;
+
+        if (e.key === 'Escape' && !busy) {
+            closeDelete();
+        }
+
+        if (e.key === 'Tab') {
+
+            const buttons = Array.from(
+                modal.querySelectorAll('button:not(:disabled)')
+            );
+
+            const first = buttons[0];
+            const last = buttons[buttons.length - 1];
+
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last?.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first?.focus();
+            }
+        }
+    });
+
+
+    /* DELETE ANNOUNCEMENT API */
+
+    confirmBtn.addEventListener('click', async () => {
+
+        if (!deleteId || busy) return;
+
+        busy = true;
+        confirmBtn.disabled = true;
+
+        try {
+
+            const target = new URL(url, location.origin);
+
+            target.searchParams.set(
+                'announcement_id',
+                deleteId
+            );
+
+            const data = await call({
+
+                method: 'DELETE',
+                url: target
+            });
+
+            deleteTrigger?.closest(
+                '.announcement-item'
+            )?.remove();
+
+            lastHTML = null;
+
+            closeDelete();
+
+            notify(
+                data.message ||
+                'Announcement deleted successfully.',
+                'success'
+            );
+
+            try {
+
+                await reloadHistory(true);
+
+            } catch (_) {
+
+                notify(
+                    'Announcement deleted. History update pending.',
+                    'warning'
+                );
+            }
+
+        } catch (err) {
+
+            notify(errorMessage(err), 'error');
+
+        } finally {
+
+            busy = false;
+            confirmBtn.disabled = false;
+        }
+    });
+
+
+    /* AUTO UPDATE EVERY 30 SECONDS */
+
+    setInterval(backgroundRefresh, 30000);
+
+    window.addEventListener('focus', backgroundRefresh);
+
+    window.addEventListener('online', backgroundRefresh);
+
+    document.addEventListener('visibilitychange', () => {
+
+        if (!document.hidden) backgroundRefresh();
+    });
+
+    window.lucide?.createIcons();
+
 })();
 </script>
 {% endblock %}

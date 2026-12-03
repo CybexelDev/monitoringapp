@@ -235,27 +235,7 @@
     cursor: wait;
 }
 
-.profile-message {
-    padding: 12px 15px;
-    margin-bottom: 15px;
-    border-radius: 10px;
-    color: #fff;
-    font-size: 12px;
-    background: rgba(139,92,246,.13);
-    border: 1px solid rgba(139,92,246,.3);
-}
 
-.profile-live-toast {
-    position: fixed;
-    bottom: 20px;
-    right: 20px;
-    z-index: 99999;
-    padding: 13px 18px;
-    border-radius: 12px;
-    background: #211a30;
-    border: 1px solid #73608e;
-    color: white;
-}
 
 @media(max-width:1000px) {
     .profile-main-card {
@@ -296,6 +276,79 @@
         height: 130px;
     }
 }
+/* HR PROFILE RESPONSIVE FIX */
+
+.profile-content {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.profile-section-heading > div:last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.profile-image-wrapper:focus-visible {
+    outline: 2px solid #9870e0;
+    outline-offset: 5px;
+    border-radius: 50%;
+}
+
+.profile-image-wrapper[aria-busy="true"] {
+    opacity: .65;
+    cursor: wait;
+    pointer-events: none;
+}
+
+.profile-save-button {
+    box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+
+    .profile-content {
+        padding: 20px 0;
+    }
+
+    .profile-section-heading {
+        flex-wrap: wrap;
+    }
+
+    .profile-image-hint {
+        font-size: 11px;
+    }
+
+    .profile-info-value {
+        font-size: 13px;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .profile-main-card,
+    .profile-edit-card {
+        padding: 14px;
+        border-radius: 16px;
+    }
+
+    .profile-section-heading {
+        gap: 10px;
+    }
+
+    .profile-section-icon {
+        width: 40px;
+        height: 40px;
+    }
+
+    .profile-info-item {
+        padding: 12px;
+    }
+
+    .profile-edit-card {
+        margin-top: 16px;
+    }
+}
 
 </style>
 
@@ -326,11 +379,7 @@
             <div class="heading-line"></div>
         </div>
 
-        {% if messages %}
-            {% for message in messages %}
-                <div class="profile-message">{{ message }}</div>
-            {% endfor %}
-        {% endif %}
+       
 
         <div class="profile-main-card">
 
@@ -542,7 +591,16 @@ document.addEventListener("DOMContentLoaded", function () {
     const initials = document.getElementById("profile-initials");
 
     if (!form || !input || !container || !photo || !initials) return;
-
+function toast(message, isError = false) {
+    if (typeof window.showToast === "function") {
+        window.showToast(
+            message,
+            isError ? "error" : "success"
+        );
+    } else {
+        console.warn(message);
+    }
+}
 
     function setPhoto(src) {
         photo.src = src;

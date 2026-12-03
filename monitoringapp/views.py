@@ -17826,7 +17826,10 @@ def hr_profile(request):
                 update_fields=["name", "email", "phone"]
             )
 
-
+            messages.success(
+                request,
+                "Profile updated successfully."
+            )
 
             return redirect("hr_profile")
 
@@ -17847,12 +17850,6 @@ def hr_profile(request):
 
     return response
 
-# =====================================================================
-# HR TASKS  -  paste in views.py, in the HR section.
-# Delete the old one-line `def hr_tasks(...)` first.
-# Re-uses (already in views.py): _hr_user, _hr_scope, Branch, Task, TeamLeadNotification,
-# MasterAdminTaskForm, _master_task_snapshot, MasterAdminTaskAudit (read only)
-# =====================================================================
 
 def _hr_task_denied(request, message="HR access required."):
     if request.headers.get("X-Requested-With") == "XMLHttpRequest":
@@ -18051,41 +18048,49 @@ def _hr_report_date(raw, default):
     except ValueError:          # e.g. 2026-02-30
         return default
 
-
 def _hr_report_submit(request, hr):
-    """HR submits their OWN morning/evening report (one per type per day)."""
+    """HR can submit multiple morning/evening reports."""
+
     def fail(message, status=400):
-        return JsonResponse({"ok": False, "message": message}, status=status)
+        return JsonResponse(
+            {"ok": False, "message": message},
+            status=status
+        )
 
     kind = request.POST.get("report_type", "")
+
     if kind not in HR_REPORT_MODELS:
         return fail("Choose Morning or Evening report.")
+
     model = HR_REPORT_MODELS[kind]
 
     text = (request.POST.get("report_text") or "").strip()
+
     if not text:
         return fail("Please write your report.")
+
     if len(text) > HR_REPORT_TEXT_LIMIT:
-        return fail(f"Report must be {HR_REPORT_TEXT_LIMIT} characters or fewer.")
+        return fail(
+            f"Report must be {HR_REPORT_TEXT_LIMIT} characters or fewer."
+        )
 
     status = request.POST.get("status", "Pending")
+
     if status not in dict(model.STATUS_CHOICES):
         return fail("Invalid status.")
 
-    today = timezone.localdate()
-    with transaction.atomic():
-        # Lock the HR row so a double-click cannot create two reports.
-        locked = User.objects.select_for_update().select_related("department", "team").get(pk=hr.pk)
-        if model.objects.filter(user=locked, created_at__date=today).exists():
-            return fail(f"You have already submitted today's {kind} report.", 409)
-        model.objects.create(
-            user=locked,
-            department=locked.department.name if locked.department_id else "HR",
-            team=locked.team.name if locked.team_id else "-",
-            report_text=text,
-            status=status,
-        )
-    return JsonResponse({"ok": True, "message": f"{kind.title()} report submitted successfully."}, status=201)
+    model.objects.create(
+        user=hr,
+        department=hr.department.name if hr.department_id else "HR",
+        team=hr.team.name if hr.team_id else "-",
+        report_text=text,
+        status=status,
+    )
+
+    return JsonResponse({
+        "ok": True,
+        "message": f"{kind.title()} report submitted successfully."
+    }, status=201)
 
 @never_cache
 @require_http_methods(["GET", "POST"])
@@ -18227,10 +18232,6 @@ def hr_reports(request):
         "in_progress_reports": counts.get("In Progress", 0),
         "completed_reports": counts.get("Completed", 0),
         "filter_params": params.urlencode(),
-        "today_done": {
-            key: model.objects.filter(user=hr, created_at__date=today).exists()
-            for key, model in HR_REPORT_MODELS.items()
-        },
     })
 
 

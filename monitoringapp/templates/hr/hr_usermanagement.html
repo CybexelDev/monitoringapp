@@ -231,6 +231,98 @@ body.hr-usermanagement-page .hr-cal-foot button:hover{color:#fff;background:rgba
     gap: 16px;
   }
 }
+/* =========================================================
+   HR USER MANAGEMENT RESPONSIVE FIX
+   ========================================================= */
+
+body.hr-usermanagement-page .hr-box {
+    min-width: 0;
+    overflow-x: hidden;
+}
+
+body.hr-usermanagement-page .hr-content {
+    min-width: 0;
+}
+
+body.hr-usermanagement-page .hr-add-btn {
+    margin-left: auto;
+}
+
+body.hr-usermanagement-page .hr-filter-head,
+body.hr-usermanagement-page .hr-table-head {
+    flex-wrap: wrap;
+}
+
+body.hr-usermanagement-page .hr-table-wrap {
+    max-width: 100%;
+}
+
+body.hr-usermanagement-page .hr-modal-title,
+body.hr-usermanagement-page .hr-modal-sub,
+body.hr-usermanagement-page .hr-preview-text {
+    overflow-wrap: anywhere;
+}
+
+body.hr-usermanagement-page .hr-preview-text {
+    min-width: 0;
+}
+
+body.hr-usermanagement-page .hr-cal-title {
+    text-align: center;
+}
+
+@media (max-width: 768px) {
+
+    body.hr-usermanagement-page .hr-header-inner > div:first-child {
+        flex: 1 1 100%;
+    }
+
+    body.hr-usermanagement-page .hr-add-btn {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    body.hr-usermanagement-page .hr-icon-btn {
+        width: 44px;
+        height: 44px;
+        flex-basis: 44px;
+    }
+}
+
+@media (max-width: 480px) {
+
+    body.hr-usermanagement-page .hr-card {
+        padding: 12px;
+    }
+
+    body.hr-usermanagement-page .hr-filter-card {
+        padding: 12px;
+    }
+
+    body.hr-usermanagement-page .hr-modal-title {
+        font-size: 18px;
+    }
+
+    body.hr-usermanagement-page .hr-modal-close {
+        width: 38px;
+        height: 38px;
+        flex-basis: 38px;
+    }
+
+    body.hr-usermanagement-page .hr-cal {
+        padding: 10px;
+    }
+
+    body.hr-usermanagement-page .hr-cal-days,
+    body.hr-usermanagement-page .hr-cal-week {
+        gap: 3px;
+    }
+
+    body.hr-usermanagement-page .hr-cal-day {
+        height: 36px;
+        font-size: 12px;
+    }
+}
 </style>
 {% endblock %}
 
@@ -556,10 +648,14 @@ body.hr-usermanagement-page .hr-cal-foot button:hover{color:#fff;background:rgba
   const filter = $('hrFilter'), rows = $('hrRows');
   if (!filter || !rows) { window.lucide?.createIcons(); return; }
 
-  const notify = (msg, type = 'success') => {
-    if (typeof window.showToast === 'function') { try { window.showToast(msg, type); return; } catch (_) {} }
-    alert(msg);
-  };
+const notify = (msg, type = 'success') => {
+    if (typeof window.showToast === 'function') {
+        window.showToast(msg, type);
+    } else {
+        console.warn('Toast unavailable:', msg);
+    }
+};
+  
   const csrf = () => document.querySelector('#hrAddForm [name=csrfmiddlewaretoken]')?.value || '';
   const icons = () => window.lucide?.createIcons();
 
@@ -773,7 +869,10 @@ body.hr-usermanagement-page .hr-cal-foot button:hover{color:#fff;background:rgba
       sel.dispatchEvent(new Event('change'));
     };
     if (!key) return show([]);
-    if (Array.isArray(designations[key])) show(designations[key]);
+if (Array.isArray(designations[key])) {
+    show(designations[key]);
+    return;
+}
     else { sel.replaceChildren(new Option('Loading designations…', '')); sel.disabled = true; sel.dispatchEvent(new Event('change')); }
     try {
       const u = new URL(location.pathname, location.origin); u.searchParams.set('designation_department', key);
@@ -829,12 +928,23 @@ body.hr-usermanagement-page .hr-cal-foot button:hover{color:#fff;background:rgba
         (c?.btn || el).focus(); return 'Please fill in ' + lbl + '.';
       }
     }
+    const email = form.querySelector('input[type="email"]');
+
+  if (email && !email.validity.valid) {
+      email.focus();
+      return 'Please enter a valid email address.';
+  }
     return '';
   }
   async function save(form, modal) {
     const err = form.querySelector('.hr-error'), btn = form.querySelector('[type=submit]');
     err.textContent = '';
-    const problem = validate(form); if (problem) { err.textContent = problem; return; }
+    const problem = validate(form); 
+    if (problem) {
+        err.textContent = problem;
+        notify(problem, 'warning');
+        return;
+    }
     btn.disabled = true;
     const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 30000);
     try {
@@ -866,7 +976,12 @@ body.hr-usermanagement-page .hr-cal-foot button:hover{color:#fff;background:rgba
       if (!(r.headers.get('Content-Type') || '').includes('application/json')) throw Error('The server did not confirm this change.');
       const d = await r.json();
       if (!r.ok || !d.ok) throw Error(d.message || 'Unable to delete employee.');
-      closeModal($('hrDeleteModal')); notify(d.message); await refresh(true);
+      closeModal($('hrDeleteModal'));
+      notify(
+          d.message || 'Employee deleted successfully.',
+          'success'
+      );
+       await refresh(true);
     } catch (err) { $('hrDelError').textContent = err.message; notify(err.message, 'error'); }
     finally { btn.disabled = false; }
   });
@@ -913,10 +1028,20 @@ body.hr-usermanagement-page .hr-cal-foot button:hover{color:#fff;background:rgba
   filter.addEventListener('submit', e => { e.preventDefault(); change(); });
   filter.querySelectorAll('select').forEach(s => s.addEventListener('change', change));
   filter.querySelector('input[name=search]').addEventListener('input', () => { clearTimeout(debounce); debounce = setTimeout(change, 250); });
-  $('hrReset').addEventListener('click', () => {
-    filter.querySelectorAll('input').forEach(i => { i.value = ''; });
-    filter.querySelectorAll('select').forEach(s => { s.selectedIndex = 0; s.dispatchEvent(new Event('change')); });
-  });
+$('hrReset').addEventListener('click', () => {
+
+    filter.querySelectorAll('input').forEach(input => {
+        input.value = '';
+    });
+
+    filter.querySelectorAll('select').forEach(select => {
+        select.selectedIndex = 0;
+    });
+
+    syncChoices();
+
+    change();
+});
   document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(timer); ctl?.abort(); } else { refresh(); schedule(); } });
   window.addEventListener('online', () => refresh());
   window.addEventListener('pagehide', () => { clearTimeout(timer); ctl?.abort(); });

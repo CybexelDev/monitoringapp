@@ -101,7 +101,99 @@ body.hr-dash-page .hd-ann span{color:#8f8a9d;font-size:10px}
 @media(max-width:860px){body.hr-dash-page .hd-grid{grid-template-columns:1fr}}
 @media(max-width:560px){body.hr-dash-page .dashboard-header{padding:22px 18px}body.hr-dash-page .hd-stat{padding:14px;gap:10px}body.hr-dash-page .hd-ico{flex-basis:38px;width:38px;height:38px}body.hr-dash-page .hd-stat b{font-size:22px}body.hr-dash-page .hd-card{padding:15px}body.hr-dash-page .hd-stats{gap:10px}}
 
+/* =========================================================
+   HR DASHBOARD RESPONSIVE FIX
+   ========================================================= */
 
+body.hr-dash-page .hd-stat > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+body.hr-dash-page .hd-tag {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+body.hr-dash-page .hd-toggle {
+    max-width: 100%;
+    flex-wrap: wrap;
+}
+
+body.hr-dash-page .hd-item > div {
+    flex: 1;
+    min-width: 0;
+}
+
+/* Laptop and Tablet */
+
+@media (max-width: 1200px) {
+
+    body.hr-dash-page .hd-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Tablet */
+
+@media (max-width: 1000px) {
+
+    body.hr-dash-page .hd-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Mobile */
+
+@media (max-width: 768px) {
+
+    body.hr-dash-page .dashboard-header-content {
+        gap: 16px;
+    }
+
+    body.hr-dash-page .hd-head {
+        align-items: flex-start;
+    }
+
+    body.hr-dash-page .hd-item strong {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    body.hr-dash-page .hd-toggle button {
+        min-height: 36px;
+    }
+}
+
+/* Small Mobile */
+
+@media (max-width: 480px) {
+
+    body.hr-dash-page .hd-stats {
+        grid-template-columns: 1fr;
+    }
+
+    body.hr-dash-page .hd-card {
+        padding: 14px;
+    }
+
+    body.hr-dash-page .hd-item {
+        flex-wrap: wrap;
+    }
+
+    body.hr-dash-page .hd-item > div {
+        flex-basis: 100%;
+    }
+
+    body.hr-dash-page .hd-toggle {
+        width: 100%;
+    }
+
+    body.hr-dash-page .hd-toggle button {
+        flex: 1;
+    }
+}
 </style>
 {% endblock %}
 
@@ -218,44 +310,173 @@ body.hr-dash-page .hd-ann span{color:#8f8a9d;font-size:10px}
   </section>
 </div>
 {% endblock %}
-
 {% block extra_js %}
 <script>
 (function () {
-  'use strict';
-  let pane = 'morning';
-  const apply = () => {
-    document.querySelectorAll('.hd-toggle button').forEach(b => b.classList.toggle('is-active', b.dataset.pane === pane));
-    document.querySelectorAll('.hd-pane').forEach(p => { p.hidden = p.dataset.paneBody !== pane; });
-  };
-  document.addEventListener('click', e => {
-    const b = e.target.closest('.hd-toggle button');
-    if (b) { pane = b.dataset.pane; apply(); }
-  });
-  window.lucide?.createIcons();
 
-  // Live refresh every 30 s (numbers and lists), keeps scroll and the selected Morning/Evening view.
-  let pending = null;
-  async function refresh() {
-    const cur = document.getElementById('hdRegion');
-    if (!cur || document.hidden || pending) return;
-    const ctl = new AbortController(); pending = ctl;
-    const timer = setTimeout(() => ctl.abort(), 12000);
-    try {
-      const r = await fetch(location.href, {credentials: 'same-origin', cache: 'no-store',
-        headers: {'Accept': 'text/html'}, signal: ctl.signal});
-      if (!r.ok || r.redirected) return;
-      const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
-      const next = doc.getElementById('hdRegion');
-      if (!next || next.innerHTML === cur.innerHTML) return;
-      const box = document.querySelector('.dashboard-box'), top = box ? box.scrollTop : 0;
-      cur.innerHTML = next.innerHTML;
-      if (box) box.scrollTop = top;
-      apply(); window.lucide?.createIcons();
-    } catch (_) {} finally { clearTimeout(timer); pending = null; }
-  }
-  setInterval(refresh, 30000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+    'use strict';
+
+    let pane = 'morning';
+    let pending = null;
+    let lastHTML = null;
+
+    function apply() {
+
+        document.querySelectorAll('.hd-toggle button')
+            .forEach(button => {
+
+                const active = button.dataset.pane === pane;
+
+                button.classList.toggle('is-active', active);
+                button.setAttribute('aria-pressed', String(active));
+            });
+
+        document.querySelectorAll('.hd-pane')
+            .forEach(panel => {
+                panel.hidden = panel.dataset.paneBody !== pane;
+            });
+    }
+
+    document.addEventListener('click', event => {
+
+        const button = event.target.closest('.hd-toggle button');
+
+        if (!button) return;
+
+        pane = button.dataset.pane;
+
+        apply();
+    });
+
+    async function refresh() {
+
+        const current = document.getElementById('hdRegion');
+
+        if (!current || document.hidden || pending) return;
+
+        const controller = new AbortController();
+
+        pending = controller;
+
+        const timeout = setTimeout(() => {
+            controller.abort();
+        }, 12000);
+
+        try {
+
+            const response = await fetch(window.location.href, {
+                method: 'GET',
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: {
+                    'Accept': 'text/html'
+                },
+                signal: controller.signal
+            });
+
+            if (response.redirected) return;
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+
+            const html = await response.text();
+
+            const doc = new DOMParser().parseFromString(
+                html,
+                'text/html'
+            );
+
+            const next = doc.getElementById('hdRegion');
+
+            if (!next || document.hidden) return;
+
+            const nextHTML = next.innerHTML;
+
+            if (nextHTML === lastHTML) return;
+
+            const box = document.querySelector('.dashboard-box');
+
+            const scrollTop = box ? box.scrollTop : 0;
+
+            current.innerHTML = nextHTML;
+
+            lastHTML = nextHTML;
+
+            // Update dashboard header date and user details.
+            const currentHeader = document.querySelector(
+                '.dashboard-header p'
+            );
+
+            const nextHeader = doc.querySelector(
+                '.dashboard-header p'
+            );
+
+            if (currentHeader && nextHeader) {
+                currentHeader.textContent = nextHeader.textContent;
+            }
+
+            apply();
+
+            window.lucide?.createIcons();
+
+            if (box) {
+                box.scrollTop = scrollTop;
+            }
+
+        } catch (error) {
+
+            if (error.name !== 'AbortError') {
+                console.error('HR Dashboard update failed:', error);
+            }
+
+        } finally {
+
+            clearTimeout(timeout);
+
+            pending = null;
+        }
+    }
+
+    function initialize() {
+
+        const region = document.getElementById('hdRegion');
+
+        if (!region) return;
+
+        lastHTML = region.innerHTML;
+
+        apply();
+
+        window.lucide?.createIcons();
+
+        setInterval(refresh, 30000);
+
+        window.addEventListener('focus', refresh);
+
+        window.addEventListener('online', refresh);
+
+        document.addEventListener('visibilitychange', () => {
+
+            if (!document.hidden) {
+                refresh();
+            }
+        });
+    }
+
+    if (document.readyState === 'loading') {
+
+        document.addEventListener(
+            'DOMContentLoaded',
+            initialize,
+            { once: true }
+        );
+
+    } else {
+
+        initialize();
+    }
+
 })();
 </script>
 {% endblock %}

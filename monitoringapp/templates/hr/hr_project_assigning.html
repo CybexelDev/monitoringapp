@@ -122,10 +122,6 @@ body.master-projects-page .finance-select-option[aria-selected=true]:after{conte
 body.master-projects-page .finance-select-option.is-active{box-shadow:inset 0 0 0 1px #9970d14d}
 body.master-projects-page .finance-select-option:hover{background-color:#7952ae26}
 body.master-projects-page .finance-select-option[aria-disabled=true]{opacity:.4;cursor:default}
-body.master-projects-page .finance-toast-stack{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:min(370px,calc(100vw - 36px));z-index:100020;display:grid;gap:10px;pointer-events:none}
-body.master-projects-page .finance-toast{display:flex;align-items:center;gap:12px;background:#21172f;border:1px solid #7950ae;border-radius:12px;padding:13px 16px;color:#eee5fc;font-size:13px;line-height:1.5;box-shadow:0 12px 35px #0006;pointer-events:auto}
-body.master-projects-page .finance-toast span{flex:1;min-width:0;overflow-wrap:anywhere}
-body.master-projects-page .finance-toast button{background:transparent;border:0;color:#d7c4f0;font-size:22px;min-width:30px;min-height:32px;cursor:pointer}
 body.master-projects-page :is(button,a,input,textarea):focus-visible{outline:2px solid #b99aee;outline-offset:3px}
 
 
@@ -151,7 +147,81 @@ body.master-projects-page :is(button,a,input,textarea):focus-visible{outline:2px
 :is(#mpEditDialog,#mpViewDialog,#mpDeleteDialog) .dialog-head>.icon{background:#ffffff04!important;border-color:#ffffff12!important;color:#95899f!important}
 :is(#mpEditDialog,#mpViewDialog,#mpDeleteDialog)::backdrop{background:#05040999!important;backdrop-filter:blur(7px)}
 @media(max-width:600px){:is(#mpEditDialog,#mpViewDialog,#mpDeleteDialog) .dialog-head{padding:22px 18px;min-height:115px}:is(#mpEditDialog,#mpViewDialog,#mpDeleteDialog) :is(#mpEditor,.project-popup-body){padding:22px 18px}:is(#mpViewDialog,#mpDeleteDialog) .dialog-inner>.dialog-footer{padding:18px!important}:is(#mpEditDialog,#mpViewDialog,#mpDeleteDialog) .project-popup-badge{width:44px;height:44px;flex-basis:44px;border-radius:13px}:is(#mpEditDialog,#mpViewDialog,#mpDeleteDialog) .project-popup-title h2{font-size:20px}.project-popup-subtitle{font-size:11px}.project-popup-eyebrow{font-size:9px;letter-spacing:1.5px}}
+/* HR PROJECTS - RESPONSIVE SAFEGUARDS */
 
+.mp .assignment-head {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.mp .project-popup-title > div {
+    min-width: 0;
+}
+
+.mp .pagination > div {
+    flex-wrap: wrap;
+    max-width: 100%;
+}
+
+@media (max-width: 768px) {
+
+    .mp .actions .icon {
+        width: 44px;
+        height: 44px;
+        flex-basis: 44px;
+    }
+
+    .mp th:nth-child(7) {
+        width: 175px;
+    }
+
+    .mp .project-filters .search input {
+        font-size: 16px;
+    }
+
+    .mp .project-filters .filter-field select {
+        font-size: 16px;
+    }
+
+    .mp .assign-button,
+    .mp .pagination .btn,
+    .mp .project-filters .reset-filter {
+        min-height: 44px;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .mp .assignment-panel {
+        align-items: stretch;
+    }
+
+    .mp .assign-button {
+        width: 100%;
+    }
+
+    .mp .project-popup-title {
+        gap: 10px;
+    }
+
+    .mp .project-popup-title h2 {
+        font-size: 18px !important;
+    }
+
+    .mp .mp-calendar {
+        padding: 8px;
+    }
+
+    .mp .mp-calendar-days button {
+        min-width: 0;
+        min-height: 32px;
+    }
+
+    .mp .dialog-footer .btn {
+        min-width: 0;
+        white-space: normal;
+    }
+}
 </style>{% endblock %}
 {% block content %}
 <section class="dashboard-box mp" id="masterProjectRoot" data-list-url="{% url 'hr_project_assigning' %}">
@@ -180,7 +250,7 @@ body.master-projects-page :is(button,a,input,textarea):focus-visible{outline:2px
 <dialog id="mpEditDialog" aria-labelledby="mpEditHeading"><div class="dialog-inner"><div class="dialog-head"><div class="project-popup-title"><span class="project-popup-badge" aria-hidden="true"><i data-lucide="folder-plus"></i></span><div><span class="project-popup-eyebrow">PROJECT MANAGEMENT</span><h2 id="mpEditHeading">Assign Project</h2><p class="project-popup-subtitle">Create or update a project assignment.</p></div></div><button class="icon" type="button" data-close aria-label="Close"><i data-lucide="x" aria-hidden="true"></i></button></div><form id="mpEditor" method="post" enctype="multipart/form-data" action="{% url 'hr_project_assigning' %}">{% csrf_token %}<div class="form-grid">
 <div class="field"><label for="mpDepartment">Department</label><select name="department" id="mpDepartment" required><option value="">Choose department</option>{% for dept in departments %}<option value="{{ dept.pk }}">{{ dept.name }}</option>{% endfor %}</select></div>
 <div class="field"><label for="mpOwner">Responsible Team Lead</label><select name="assigned_by" id="mpOwner" required><option value="">Choose department first</option></select></div><div class="field"><label for="mpAssignee">Assign to</label><select name="assign_to" id="mpAssignee" required><option value="">Choose department first</option></select></div>
-<p class="hint full">The responsible lead owns this project assignment. Master Admin actions are recorded separately.</p>
+<p class="hint full">The responsible lead owns this project assignment.</p>
 <div class="field full"><label for="mpName">Project name</label><input id="mpName" name="work_name" maxlength="255" required></div><div class="field"><label for="mpType">Work type</label><select id="mpType" name="work_type" required><option value="Client">Client</option><option value="Company">Company</option><option value="Other">Other</option></select></div><div class="field"><label for="mpCategory">Category</label><input id="mpCategory" name="category" maxlength="255"></div>
 <div class="field full"><label for="mpDescription">Description</label><textarea id="mpDescription" name="description" rows="3"></textarea></div><div class="field"><label id="mpDeadlineLabel" for="mpDateToggle">Deadline</label><div class="mp-date-picker" id="mpDatePicker">
 <input id="mpDeadline" name="deadline" type="hidden">
@@ -195,7 +265,7 @@ body.master-projects-page :is(button,a,input,textarea):focus-visible{outline:2px
 <div class="field"><label for="mpFiles">Add files</label><input id="mpFiles" name="upload_file[]" type="file" multiple></div><div class="field"><label for="mpImages">Add images</label><input id="mpImages" name="upload_image[]" type="file" accept="image/*" multiple></div><p class="hint full">Maximum 10 new attachments, 10 MB each. Existing attachments stay when editing.</p></div><div id="mpErrors" class="error" role="alert"></div><div class="dialog-footer"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit" id="mpSave">Assign project</button></div></form></div></dialog>
 <dialog id="mpViewDialog" aria-labelledby="mpViewHeading"><div class="dialog-inner"><div class="dialog-head"><div class="project-popup-title"><span class="project-popup-badge" aria-hidden="true"><i data-lucide="eye"></i></span><div><span class="project-popup-eyebrow">PROJECT MANAGEMENT</span><h2 id="mpViewHeading">Project details</h2><p class="project-popup-subtitle">Review project information and attachments.</p></div></div><button class="icon" type="button" data-close aria-label="Close"><i data-lucide="x" aria-hidden="true"></i></button></div><div class="project-popup-body"><div id="mpViewBody" class="view-data"></div><div id="mpViewFiles" class="view-files"></div></div><div class="dialog-footer"><button type="button" class="btn" data-close>Close</button></div></div></dialog>
 <dialog id="mpDeleteDialog" aria-labelledby="mpDeleteHeading"><div class="dialog-inner"><div class="dialog-head"><div class="project-popup-title"><span class="project-popup-badge" aria-hidden="true"><i data-lucide="trash-2"></i></span><div><span class="project-popup-eyebrow">PROJECT MANAGEMENT</span><h2 id="mpDeleteHeading">Delete project?</h2><p class="project-popup-subtitle">Confirm removal of this project assignment.</p></div></div><button class="icon" type="button" data-close aria-label="Close"><i data-lucide="x" aria-hidden="true"></i></button></div><div class="project-popup-body"><p id="mpDeleteText" class="view-text"></p><p class="hint">This removes the project assignment.</p><div class="error" id="mpDeleteError" role="alert"></div></div><div class="dialog-footer"><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn danger" id="mpConfirmDelete">Delete project</button></div></div></dialog>
-<div id="mpFeedback" role="status" hidden></div></section>
+</section>
 {% endblock %}
 {% block extra_js %}
 <script>
@@ -203,17 +273,6 @@ body.master-projects-page :is(button,a,input,textarea):focus-visible{outline:2px
 (() => {
  'use strict';
  if(window.masterFinanceEnhancements)return;window.masterFinanceEnhancements=true;
- function localToast(message,type='success'){
-  const host=document.querySelector('dialog[open]')||document.body;
-  let stack=host.querySelector(':scope > .finance-toast-stack');
-  if(!stack){stack=document.createElement('div');stack.className='finance-toast-stack';host.append(stack);}
-  const box=document.createElement('div'),text=document.createElement('span'),dismiss=document.createElement('button');
-  box.className='finance-toast';box.setAttribute('role',type==='error'?'alert':'status');text.textContent=String(message);dismiss.type='button';dismiss.textContent='×';dismiss.setAttribute('aria-label','Dismiss notification');
-  let timer;const remove=()=>{clearTimeout(timer);box.remove();if(!stack.children.length)stack.remove();};const start=()=>{clearTimeout(timer);timer=setTimeout(remove,7000);};dismiss.addEventListener('click',remove);box.addEventListener('mouseenter',()=>clearTimeout(timer));box.addEventListener('mouseleave',start);box.addEventListener('focusin',()=>clearTimeout(timer));box.addEventListener('focusout',start);box.append(text,dismiss);if(stack.children.length>=3)stack.firstChild.remove();stack.append(box);start();
- }
- const sharedToast=typeof window.showToast==='function'?window.showToast:null;
- window.masterFinanceToast=(message,type='success')=>{if(!document.querySelector('dialog[open]')&&sharedToast){try{sharedToast(message,type);return;}catch(_){}}localToast(message,type);};
- window.showToast=window.masterFinanceToast;
  let current=null,active=-1,counter=0,typed='',typeTimer;
  const entries=new Set();
  function sync(entry){const text=entry.select.selectedOptions[0]?.textContent.trim()||'Select';if(entry.text.textContent!==text)entry.text.textContent=text;if(entry.button.disabled!==entry.select.disabled)entry.button.disabled=entry.select.disabled;entry.button.setAttribute('aria-required',String(entry.select.required));}
@@ -243,7 +302,11 @@ body.master-projects-page :is(button,a,input,textarea):focus-visible{outline:2px
  let queued=false;const queue=()=>{if(queued)return;queued=true;queueMicrotask(()=>{queued=false;init();});};
  new MutationObserver(queue).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
  document.addEventListener('pointerdown',event=>{if(current&&!current.button.contains(event.target)&&!current.menu.contains(event.target))close();});document.addEventListener('scroll',event=>{if(current&&!current.menu.contains(event.target))close();},true);window.addEventListener('resize',close);document.addEventListener('reset',()=>setTimeout(init,0));
- document.addEventListener('close',event=>{const dialog=event.target;dialog.querySelectorAll?.(':scope > .finance-toast-stack').forEach(stack=>document.body.append(stack));if(current&&dialog.contains(current.select))close();},true);
+document.addEventListener('close', event => {
+    if (current && event.target.contains(current.select)) {
+        close();
+    }
+}, true);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
 
@@ -259,23 +322,40 @@ body.master-projects-page :is(button,a,input,textarea):focus-visible{outline:2px
  let pending=null,pagePaused=false,sessionExpired=false,listSignature='',summarySignature='',returnFocus=null;
  const items=()=>JSON.parse(document.getElementById('mpProjectData').textContent);
  const icons=()=>{if(window.lucide)window.lucide.createIcons();};
- let toastTimer;
- const toast=(message,type='success')=>{
-  const host=document.getElementById('toastContainer')||document.getElementById('toast-container');
-  const active=[edit,view,del].find(dialog=>dialog.open);
-  // Native dialogs occupy the top layer; put feedback in that layer too.
-  if(host){(active||document.body).append(host);}
-  if((!active||host)&&typeof window.showToast==='function'){try{window.showToast(message,type);return;}catch(_){}}
-  const el=document.getElementById('mpFeedback');
-  (active||document.body).append(el);el.textContent=message;el.hidden=false;
-  el.setAttribute('role',type==='error'?'alert':'status');
-  el.style.cssText='position:fixed;right:20px;bottom:20px;z-index:99999;max-width:calc(100vw - 40px);padding:14px 18px;border:1px solid '+(type==='error'?'#b76678':'#8161a5')+';border-radius:12px;background:#241b30;color:#fff;font:12px/1.6 system-ui';
-  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.hidden=true;},5000);
- };
- [edit,view,del].forEach(dialog=>dialog.addEventListener('close',()=>{
-  const host=document.getElementById('toastContainer')||document.getElementById('toast-container');if(host&&dialog.contains(host))document.body.append(host);
-  const feedback=document.getElementById('mpFeedback');if(dialog.contains(feedback))document.body.append(feedback);
- }));
+/* COMMON TOAST NOTIFICATION */
+
+const toast = (message, type = 'success') => {
+
+    const host = document.getElementById('toastContainer');
+
+    const active = [edit, view, del].find(
+        dialog => dialog.open
+    );
+
+    if (host) {
+        (active || document.body).append(host);
+    }
+
+    if (typeof window.showToast === 'function') {
+        window.showToast(message, type);
+    } else {
+        console.warn(message);
+    }
+};
+
+[edit, view, del].forEach(dialog => {
+
+    dialog.addEventListener('close', () => {
+
+        const host = document.getElementById(
+            'toastContainer'
+        );
+
+        if (host && dialog.contains(host)) {
+            document.body.append(host);
+        }
+    });
+});
  const anyOpen=()=>edit.open||view.open||del.open;
  let savedOverflow='';
  function show(dialog){returnFocus=document.activeElement;const main=document.getElementById('adminMain');savedOverflow=main.style.overflow;main.style.overflow='hidden';dialog.showModal();}
@@ -327,7 +407,10 @@ try{response=await fetch(url,{method,body:method==='POST'?data:null,credentials:
  catch(error){throw new Error(error.name==='TimeoutError'?'The request timed out. Check the project list before retrying.':'Connection interrupted. Check the project list before retrying.');}
   const text=await response.text();let result=null;
   try{result=JSON.parse(text);}catch{}
-  if(response.redirected)throw new Error('Your session changed. Sign in to Master Admin again.');
+  if(response.redirected)
+throw new Error(
+    'Your session changed. Sign in to the HR portal again.'
+);
   if(!result){
    if(response.status===403)throw new Error('Access or CSRF verification failed. Reload this page and sign in again if needed.');
    if(response.status===404)throw new Error('The project or action URL was not found. Refresh the project list.');
@@ -335,8 +418,21 @@ try{response=await fetch(url,{method,body:method==='POST'?data:null,credentials:
    throw new Error('The server returned an unexpected response (HTTP '+response.status+').');
   }
   if(!response.ok||result.ok!==true){
-   const detail=Object.entries(result.errors||{}).map(([field,entries])=>field+': '+entries.map(x=>x.message).join(' ')).join('\n');
-   throw new Error(detail||result.message||'Unable to save the project.');
+const detail = Object.entries(result.errors || {})
+    .map(([field, entries]) => {
+
+        const messages = Array.isArray(entries)
+            ? entries
+            : [entries];
+
+        return field + ': ' + messages.map(item =>
+            typeof item === 'string'
+                ? item
+                : item?.message || 'Invalid value'
+        ).join(' ');
+
+    }).join('\n');
+    throw new Error(detail||result.message||'Unable to save the project.');
   }
   return result;
  }
@@ -361,7 +457,9 @@ try{response=await fetch(url,{method,body:method==='POST'?data:null,credentials:
  document.getElementById('mpClearDate').addEventListener('click',()=>selectDeadline(''));
  document.getElementById('mpTodayDate').addEventListener('click',()=>selectDeadline(dateISO(new Date())));
  datePicker.addEventListener('keydown',event=>{if(event.key==='Escape'&&!datePanel.hidden){event.preventDefault();event.stopPropagation();closeCalendar(true);}});
- dateDays.addEventListener('keydown',event=>{const button=event.target.closest('[data-date]');if(!button)return;const steps={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7};if(!(event.key in steps))return;event.preventDefault();const target=parseDate(button.dataset.date);target.setDate(target.getDate()+steps[event.key]);if(target.getFullYear()<1||target.getFullYear()>9999)return;if(target.getMonth()!==dateMonth.getMonth()||target.getFullYear()!==dateMonth.getFullYear()){dateMonth=new Date(target);dateMonth.setDate(1);drawCalendar();}Array.from(dateDays.querySelectorAll('button')).find(day=>day.dataset.date===dateISO(target))?.focus();});
+ dateDays.addEventListener('keydown',event=>{const button=event.target.closest('[data-date]');if(!button)return;const steps={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7};if(!(event.key in steps))return;event.preventDefault();const target=parseDate(button.dataset.date);
+ if (!target) return;
+ target.setDate(target.getDate()+steps[event.key]);if(target.getFullYear()<1||target.getFullYear()>9999)return;if(target.getMonth()!==dateMonth.getMonth()||target.getFullYear()!==dateMonth.getFullYear()){dateMonth=new Date(target);dateMonth.setDate(1);drawCalendar();}Array.from(dateDays.querySelectorAll('button')).find(day=>day.dataset.date===dateISO(target))?.focus();});
  document.addEventListener('click',event=>{if(!datePanel.hidden&&!datePicker.contains(event.target))closeCalendar();});
  edit.addEventListener('close',()=>closeCalendar());
  syncDeadline();
@@ -390,8 +488,8 @@ try{response=await fetch(url,{method,body:method==='POST'?data:null,credentials:
   if(button.dataset.action==='edit')setup(item,row);if(button.dataset.action==='view')showDetails(item);
   if(button.dataset.action==='delete'){deleting=row.dataset.delete;document.getElementById('mpDeleteText').textContent=item.work_name;document.getElementById('mpDeleteError').textContent='';show(del);}
  });
- editor.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;busy=true;++latest;save.disabled=true;errors.textContent='';let result;try{result=await post(editor.getAttribute('action'),new FormData(editor));edit.close();toast(result.message);}catch(err){errors.textContent=err.message;toast(err.message,'error');}finally{busy=false;save.disabled=false;}if(result)try{await refresh();}catch(err){toast('Saved successfully. '+err.message,'warning');}});
- confirm.addEventListener('click',async()=>{if(busy||!deleting)return;busy=true;++latest;confirm.disabled=true;let result;try{result=await post(deleting,new FormData(),'DELETE');del.close();toast(result.message);}catch(err){document.getElementById('mpDeleteError').textContent=err.message;toast(err.message,'error');}finally{busy=false;confirm.disabled=false;}if(result)try{await refresh();}catch(err){toast('Deleted successfully. '+err.message,'warning');}});
+ editor.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;busy=true;++latest;save.disabled=true;errors.textContent='';let result;try{result=await post(editor.getAttribute('action'),new FormData(editor));edit.close();toast(result.message || 'Project saved successfully.', 'success');}catch(err){errors.textContent=err.message;toast(err.message,'error');}finally{busy=false;save.disabled=false;}if(result)try{await refresh();}catch(err){toast('Saved successfully. '+err.message,'warning');}});
+ confirm.addEventListener('click',async()=>{if(busy||!deleting)return;busy=true;++latest;confirm.disabled=true;let result;try{result=await post(deleting,new FormData(),'DELETE');del.close();toast(result.message || 'Project deleted successfully.', 'success');}catch(err){document.getElementById('mpDeleteError').textContent=err.message;toast(err.message,'error');}finally{busy=false;confirm.disabled=false;}if(result)try{await refresh();}catch(err){toast('Deleted successfully. '+err.message,'warning');}});
  document.getElementById('mpReset').addEventListener('click',async()=>{
   if(busy||anyOpen())return;
   const button=document.getElementById('mpReset');button.disabled=true;
@@ -404,7 +502,7 @@ try{response=await fetch(url,{method,body:method==='POST'?data:null,credentials:
  filters.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;const url=new URL(root.dataset.listUrl,location.origin);for(const [key,value] of new FormData(filters))if(value)url.searchParams.set(key,value);try{await refresh(url,true);}catch(err){toast(err.message,'error');}});
  window.addEventListener('popstate',async()=>{current=new URL(location.href);for(const key of ['q','department','status','priority'])filters.elements.namedItem(key).value=current.searchParams.get(key)||'';try{await refresh();}catch(err){toast(err.message,'error');}});
  async function poll(){if(pagePaused||sessionExpired||pending||document.hidden||anyOpen()||busy||polling)return;polling=true;try{await refresh();}catch{}finally{polling=false;}}
- setInterval(poll,20000);window.addEventListener('online',poll);
+ setInterval(poll,20000);window.addEventListener('online',poll);window.addEventListener('focus', poll);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){++latest;pending?.abort();pending=null;}else poll();});
  window.addEventListener('pagehide',()=>{pagePaused=true;++latest;pending?.abort();pending=null;});
  window.addEventListener('pageshow',()=>{pagePaused=false;poll();});icons();

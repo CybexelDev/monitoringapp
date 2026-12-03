@@ -1643,9 +1643,6 @@ html.note-delete-open,body.note-delete-open,.note-delete-open .dashboard-box{ove
     height: 14px !important;
 }
 
-/* Keep the existing bottom-right toast position on this page, including mobile. */
-@media(max-width:600px){#toastContainer{top:auto;bottom:16px;right:16px;left:16px;}}
-
 .notepad-form,.saved-notes-section,.saved-note,.saved-note-main,.saved-note-content{min-width:0;max-width:100%;}
 .saved-note-title,.note-preview,#noteViewContent{overflow-wrap:anywhere;}
 .note-search-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;}
@@ -1654,7 +1651,6 @@ html.note-delete-open,body.note-delete-open,.note-delete-open .dashboard-box{ove
 .notes-grid{max-height:65vh;max-height:65dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#827395 transparent;}
 #noteEditDialog,#noteViewDialog{box-sizing:border-box;width:min(680px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;}
 #noteEditForm textarea{max-width:100%;min-height:120px;max-height:45dvh;resize:vertical;}
-.note-live-toast{position:fixed;bottom:20px;right:20px;z-index:200000;padding:14px 18px;background:#241a33;color:#fff;border:1px solid #79618d;border-radius:12px;max-width:calc(100vw - 40px);}
 @media(max-width:640px){.notes-grid{grid-template-columns:1fr!important;padding:12px!important;}.saved-note{flex-wrap:wrap;gap:12px;}.saved-note-actions{margin-left:auto;}.note-search-tools>*{min-height:44px;}.note-search-tools input,.note-search-tools select,#noteEditor input,#noteEditor textarea,#noteEditForm input,#noteEditForm textarea{font-size:16px;}.note-search-tools select{flex:1 1 150px;}.notepad-pagination{flex-wrap:wrap;gap:10px;}#noteEditDialog,#noteViewDialog{padding:16px;}}
 
 .tl-note-select { position:relative; width:100%; min-width:0; }
@@ -1724,6 +1720,74 @@ html.note-delete-open,body.note-delete-open,.note-delete-open .dashboard-box{ove
 :is(#noteViewDialog,#noteEditDialog) .note-edit-actions{display:flex;flex-wrap:wrap;gap:10px;}
 @media(max-width:640px){#noteViewDialog,#noteEditDialog{padding:18px;max-height:calc(100dvh - 24px);}#noteEditForm input:not([type="hidden"]),#noteEditForm textarea{font-size:16px;}.note-edit-actions button{min-height:44px;}}
 
+
+body.admin-notepad-page .dashboard-box {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.notepad-new-button,
+.notepad-save {
+    box-sizing: border-box;
+}
+
+.note-editor-status {
+    flex-wrap: wrap;
+}
+
+.notepad-hero-content > div:first-child {
+    min-width: 0;
+}
+
+@media (max-width: 768px) {
+
+    .saved-notes-section .saved-note-actions button {
+        width: 44px !important;
+        height: 44px !important;
+        min-width: 44px;
+        min-height: 44px;
+        flex-basis: 44px;
+    }
+
+    .note-search-tools input,
+    .notepad-input,
+    .notepad-textarea {
+        font-size: 16px;
+    }
+
+    .pagination-button {
+        min-height: 44px;
+    }
+
+    .note-edit-close {
+        min-width: 44px;
+        min-height: 44px;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .note-editor-tools {
+        align-items: stretch;
+    }
+
+    .note-editor-tools button {
+        width: 100%;
+    }
+
+    .note-delete-buttons {
+        flex-wrap: wrap;
+    }
+
+    .note-delete-buttons button {
+        flex: 1;
+    }
+
+    .saved-note-title {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
 </style>
 {% endblock %}
 {% block content %}
@@ -1875,17 +1939,14 @@ html.note-delete-open,body.note-delete-open,.note-delete-open .dashboard-box{ove
 
                             <!-- NEW NOTE -->
 
-                            <a
-                                href="{% url 'hr_notepad' %}"
-                                class="notepad-new-button"
-                            >
-
-                                <i data-lucide="plus">
-</i>
-
-                                New Note
-
-                            </a>
+                            <button
+    type="button"
+    id="newNoteButton"
+    class="notepad-new-button"
+>
+    <i data-lucide="plus"></i>
+    New Note
+</button>
 
                             <!-- SAVE -->
 
@@ -2144,7 +2205,8 @@ html.note-delete-open,body.note-delete-open,.note-delete-open .dashboard-box{ove
 {% endblock %}
 {% block extra_js %}
 <script>if(window.lucide)lucide.createIcons();</script>
-<script>if(typeof window.showToast!=="function"){window.showToast=(message,type)=>{const n=document.createElement('div');n.className='note-live-toast';n.textContent=message;(document.querySelector('dialog[open]')||document.body).append(n);setTimeout(()=>n.remove(),5000);};}</script>
+
+
 <script>
 let pendingNoteDeleteForm = null;
 let noteDeleteTrigger = null;
@@ -2202,6 +2264,30 @@ document.addEventListener("keydown", function (event) {
     const state = document.getElementById('noteSaveState');
     const feedback = document.getElementById('noteToolFeedback');
     let baseline = JSON.stringify([title.value, content.value]);
+    document.getElementById('newNoteButton')
+    .addEventListener('click', () => {
+
+        if (window.noteLiveBusy) return;
+
+        if (hasChanges()) {
+            window.showToast(
+                'Please save or clear your current draft first.',
+                'warning'
+            );
+            return;
+        }
+
+        title.value = '';
+        content.value = '';
+        content.setCustomValidity('');
+
+        baseline = JSON.stringify(['', '']);
+
+        feedback.textContent = '';
+
+        updateWordCount();
+        title.focus();
+    });
     form.addEventListener("reset",()=>setTimeout(()=>{baseline=JSON.stringify([title.value,content.value]);saving=false;updateWordCount();},0));
     let saving = false;
 
@@ -2221,20 +2307,6 @@ document.addEventListener("keydown", function (event) {
         });
     });
 
-    form.addEventListener('submit', event => {
-        if (saving) {
-            event.preventDefault();
-            return;
-        }
-        content.setCustomValidity(content.value.trim() ? '' : 'Write some content before saving.');
-        if (!form.reportValidity()) {
-            event.preventDefault();
-            return;
-        }
-        saving = true;
-        form.querySelector('button[type="submit"]').disabled = true;
-        state.textContent = 'Saving…';
-    });
 
     window.addEventListener('beforeunload', event => {
         if (hasChanges() && !saving) {
@@ -2279,13 +2351,6 @@ document.addEventListener("keydown", function (event) {
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
 
-    const originalDelete = window.submitNoteDelete;
-    window.submitNoteDelete = () => {
-        if (hasChanges() && !confirm('Discard unsaved edits and delete this note?')) return;
-        saving = true;
-        originalDelete();
-    };
-
     updateWordCount();
 })();
 </script>
@@ -2301,11 +2366,22 @@ document.addEventListener("keydown", function (event) {
     let busy = false;
     let trigger = null;
 
-    function closePopup() {
-        if (busy || window.noteLiveBusy) return;
-        dialog.close();
+function closePopup() {
+    if (busy || window.noteLiveBusy) return;
+
+    if (
+        JSON.stringify([title.value, content.value])
+        !== baseline
+    ) {
+        window.showToast(
+            'Please save or revert your changes before closing.',
+            'warning'
+        );
+        return;
     }
 
+    dialog.close();
+}
     document.getElementById('closeNoteEdit').addEventListener('click', closePopup);
     document.getElementById('cancelNoteEdit').addEventListener('click', closePopup);
     dialog.addEventListener('cancel', event => {
@@ -2358,79 +2434,6 @@ document.addEventListener("keydown", function (event) {
         }
     });
 
-    function updateCard(data) {
-        const card = trigger?.isConnected ? trigger.closest('.saved-note') : null;
-        if (!card) return;
-        card.querySelector('.saved-note-title').textContent = data.title;
-        card.querySelector('.note-preview').textContent = data.content.length > 100
-            ? data.content.slice(0, 99) + '…' : data.content;
-        card.querySelector('.note-updated').textContent = data.updated_at;
-        document.getElementById('note-title-' + data.id).textContent = JSON.stringify(data.title);
-        document.getElementById('note-content-' + data.id).textContent = JSON.stringify(data.content);
-        trigger.setAttribute('aria-label', 'Edit ' + data.title);
-    }
-
-    async function refreshSavedList() {
-        // Refresh this section only, preserving the main form's unsaved draft.
-        try {
-            const response = await fetch(window.location.href, { credentials: 'same-origin' });
-            if (!response.ok) return;
-            const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
-            const next = doc.querySelector('.saved-notes-section');
-            if (next) {
-                document.querySelector('.saved-notes-section').replaceWith(next);
-                if (window.lucide) lucide.createIcons();
-            }
-        } catch {
-            // Saving succeeded; retain the card updated directly above.
-        }
-    }
-
-    form.addEventListener('submit', async event => {
-        event.preventDefault();
-        if (busy) return;
-        content.setCustomValidity(content.value.trim() ? '' : 'Write some content before updating.');
-        if (!form.reportValidity()) return;
-        busy = true;
-        submit.disabled = true;
-        feedback.classList.remove('success');
-        feedback.textContent = 'Updating…';
-
-        try {
-            const response = await fetch(form.getAttribute('action'), {
-                method: 'POST',
-                body: new FormData(form),
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                credentials: 'same-origin'
-            });
-            if (!response.headers.get('content-type')?.includes('application/json')) {
-                throw new Error('Could not update. Check your login and try again.');
-            }
-            const data = await response.json();
-            if (!response.ok || !data.ok) {
-                throw new Error(data.message || 'Could not update this note.');
-            }
-            title.value = data.title;
-            content.value = data.content;
-            baseline = JSON.stringify([title.value, content.value]);
-            updateCard(data);
-            feedback.classList.add('success');
-            feedback.textContent = 'Note updated successfully.';
-            const toasts = document.getElementById('toastContainer');
-            if (toasts) document.body.appendChild(toasts);
-            dialog.close();
-            window.showToast('Note updated successfully.', 'success');
-            await refreshSavedList();
-            // Keep the next Update working after the saved-list DOM is replaced.
-            trigger = document.querySelector('[data-edit-note="' + data.id + '"]') || trigger;
-        } catch (error) {
-            feedback.textContent = error.message;
-            window.showToast(error.message, 'error');
-        } finally {
-            busy = false;
-            submit.disabled = false;
-        }
-    });
 })();
 </script>
 <script>
@@ -2484,21 +2487,121 @@ document.addEventListener("keydown", function (event) {
 <script>(() => {
  let busy=false,pending=null,generation=0,paused=false;
  const editor=document.getElementById('noteEditor');
- const notify=(message,type='success')=>{if(typeof window.showToast==='function'){window.showToast(message,type);return;}const n=document.createElement('div');n.textContent=message;n.className='note-live-toast';(document.querySelector('dialog[open]')||document.body).append(n);setTimeout(()=>n.remove(),5000);};
+
+const notify = (message, type = 'success') => {
+    if (typeof window.showToast === 'function') {
+        window.showToast(message, type);
+    } else {
+        console.warn('Toast unavailable:', message);
+    }
+};
+
  window.noteLiveToast=notify;
+ let lastNotesSignature = null;
  function sync(doc,replaceTools=false){
   window.tlCloseNoteSelects?.();
   const old=document.querySelector('.saved-notes-section'),fresh=doc.querySelector('.saved-notes-section');if(!old||!fresh)throw Error('Check your login and try again.');
+  const signature = JSON.stringify([
+    fresh.querySelector('.notes-grid')?.innerHTML,
+    fresh.querySelector('.notepad-pagination')?.innerHTML,
+    fresh.querySelector('.note-search-summary')?.textContent,
+    doc.querySelector('.note-count')?.textContent
+]);
+
+if (!replaceTools && signature === lastNotesSignature) {
+    return;
+}
+
+lastNotesSignature = signature;
   const pos=old.scrollTop,grid=old.querySelector('.notes-grid'),gridTop=grid?.scrollTop||0;
   if(!replaceTools){const tools=old.querySelector('.note-search-tools');fresh.querySelector('.note-search-tools')?.replaceWith(tools);}
   old.replaceWith(fresh);fresh.scrollTop=pos;const nextGrid=fresh.querySelector('.notes-grid');if(nextGrid)nextGrid.scrollTop=gridTop;
   const count=doc.querySelector('.note-count');if(count)document.querySelector('.note-count').innerHTML=count.innerHTML;
   window.lucide?.createIcons();window.initTLNoteSelects?.();
  }
- async function load(url=location.href,navigate=false){
-  if(busy||paused)return;pending?.abort();const c=new AbortController();pending=c;const seq=++generation,t=setTimeout(()=>c.abort(),12000);
-  try{const r=await fetch(url,{credentials:'same-origin',cache:'no-store',signal:c.signal});if(!r.ok)throw Error('Could not load notes.');const doc=new DOMParser().parseFromString(await r.text(),'text/html');if(seq!==generation)return;sync(doc,navigate);if(navigate===true)history.pushState({},'',url);}catch(e){if(navigate&&e.name!=='AbortError')notify(e.message,'error');}finally{clearTimeout(t);if(pending===c)pending=null;}
- }
+
+async function load(
+    url = location.href,
+    navigate = false,
+    force = false
+) {
+    if (busy || paused) return;
+
+    pending?.abort();
+
+    const c = new AbortController();
+    pending = c;
+
+    const seq = ++generation;
+
+    const t = setTimeout(() => c.abort(), 12000);
+
+    try {
+        const r = await fetch(url, {
+            credentials: 'same-origin',
+            cache: 'no-store',
+            signal: c.signal
+        });
+
+        if (!r.ok) {
+            throw Error('Could not load notes.');
+        }
+
+        const doc = new DOMParser().parseFromString(
+            await r.text(),
+            'text/html'
+        );
+
+        if (seq !== generation) return;
+
+        if (
+            !force &&
+            !navigate &&
+            (
+                document.hidden ||
+                document.querySelector(
+                    'dialog[open], #noteDeleteModal.open'
+                ) ||
+                document.activeElement?.closest(
+                    '.saved-notes-section'
+                )
+            )
+        ) {
+            return;
+        }
+
+        sync(doc, navigate);
+
+        if (navigate === true) {
+            history.pushState({}, '', url);
+        }
+
+    } catch (e) {
+
+        if (e.name !== 'AbortError') {
+
+            if (force) {
+                notify(
+                    'Note saved, but the list could not update. Please try refreshing.',
+                    'warning'
+                );
+            } else if (navigate) {
+                notify(e.message, 'error');
+            }
+
+        }
+
+    } finally {
+
+        clearTimeout(t);
+
+        if (pending === c) {
+            pending = null;
+        }
+
+    }
+} 
+
  async function save(form,deleting=false){
   if(busy)return;const content=form.querySelector('textarea[name="content"]');if(content)content.setCustomValidity(content.value.trim()?'':'Write some content before saving.');if(!form.reportValidity())return;
   busy=true;window.noteLiveBusy=true;generation++;pending?.abort();pending=null;
@@ -2511,13 +2614,34 @@ const r=await fetch(form.getAttribute('action')||location.href,deleting
   ?{method:'DELETE',credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest','X-CSRFToken':payload.get('csrfmiddlewaretoken')},signal:c.signal}
   :{method:'POST',body:payload,credentials:'same-origin',headers:{'X-Requested-With':'XMLHttpRequest'},signal:c.signal});
    let doc=null,message=deleting?'Note deleted successfully.':form===editor?'Note created successfully.':'Note updated successfully.';
-   if(r.headers.get('content-type')?.includes('application/json')){const data=await r.json();if(!r.ok||!data.ok)throw Error(data.message||'Could not save the note.');}
+if (
+    r.headers.get('content-type')
+        ?.includes('application/json')
+) {
+    const data = await r.json();
+
+    if (!r.ok || !data.ok) {
+        throw Error(
+            data.message || 'Could not save the note.'
+        );
+    }
+
+    message = data.message || message;
+}
    else {doc=new DOMParser().parseFromString(await r.text(),'text/html');const error=doc.querySelector('#noteLiveError')?.textContent.trim();const messages=[...doc.querySelectorAll('#noteLiveMessages [data-level]')];const failure=messages.find(n=>+n.dataset.level>=40);if(!r.ok||error||failure)throw Error(error||failure?.textContent.trim()||'Could not save the note.');const success=messages.find(n=>+n.dataset.level===25);if(!doc.querySelector('.saved-notes-section')||!success)throw Error('Save could not be confirmed. Check the list before retrying.');message=success.textContent.trim();}
    window.noteLiveBusy=false;
    if(deleting)closeNoteDeleteModal();else if(form===editor){form.reset();}else document.getElementById('noteEditDialog').close();
    if(doc){sync(doc,true);history.replaceState({},'',r.url||location.href);}
-   notify(message);busy=false;await load();
-  }catch(e){notify(e.name==='AbortError'?'Request timed out. Check the notes list before retrying; it may have saved.':e.message,'error');}
+
+   notify(message);
+
+busy = false;
+
+lastNotesSignature = null;
+
+await load(location.href, false, true);
+
+}catch(e){notify(e.name==='AbortError'?'Request timed out. Check the notes list before retrying; it may have saved.':e.message,'error');}
   finally{clearTimeout(timer);busy=false;window.noteLiveBusy=false;states.forEach(([n,disabled])=>n.disabled=disabled);deleteButtons.forEach(n=>n.disabled=false);}
  }
  document.addEventListener('submit',e=>{
@@ -2528,7 +2652,13 @@ const r=await fetch(form.getAttribute('action')||location.href,deleting
  document.addEventListener('click',e=>{const a=e.target.closest('.notepad-pagination a,.note-search-tools a');if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();load(a.href,true);});
  window.addEventListener('popstate',()=>load(location.href,'pop'));
  const poll=()=>{if(!busy&&!pending&&!document.hidden&&!document.querySelector('dialog[open],#noteDeleteModal.open')&&!document.activeElement?.closest('.saved-notes-section'))load();};
- setInterval(poll,15000);document.addEventListener('visibilitychange',poll);
+setInterval(poll, 15000);
+
+window.addEventListener('focus', poll);
+window.addEventListener('online', poll);
+
+document.addEventListener('visibilitychange', poll);
+
  window.addEventListener('pagehide',()=>{paused=true;generation++;pending?.abort();});window.addEventListener('pageshow',e=>{if(e.persisted){paused=false;poll();}});
 })();
 </script>

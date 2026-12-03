@@ -768,7 +768,108 @@ body.hr-dr-page .dr-main-area .dr-toolbar{display:grid;grid-template-columns:1fr
     }
     .dr-main-area .dr-tab svg {width:14px;height:14px;}
 }
+/* ===== FINAL HR DEPARTMENT RESPONSIVE FIX ===== */
 
+body.hr-dr-page .dr-dialog {
+    box-sizing: border-box;
+    max-width: calc(100vw - 24px);
+}
+
+body.hr-dr-page .dr-input,
+body.hr-dr-page .dr-form-group,
+body.hr-dr-page .dr-glass-select,
+body.hr-dr-page .dr-request-panel {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.dr-button svg,
+.dr-tab svg,
+.dr-stat-icon {
+    flex-shrink: 0;
+}
+
+.dr-glass-option > span:first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.dr-dialog .dr-form-footer {
+    gap: 10px;
+}
+
+.dr-glass-trigger:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.dr-dialog .dr-close {
+    width: 40px;
+    height: 40px;
+}
+
+@media (max-width: 1000px) {
+
+    body.hr-dr-page .dr-main-area .dr-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    body.hr-dr-page .dr-main-area .dr-search,
+    body.hr-dr-page .dr-filters .dr-glass-select {
+        grid-column: 1 / -1;
+    }
+
+    body.hr-dr-page .dr-toolbar .dr-button {
+        width: 100%;
+    }
+}
+
+@media (max-width: 768px) {
+
+    .dr-main-area .dr-tab,
+    .dr-view-icon,
+    .dr-dialog .dr-close {
+        min-height: 44px;
+    }
+
+    .dr-view-icon,
+    .dr-dialog .dr-close {
+        min-width: 44px;
+    }
+
+    .dr-dialog .dr-input,
+    .dr-glass-trigger,
+    .dr-search .dr-input {
+        font-size: 16px;
+    }
+
+    .dr-dialog .dr-form-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dr-dialog .dr-form-footer .dr-button {
+        flex: 1 1 auto;
+    }
+}
+
+@media (max-width: 380px) {
+
+    body.hr-dr-page .dr-main-area .dr-filters {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dr-dialog .dr-form-footer .dr-button {
+        width: 100%;
+        flex-basis: 100%;
+    }
+
+    .dr-main-area .dr-tab {
+        font-size: 10px;
+        gap: 3px;
+    }
+}
 </style>
 {% endblock %}
 {% block content %}
@@ -1241,15 +1342,15 @@ body.hr-dr-page .dr-main-area .dr-toolbar{display:grid;grid-template-columns:1fr
                FEEDBACK
             ====================================== */
 
-            function showFeedback(message, type = "") {
+function showFeedback(message, type = "") {
 
-                feedback.textContent = message;
+    feedback.textContent = type ? "" : message;
+    feedback.className = "dr-feedback";
 
-                feedback.className =
-                    "dr-feedback" + (type ? ` ${type}` : "");
-
-            }
-
+    if (message && type) {
+        window.showToast?.(message, type);
+    }
+}
 
             /* ======================================
                API HELPER
@@ -1571,6 +1672,7 @@ const requestTable = document.getElementById("drRequestTable");
 const searchInput = document.getElementById("drSearch");
 const statusFilter = document.getElementById("drStatusFilter");
 let activeSection = "inbox", listVersion = 0, searchTimer;
+let lastRequestSignature = null;
 function showTableMessage(message) {
     const row = document.createElement("tr");
     const cell = document.createElement("td");
@@ -1597,15 +1699,68 @@ function renderRequests(items) {
     }
 }
 async function loadRequests(silent = false) {
+
     const version = ++listVersion;
-    
-    if (!silent) showTableMessage("Loading requests...");
-    const params = new URLSearchParams({section:activeSection, search:searchInput.value.trim(), status:statusFilter.value});
+
+    if (!silent) {
+        lastRequestSignature = null;
+        showTableMessage("Loading requests...");
+    }
+
+    const params = new URLSearchParams({
+        section: activeSection,
+        search: searchInput.value.trim(),
+        status: statusFilter.value
+    });
+
     try {
-        const data = await fetchData(listURL + "?" + params.toString());
-        if (version === listVersion) renderRequests(data.requests);
-    } catch (error) { if (version === listVersion && !silent) showTableMessage(error.message || "Unable to load requests."); }
+
+        const data = await fetchData(
+            listURL + "?" + params.toString()
+        );
+
+        if (version !== listVersion) return;
+
+        const signature = JSON.stringify({
+            filters: params.toString(),
+            requests: data.requests
+        });
+
+        if (silent && signature === lastRequestSignature) {
+            return;
+        }
+
+        const wrapper = requestTable.closest(".table-wrapper");
+
+        const scrollLeft = wrapper?.scrollLeft || 0;
+        const scrollTop = wrapper?.scrollTop || 0;
+
+        renderRequests(data.requests);
+
+        lastRequestSignature = signature;
+
+        if (wrapper) {
+            wrapper.scrollLeft = scrollLeft;
+            wrapper.scrollTop = scrollTop;
+        }
+
+    } catch (error) {
+
+        if (version !== listVersion) return;
+
+        if (!silent) {
+            showTableMessage(
+                error.message || "Unable to load requests."
+            );
+
+            window.showToast?.(
+                error.message || "Unable to load requests.",
+                "error"
+            );
+        }
+    }
 }
+
 document.querySelectorAll(".dr-tab").forEach(tab => tab.addEventListener("click", () => {
     clearTimeout(searchTimer);
     document.querySelectorAll(".dr-tab").forEach(item => { item.classList.toggle("active", item === tab); item.setAttribute("aria-pressed", String(item === tab)); });
@@ -1631,7 +1786,17 @@ const detailURL = "{% url 'department_request_detail_api' 0 %}";
 const statusURL = "{% url 'department_request_status_api' 0 %}";
 let detailVersion = 0, detailId = null, updatingStatus = false;
 function requestURL(template, id) { return template.replace(/\/0\//, "/" + encodeURIComponent(id) + "/"); }
-function detailMessage(message, type = "") { detailsFeedback.textContent = message; detailsFeedback.className = "dr-feedback " + type; }
+
+function detailMessage(message, type = "") {
+
+    detailsFeedback.textContent = type ? "" : message;
+    detailsFeedback.className = "dr-feedback";
+
+    if (message && type) {
+        window.showToast?.(message, type);
+    }
+}
+
 function closeDetails() { if (updatingStatus || replying) return; ++detailVersion; detailsDialog.close(); }
 document.getElementById("drDetailsClose").addEventListener("click", closeDetails);
 detailsDialog.addEventListener("cancel", e => { e.preventDefault(); closeDetails(); });
@@ -1665,7 +1830,7 @@ async function openDetails(id, successMessage = "") {
     } catch(error) { if (version === detailVersion) detailMessage(error.message || "Unable to load details.", "error"); }
 }
 statusForm.addEventListener("submit", async e => {
-    e.preventDefault(); if (updatingStatus || statusForm.hidden) return;
+    e.preventDefault(); if (updatingStatus || replying || statusForm.hidden) return;
     if (reason.required && !reason.value.trim()) { detailMessage("Please enter a reason.", "error"); return; }
     if (!statusForm.reportValidity()) return;
     if (!window.confirm("Update this request to " + decision.value + "?")) return;
@@ -1695,8 +1860,15 @@ function renderActivity(data) {
 document.getElementById("drReplyForm").addEventListener("submit", async e => {
     e.preventDefault(); if(replying || updatingStatus) return;
     const input = document.getElementById("drReplyText"), button = document.getElementById("drReplySubmit");
-    if(!input.value.trim()) return;
-    const body = new FormData(); body.set("message",input.value.trim());
+if (!input.value.trim()) {
+    window.showToast?.(
+        "Please enter your reply.",
+        "warning"
+    );
+
+    input.focus();
+    return;
+}    const body = new FormData(); body.set("message",input.value.trim());
     replying = true; input.disabled = button.disabled = statusSubmit.disabled = true;
     try { const response = await fetch(requestURL(replyURL,detailId),{method:"POST",credentials:"same-origin",headers:{"X-CSRFToken":form.querySelector('[name="csrfmiddlewaretoken"]').value},body}); const data = await response.json(); if(!response.ok || !data.success) throw new Error(data.message || "Reply failed."); input.value = ""; await openDetails(detailId,"Reply sent."); } catch(e) { detailMessage(e.message,"error"); } finally { replying = false; input.disabled = button.disabled = statusSubmit.disabled = false; }
 });
@@ -1827,7 +1999,7 @@ form.addEventListener("submit", async function (event) {
             document.querySelector('.dr-tab[data-section="sent"]').click();
             if (window.lucide) lucide.createIcons();
 
-        }, 1200);
+       }, 0);
 
     } catch (error) {
 
@@ -1879,6 +2051,44 @@ document.addEventListener('DOMContentLoaded', () => {
     select.closest('dialog')?.addEventListener('close',()=>{if(menu.matches(':popover-open'))menu.hidePopover();});
     sync();
   }
+});
+</script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+    const toast = document.getElementById("toastContainer");
+
+    if (!toast) return;
+
+    const dialogs = [
+        document.getElementById("drDialog"),
+        document.getElementById("drDetails")
+    ].filter(Boolean);
+
+    function syncToast() {
+
+        const activeDialog = dialogs.find(
+            dialog => dialog.open
+        );
+
+        const target = activeDialog || document.body;
+
+        if (toast.parentElement !== target) {
+            target.appendChild(toast);
+        }
+    }
+
+    dialogs.forEach(dialog => {
+
+        new MutationObserver(syncToast).observe(dialog, {
+            attributes: true,
+            attributeFilter: ["open"]
+        });
+
+        dialog.addEventListener("close", syncToast);
+    });
+
+    syncToast();
 });
 </script>
 {% endblock %}
