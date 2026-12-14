@@ -746,7 +746,7 @@ body.admin-workspace .lh .table-wrapper{max-height:560px;border:0;border-radius:
             </div>
             <div class="system-status">
                 <span class="status-dot"></span>
-                <span>Read only</span>
+                <span>System Online</span>
             </div>
         </div>
     </section>
@@ -993,7 +993,7 @@ body.admin-workspace .lh .table-wrapper{max-height:560px;border:0;border-radius:
                 </table>
             </div>
         </div>
-
+<div class="leave-pager-slot">
         {% if page_obj.paginator.num_pages > 1 %}
         <div class="pager">
             <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} · {{ total }} requests</span>
@@ -1003,7 +1003,7 @@ body.admin-workspace .lh .table-wrapper{max-height:560px;border:0;border-radius:
             </div>
         </div>
         {% endif %}
-
+</div>
     </section>
 </div>
 <script>
@@ -1435,6 +1435,353 @@ document.addEventListener("DOMContentLoaded", function () {
     if (window.lucide) {
         window.lucide.createIcons();
     }
+});
+</script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const root = document.querySelector(".lh");
+    const form = root?.querySelector(".filter-bar");
+
+    if (!root || !form) return;
+
+    let currentUrl = new URL(window.location.href);
+    let request = null;
+    let searchTimer = null;
+    let syncing = false;
+    let sessionExpired = false;
+
+    const message = document.createElement("div");
+    message.className = "leave-live-message";
+    message.setAttribute("role", "status");
+    message.hidden = true;
+
+    root.querySelector(".report-card").before(message);
+
+    function notify(text = "") {
+        message.textContent = text;
+        message.hidden = !text;
+    }
+
+    // Build URL using selected filters
+
+    function buildFilterUrl() {
+
+        const url = new URL(form.action);
+        url.search = "";
+
+        for (const [key, value] of new FormData(form)) {
+
+            if (String(value).trim()) {
+                url.searchParams.set(key, value);
+            }
+        }
+
+        return url;
+    }
+
+    // Sync dropdowns and dates after navigation
+
+    function syncFilters(doc) {
+
+        const incoming = doc.querySelector(".lh .filter-bar");
+
+        if (!incoming) return;
+
+        syncing = true;
+
+        try {
+
+            for (const name of ["branch", "status", "from", "to", "q"]) {
+
+                const field = form.elements.namedItem(name);
+                const fresh = incoming.elements.namedItem(name);
+
+                if (!field || !fresh) continue;
+
+                field.value = fresh.value;
+
+                if (field.tagName === "SELECT") {
+
+                    const dropdown = field.closest(".leave-custom-select");
+
+                    if (!dropdown) continue;
+
+                    const label = dropdown.querySelector(".select-current");
+
+                    label.textContent =
+                        field.selectedOptions[0]?.textContent.trim() || "All";
+
+                    dropdown.querySelectorAll(".tl-dashboard-option")
+                        .forEach(option => {
+
+                            option.classList.toggle(
+                                "selected",
+                                option.dataset.value === field.value
+                            );
+
+                        });
+
+                    dropdown.classList.remove("open");
+
+                    dropdown.querySelector(".tl-dashboard-select-button")
+                        ?.setAttribute("aria-expanded", "false");
+                }
+            }
+
+            // Refresh existing custom calendar display
+
+            ["from", "to"].forEach(name => {
+
+                form.elements.namedItem(name)?.dispatchEvent(
+                    new Event("change", { bubbles: true })
+                );
+
+            });
+
+        } finally {
+            syncing = false;
+        }
+    }
+
+    // Fetch latest leave records
+
+    async function loadLeaves(
+        url,
+        navigation = false,
+        pushHistory = true
+    ) {
+
+        if (sessionExpired) return;
+
+        if (!navigation && request) return;
+
+        request?.abort();
+
+        const controller = new AbortController();
+        request = controller;
+
+        const timeout = setTimeout(
+            () => controller.abort(),
+            15000
+        );
+
+        const target = new URL(url, window.location.href);
+
+        root.setAttribute("aria-busy", "true");
+
+        try {
+
+            const response = await fetch(target, {
+                method: "GET",
+                credentials: "same-origin",
+                cache: "no-store",
+                signal: controller.signal
+            });
+
+            if (
+                response.redirected ||
+                response.status === 401 ||
+                response.status === 403
+            ) {
+                sessionExpired = true;
+                throw new Error("Session expired. Please sign in again.");
+            }
+
+            if (!response.ok) {
+                throw new Error("Unable to load leave history.");
+            }
+
+            const html = await response.text();
+
+            if (
+                controller.signal.aborted ||
+                request !== controller
+            ) return;
+
+            const doc = new DOMParser().parseFromString(
+                html,
+                "text/html"
+            );
+
+            const selectors = [
+                ".leave-counts",
+                ".report-table tbody",
+                ".leave-pager-slot"
+            ];
+
+            const updates = selectors.map(selector => ({
+                current: root.querySelector(selector),
+                fresh: doc.querySelector(".lh " + selector)
+            }));
+
+            if (updates.some(item => !item.current || !item.fresh)) {
+                throw new Error("Unable to update leave records.");
+            }
+
+            const wrapper = root.querySelector(".table-wrapper");
+
+            const scrollTop = wrapper.scrollTop;
+            const scrollLeft = wrapper.scrollLeft;
+
+            // Update only changed sections
+
+            updates.forEach(({ current, fresh }) => {
+
+                if (current.innerHTML !== fresh.innerHTML) {
+                    current.replaceChildren(
+                        ...Array.from(fresh.childNodes)
+                    );
+                }
+
+            });
+
+            wrapper.scrollTop = navigation ? 0 : scrollTop;
+            wrapper.scrollLeft = scrollLeft;
+
+            if (navigation) {
+
+                syncFilters(doc);
+                currentUrl = target;
+
+                if (
+                    pushHistory &&
+                    target.href !== window.location.href
+                ) {
+                    history.pushState(null, "", target);
+                }
+            }
+
+            notify();
+
+            window.lucide?.createIcons();
+
+        } catch (error) {
+
+            if (request === controller) {
+
+                notify(
+                    error.name === "AbortError"
+                        ? "Update timed out. Please try again."
+                        : error.message
+                );
+            }
+
+        } finally {
+
+            clearTimeout(timeout);
+
+            if (request === controller) {
+
+                request = null;
+                root.removeAttribute("aria-busy");
+            }
+        }
+    }
+
+    // Filter without page refresh
+
+    form.addEventListener("submit", function (event) {
+
+        event.preventDefault();
+
+        clearTimeout(searchTimer);
+        searchTimer = null;
+
+        loadLeaves(buildFilterUrl(), true);
+    });
+
+    // Automatic branch, status and date filtration
+
+    form.addEventListener("change", function (event) {
+
+        if (syncing) return;
+
+        if (
+            ["branch", "status", "from", "to"]
+                .includes(event.target.name)
+        ) {
+            form.requestSubmit();
+        }
+    });
+
+    // Live employee search
+
+    form.querySelector("#f-q")
+        ?.addEventListener("input", function () {
+
+            clearTimeout(searchTimer);
+
+            if (request) {
+                request.abort();
+                request = null;
+                root.removeAttribute("aria-busy");
+            }
+
+            searchTimer = setTimeout(() => {
+                searchTimer = null;
+                form.requestSubmit();
+            }, 350);
+
+        });
+
+    // Reset and pagination without refresh
+
+    root.addEventListener("click", function (event) {
+
+        const link = event.target.closest(
+            ".filter-actions a, .pager-links a"
+        );
+
+        if (!link) return;
+
+        if (
+            event.ctrlKey || event.metaKey ||
+            event.shiftKey || event.altKey
+        ) return;
+
+        event.preventDefault();
+
+        clearTimeout(searchTimer);
+        searchTimer = null;
+
+        loadLeaves(link.href, true);
+    });
+
+    // Browser back and forward support
+
+    window.addEventListener("popstate", function () {
+
+        clearTimeout(searchTimer);
+        searchTimer = null;
+
+        loadLeaves(window.location.href, true, false);
+    });
+
+    // Automatic live update every 10 seconds
+
+    setInterval(function () {
+
+        if (
+            !document.hidden &&
+            !request &&
+            !searchTimer &&
+            !sessionExpired
+        ) {
+            loadLeaves(currentUrl);
+        }
+
+    }, 10000);
+
+    // Update when returning to the browser tab
+
+    document.addEventListener("visibilitychange", function () {
+
+        if (!document.hidden && !request && !searchTimer) {
+            loadLeaves(currentUrl);
+        }
+    });
+
 });
 </script>
 {% endblock %}
