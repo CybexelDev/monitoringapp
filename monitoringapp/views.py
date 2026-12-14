@@ -12392,27 +12392,75 @@ def master_admin_reports(request):
         else:
             messages.error(request, "Choose a valid report date.")
 
-
-    morning = MorningReport.objects.filter(
-        user__job_Position__iexact=role
-    ).select_related("user").order_by("-created_at", "-id")
-
-    evening = EveningReport.objects.filter(
-        user__job_Position__iexact=role
-    ).select_related("user").order_by("-created_at", "-id")
-
-    branches = Branch.objects.order_by("-is_head_office", "name")
-    branch = ""
+    # Reports based on employee role
     if report_tab == "hr":
-        morning = MorningReport.objects.annotate(hr_role=Lower(Trim("user__job_Position"))).filter(hr_role__in=["hr", "hr_team", "hr team"]).select_related("user", "user__branch").order_by("-created_at", "-id")
-        evening = EveningReport.objects.annotate(hr_role=Lower(Trim("user__job_Position"))).filter(hr_role__in=["hr", "hr_team", "hr team"]).select_related("user", "user__branch").order_by("-created_at", "-id")
-        raw_branch = request.GET.get("branch", "")
-        if raw_branch:
-            if not raw_branch.isdigit() or len(raw_branch) > 18 or not branches.filter(pk=int(raw_branch)).exists():
-                return HttpResponse("Choose a valid branch.", status=400)
-            branch = raw_branch
-            morning = morning.filter(user__branch_id=int(branch))
-            evening = evening.filter(user__branch_id=int(branch))
+        morning = MorningReport.objects.annotate(
+            hr_role=Lower(Trim("user__job_Position"))
+        ).filter(
+            hr_role__in=["hr", "hr_team", "hr team"]
+        )
+
+        evening = EveningReport.objects.annotate(
+            hr_role=Lower(Trim("user__job_Position"))
+        ).filter(
+            hr_role__in=["hr", "hr_team", "hr team"]
+        )
+
+    else:
+        morning = MorningReport.objects.filter(
+            user__job_Position__iexact=role
+        )
+
+        evening = EveningReport.objects.filter(
+            user__job_Position__iexact=role
+        )
+
+    morning = morning.select_related(
+        "user", "user__branch"
+    ).order_by("-created_at", "-id")
+
+    evening = evening.select_related(
+        "user", "user__branch"
+    ).order_by("-created_at", "-id")
+
+    # Branch filtration - All tabs
+    branches = Branch.objects.order_by(
+        "-is_head_office", "name"
+    )
+
+    branch = request.GET.get("branch", "").strip()
+
+    if branch == "none":
+
+        morning = morning.filter(
+            user__branch__isnull=True
+        )
+
+        evening = evening.filter(
+            user__branch__isnull=True
+        )
+
+    elif branch:
+
+        if (
+            not branch.isascii()
+            or not branch.isdigit()
+            or len(branch) > 18
+            or not branches.filter(pk=int(branch)).exists()
+        ):
+            return HttpResponse(
+                "Choose a valid branch.", status=400
+            )
+
+        branch = str(int(branch))
+
+        morning = morning.filter(
+            user__branch_id=int(branch)
+        )
+
+        evening = evening.filter(
+            user__branch_id=int(branch)
+        )
 
     # Employee search
     if query:
@@ -12479,8 +12527,7 @@ def master_admin_reports(request):
         ws.title = "Team Reports"
 
         headers = ["Report Type", "Date", "Time", "Name", "Department", "Report", "Status"]
-        if report_tab == "hr":
-            headers.insert(4, "Branch")
+        headers.insert(4, "Branch")
         ws.append(headers)
 
         for rows, label in (
@@ -12503,8 +12550,10 @@ def master_admin_reports(request):
                     report.status
                 ]
 
-                if report_tab == "hr":
-                    values.insert(4, report.user.branch.name if report.user.branch_id else "-")
+                values.insert(
+    4,
+    report.user.branch.name if report.user.branch_id else "-"
+)
 
                 ws.append([
                     ILLEGAL_CHARACTERS_RE.sub("", str(value or ""))
@@ -12523,7 +12572,7 @@ def master_admin_reports(request):
             cell.fill = PatternFill("solid", fgColor="7351A4")
 
         for index, width in enumerate(
-            ([15, 15, 12, 24, 24, 24, 65, 18] if report_tab == "hr" else [15, 15, 12, 24, 24, 65, 18]), 1
+            [15, 15, 12, 24, 24, 24, 65, 18], 1
         ):
             ws.column_dimensions[
                 get_column_letter(index)
@@ -12556,7 +12605,7 @@ def master_admin_reports(request):
         "show_all": show_all,
         "filter_date": filter_date,
         "query": query,
-        "branches": branches if report_tab == "hr" else [],
+        "branches": branches,
         "branch": branch,
         "morning_reports": morning,
         "evening_reports": evening,
