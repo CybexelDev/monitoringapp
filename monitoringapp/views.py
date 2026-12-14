@@ -3475,6 +3475,7 @@ def teamlead_dashboard(request):
                         report_text=report_text,
                         status=status,
                     )
+                    _notify_hr_report_received(team_lead, "morning")
                     messages.success(request, "Morning report submitted successfully.")
 
                     return redirect(
@@ -3542,6 +3543,7 @@ def teamlead_dashboard(request):
                         report_text=report_text,
                         status=status,
                     )
+                    _notify_hr_report_received(team_lead, "evening")
                     messages.success(request, "Evening report submitted successfully.")
                     return redirect(
                         "teamlead_dashboard"
@@ -3777,8 +3779,11 @@ def is_within_time_range(start_time, end_time, now=None):
     return start_time <= now <= end_time
 
 
+from django.contrib.auth import get_user_model
 
-def _queue_google_meet_windows_push(meeting_id, *, edited=False):
+def _queue_google_meet_windows_push(
+    meeting_id, *, edited=False, notify_master_admin=False
+):
     import logging
 
     from django.db import transaction
@@ -3789,7 +3794,9 @@ def _queue_google_meet_windows_push(meeting_id, *, edited=False):
 
     logger = logging.getLogger(__name__)
 
+    # Identify recipient portal.
     def route_for_role(job_position):
+
         role = (
             str(job_position or "")
             .strip()
@@ -3797,20 +3804,35 @@ def _queue_google_meet_windows_push(meeting_id, *, edited=False):
             .replace(" ", "_")
         )
 
-        if role in {"team_lead", "teamleader", "team_leader", "teamlead"}:
+        if role in {
+            "team_lead",
+            "teamleader",
+            "team_leader",
+            "teamlead",
+        }:
             return "team_lead", "teamlead_google_meet"
 
-        if role in {"team_member", "team_members", "teammember"}:
+        if role in {
+            "team_member",
+            "team_members",
+            "teammember",
+        }:
             return "team_member", "teammember_google_meet"
 
         if role in {"admin", "management"}:
             return "management", "admin_google_meet"
 
-        # Do not send a notification through an unsupported portal.
+        if role in {"hr", "hr_team"}:
+            return "hr", "hr_google_meet"
+
         return None
 
+    # Deliver after successful database commit.
     def deliver():
-        meeting = GoogleMeeting.objects.filter(pk=meeting_id).first()
+
+        meeting = GoogleMeeting.objects.filter(
+            pk=meeting_id
+        ).first()
 
         if meeting is None:
             return
@@ -3827,20 +3849,35 @@ def _queue_google_meet_windows_push(meeting_id, *, edited=False):
             f"Time: {meeting.time:%I:%M %p}"
         )
 
-        def push_to(recipient, portal, route_name, tag):
+        sent_targets = set()
+
+        def push_to(recipient, portal, route_name):
+
+            target = (recipient.pk, portal)
+
+            if target in sent_targets:
+                return
+
+            sent_targets.add(target)
+
             try:
+
                 result = send_windows_push(
                     recipient=recipient,
                     portal=portal,
                     title=title,
                     message=message,
                     url=reverse(route_name),
-                    tag=tag,
+                    tag=(
+                        f"google-meet-{meeting.pk}-"
+                        f"{portal}-{recipient.pk}"
+                    ),
                 )
 
                 logger.info(
-                    "Google Meet Windows Push: meeting=%s "
-                    "recipient=%s portal=%s result=%s",
+                    "Google Meet Windows Push: "
+                    "meeting=%s recipient=%s "
+                    "portal=%s result=%s",
                     meeting.pk,
                     recipient.pk,
                     portal,
@@ -3848,6 +3885,7 @@ def _queue_google_meet_windows_push(meeting_id, *, edited=False):
                 )
 
             except Exception:
+
                 logger.exception(
                     "Google Meet Windows Push failed: "
                     "meeting=%s recipient=%s",
@@ -3855,8 +3893,9 @@ def _queue_google_meet_windows_push(meeting_id, *, edited=False):
                     recipient.pk,
                 )
 
-        # Employee participants: use the portal for their role.
+        # Selected employee participants.
         for person in meeting.participants.all():
+
             route = route_for_role(person.job_Position)
 
             if route is None:
@@ -3864,27 +3903,24 @@ def _queue_google_meet_windows_push(meeting_id, *, edited=False):
 
             portal, route_name = route
 
+            # HR should not receive their own meeting popup.
+            if (
+                portal == "hr"
+                and meeting.created_by_id == person.pk
+            ):
+                continue
+
             push_to(
                 recipient=person,
                 portal=portal,
                 route_name=route_name,
-                tag=f"google-meet-{meeting.pk}-employee-{person.pk}",
             )
 
-        # Django auth participants: Master Admin subscriptions are
-        # supported through the existing master_admin delivery path.
-        for auth_person in meeting.auth_participants.filter(is_active=True):
-            if auth_person.is_superuser:
-                push_to(
-                    recipient=auth_person,
-                    portal="master_admin",
-                    route_name="master_admin_google_meet",
-                    tag=f"google-meet-{meeting.pk}-auth-{auth_person.pk}",
-                )
-                continue
+        # Selected Master Admin / auth participants.
+        for auth_person in meeting.auth_participants.filter(
+            is_active=True
+        ):
 
-            # If a staff account has a linked employee identity,
-            # deliver through that identity's supported portal.
             identity = (
                 MasterAdminChatIdentity.objects
                 .select_related("chat_user")
@@ -3895,7 +3931,19 @@ def _queue_google_meet_windows_push(meeting_id, *, edited=False):
             if identity is None:
                 continue
 
-            route = route_for_role(identity.chat_user.job_Position)
+            if auth_person.is_superuser:
+
+                push_to(
+                    recipient=identity.chat_user,
+                    portal="master_admin",
+                    route_name="master_admin_google_meet",
+                )
+
+                continue
+
+            route = route_for_role(
+                identity.chat_user.job_Position
+            )
 
             if route is None:
                 continue
@@ -3906,15 +3954,36 @@ def _queue_google_meet_windows_push(meeting_id, *, edited=False):
                 recipient=identity.chat_user,
                 portal=portal,
                 route_name=route_name,
-                tag=(
-                    f"google-meet-{meeting.pk}-employee-"
-                    f"{identity.chat_user.pk}"
-                ),
+            )
+                    # HR meeting notification to Master Admin.
+        if notify_master_admin:
+
+            admins = get_user_model().objects.filter(
+                is_active=True,
+                is_superuser=True,
             )
 
-    # Re-fetch the meeting after the database transaction commits.
-    # That ensures we notify the final participant list, not removed users.
+            for admin in admins.iterator():
+
+                identity = (
+                    MasterAdminChatIdentity.objects
+                    .select_related("chat_user")
+                    .filter(account_id=admin.pk)
+                    .first()
+                )
+
+                if identity is None:
+                    continue
+
+                push_to(
+                    recipient=identity.chat_user,
+                    portal="master_admin",
+                    route_name="master_admin_google_meet",
+                )
+
     transaction.on_commit(deliver)
+
+
 
 
 @never_cache
@@ -5243,6 +5312,7 @@ def teammember_dashboard(request):
                         report_text=report_text,
                         status=status,
                     )
+                    _notify_hr_report_received(team_member, "morning")
 
                     messages.success(
                         request,
@@ -5303,6 +5373,7 @@ def teammember_dashboard(request):
                         report_text=report_text,
                         status=status,
                     )
+                    _notify_hr_report_received(team_member, "evening")
 
                     messages.success(
                         request,
@@ -7634,21 +7705,42 @@ def _my_leave_page(request, user, *, template, url_name, eyebrow):
             "from_date": "", "to_date": "", "reason": ""}
 
     if request.method == "POST":
+
         tab = "request"
-        form.update({key: request.POST.get(key, "").strip() for key in form})
+
+        form.update({
+            key: request.POST.get(key, "").strip()
+            for key in form
+        })
+
         error, values = _clean_leave(user, form, today)
+
         if error:
+
             messages.error(request, error)
+
         else:
-            LeaveRequest.objects.create(
-                user=user,
-                branch=user.branch,
-                duration=form["duration"],
-                reason=form["reason"],
-                **values,
+
+            with transaction.atomic():
+
+                leave = LeaveRequest.objects.create(
+                    user=user,
+                    branch=user.branch,
+                    duration=form["duration"],
+                    reason=form["reason"],
+                    **values,
+                )
+
+                _notify_hr_leave_received(leave)
+
+            messages.success(
+                request,
+                "Leave request sent to HR."
             )
-            messages.success(request, "Leave request sent to HR.")
-            return redirect(f"{reverse(url_name)}?tab=mine")
+
+            return redirect(
+                f"{reverse(url_name)}?tab=mine"
+            )
 
     mine = LeaveRequest.objects.filter(user=user).order_by("-created_at")
     return render(request, template, {
@@ -16802,13 +16894,193 @@ def _hr_user(request):
     session_role = str(request.session.get("position", "")).strip().lower().replace(" ", "_")
     return user if database_role in roles and session_role in roles else None
 
-# =====================================================================
-# HR DASHBOARD  -  paste in views.py, in the HR section.
-# Delete the old `def hr_dashboard(request): ...` first.
-# Re-uses (already in views.py): _hr_user, _hr_scope, User, Lower, Trim, Count,
-# MorningReport, EveningReport, TeamReportLeave, ProjectAssign, Task,
-# GoogleMeeting, Announcement, timezone, never_cache
-# =====================================================================
+def _create_hr_notification(
+    recipient, kind, title, message="", url=""
+):
+    return HRNotification.objects.create(
+        recipient=recipient,
+        kind=kind,
+        title=title[:180],
+        message=message,
+        url=url,
+        is_read=False,
+        is_archived=False,
+    )
+
+def _process_hr_reminders(owner=None):
+
+    now = timezone.now()
+
+    due = HRReminder.objects.filter(
+    is_completed=False,
+    notified_at__isnull=True,
+    remind_at__lte=now,
+)
+
+    if owner is not None:
+        due = due.filter(owner=owner)
+
+    created = 0
+
+    for reminder_id in list(
+        due.values_list("pk", flat=True)
+    ):
+
+        with transaction.atomic():
+
+            reminder = (
+                HRReminder.objects
+                .select_for_update()
+                .filter(
+                    pk=reminder_id,
+                    is_completed=False,
+                    notified_at__isnull=True,
+                    remind_at__lte=now,
+                )
+                .first()
+            )
+
+            if reminder is None:
+                continue
+
+            event = timezone.localtime(
+                reminder.event_at
+            ).strftime("%d %b %Y, %I:%M %p")
+
+            _create_hr_notification(
+                recipient=reminder.owner,
+                kind="reminder",
+                title=f"Reminder: {reminder.title}",
+                message=f"Event: {event}",
+                url=reverse("hr_reminders"),
+            )
+
+            reminder.notified_at = now
+
+            reminder.save(
+                update_fields=[
+                    "notified_at",
+                    "updated_at",
+                ]
+            )
+
+            created += 1
+
+    return created
+def _notify_hr_leave_received(leave):
+
+    hr_users = User.objects.annotate(
+        hr_role=Lower(Trim("job_Position"))
+    ).filter(
+        hr_role__in=["hr", "hr_team", "hr team"],
+        branch_id=leave.branch_id,
+    )
+
+    for hr in hr_users:
+
+        _create_hr_notification(
+            recipient=hr,
+            kind="leave",
+            title="New Leave Request",
+            message=(
+                f"{leave.user.name} requested leave "
+                f"from {leave.from_date:%d %b %Y} "
+                f"to {leave.to_date:%d %b %Y}."
+            ),
+            url=reverse("hr_leave_management") + "?tab=pending",
+        )
+
+# def _notify_hr_report_received(sender, kind):
+
+#     role = (sender.job_Position or "").strip().lower()
+#     role = role.replace("_", " ")
+
+#     if role not in {"team lead", "team member"}:
+#         return
+
+#     tab = "leads" if role == "team lead" else "members"
+
+#     hr_users = User.objects.annotate(
+#         hr_role=Lower(Trim("job_Position"))
+#     ).filter(
+#         hr_role__in=["hr", "hr_team", "hr team"]
+#     )
+
+#     for hr in hr_users:
+
+#         scope = _hr_scope(hr)
+
+#         if scope is None:
+#             continue
+
+#         if not _hr_recipient_base(scope).filter(
+#             pk=sender.pk
+#         ).exists():
+#             continue
+
+#         _create_hr_notification(
+#             recipient=hr,
+#             kind="report",
+#             title=f"New {kind.title()} Report",
+#             message=(
+#                 f"{sender.name} ({role.title()}) "
+#                 f"submitted a {kind} report."
+#             ),
+#             url=(
+#                 reverse("hr_reports")
+#                 + f"?tab={tab}&type={kind}"
+#             ),
+#         )
+
+
+def _notify_hr_report_received(sender, kind):
+
+    role = (
+        str(sender.job_Position or "")
+        .strip()
+        .lower()
+        .replace("_", " ")
+    )
+
+    if role not in {"team lead", "team member"}:
+        return
+
+    if kind not in {"morning", "evening"}:
+        return
+
+    tab = "leads" if role == "team lead" else "members"
+
+    hr_users = User.objects.annotate(
+        hr_role=Lower(Trim("job_Position"))
+    ).filter(
+        hr_role__in=["hr", "hr_team", "hr team"]
+    )
+
+    for hr in hr_users:
+
+        scope = _hr_scope(hr)
+
+        if scope is None:
+            continue
+
+        if not _hr_recipient_base(scope).filter(
+            pk=sender.pk
+        ).exists():
+            continue
+
+        _create_hr_notification(
+            recipient=hr,
+            kind="report",
+            title=f"New {kind.title()} Report - {role.title()}",
+            message=(
+                f"{sender.name} ({role.title()}) "
+                f"submitted a {kind} report."
+            ),
+            url=(
+                reverse("hr_reports")
+                + f"?tab={tab}&type={kind}"
+            ),
+        )
 
 _HR_DASH_LEAD_ROLES = ["team lead", "team_lead"]
 _HR_DASH_MEMBER_ROLES = ["team member", "team_member"]
@@ -16905,10 +17177,25 @@ def hr_dashboard(request):
         "meetings": meetings, "announcements": announcements, "my_done": my_done,
     })
 
+@never_cache
 def hr_logout(request):
-    request.session.flush()
-    return redirect("login_view")
 
+    from .models import ChatPushSubscription
+
+    session_key = request.session.session_key
+    user_id = request.session.get("user_id")
+
+    if session_key and user_id:
+
+        ChatPushSubscription.objects.filter(
+            user_id=user_id,
+            portal="hr",
+            session_key=session_key,
+        ).update(enabled=False)
+
+    request.session.flush()
+
+    return redirect("login_view")
 
 @never_cache
 @require_http_methods(["GET"])
@@ -17069,6 +17356,13 @@ def hr_announcements(request):
         item = own.filter(pk=raw).first() if raw.isdigit() else None
         if item is None:
             return JsonResponse({"ok": False, "message": "Announcement not found."}, status=404)
+        _create_hr_notification(
+            recipient=hr,
+            kind="announcement",
+            title="Announcement deleted",
+            message="Announcement deleted successfully.",
+            url=reverse("hr_announcements"),
+        )    
         item.delete()
         return JsonResponse({"ok": True, "message": "Announcement deleted successfully."})
 
@@ -17116,6 +17410,13 @@ def hr_announcements(request):
             ])
         from .notification_signals import queue_announcement_recipient_notifications
         queue_announcement_recipient_notifications(announcement.pk)
+        _create_hr_notification(
+            recipient=hr,
+            kind="announcement",
+            title="Announcement published",
+            message=f"Announcement sent to {len(recipients)} employee(s).",
+            url=reverse("hr_announcements"),
+        )
         return JsonResponse({"ok": True, "message": f"Announcement sent to {len(recipients)} employee(s)."})
 
     members = _hr_recipient_base(scope) if scope else User.objects.none()
@@ -17371,24 +17672,185 @@ class HRProjectForm(MasterAdminProjectForm):
 
 
 def _hr_project_audit(hr, project, action, before=None):
+
     project._master_admin_action = action
     before = before or {}
+
     record = HRProjectAudit.objects.create(
-        actor=hr, actor_name=(hr.name or hr.username)[:255],
-        project_number=project.pk, action=action, before=before,
-        after={} if action == "deleted" else _master_project_snapshot(project))
-    recipients = {project.assign_to_id, project.assigned_by_id,
-                  before.get("assign_to"), before.get("assigned_by")} - {None}
-    for person in _master_project_people().filter(pk__in=recipients):
-        role = str(person.project_role or "").strip().lower().replace("_", " ")
-        if person.pk == project.assign_to_id and role == "team member":
+        actor=hr,
+        actor_name=(hr.name or hr.username)[:255],
+        project_number=project.pk,
+        action=action,
+        before=before,
+        after=(
+            {}
+            if action == "deleted"
+            else _master_project_snapshot(project)
+        ),
+    )
+
+    # HR in-app confirmation.
+    _create_hr_notification(
+        recipient=hr,
+        kind="project",
+        title=f"Project {action}",
+        message=(
+            f"{project.work_name} was "
+            f"{action} successfully."
+        ),
+        url=reverse("hr_project_assigning"),
+    )
+
+    # Current assigned employee and responsible lead.
+    current_ids = {
+        project.assign_to_id,
+        project.assigned_by_id,
+    } - {None}
+
+    # Previous employee and lead during reassignment.
+    previous_ids = {
+        before.get("assign_to"),
+        before.get("assigned_by"),
+    } - {None}
+
+    recipients = current_ids | previous_ids
+    recipients.discard(hr.pk)
+
+    people = _master_project_people().filter(
+        pk__in=recipients
+    )
+
+    for person in people:
+
+        role = (
+            str(person.project_role or "")
+            .strip()
+            .lower()
+            .replace("_", " ")
+        )
+
+        if role == "team lead":
+            page = "teamlead_project_assigning"
+
+        elif role == "team member":
+            page = "teammember_project"
+
+        else:
             continue
-        TeamLeadNotification.objects.create(
-            recipient=person, kind="project", title=f"Project {action}",
-            message=f"HR {record.actor_name} {action} project #{project.pk}: {project.work_name}",
-            url=reverse("teamlead_project_assigning"
-                        if person.project_role in {"team lead", "team_lead"}
-                        else "teammember_project"))
+
+        if person.pk not in current_ids:
+            title = "Project Assignment Removed"
+            message = (
+                f"HR removed your assignment "
+                f"for project #{project.pk}."
+            )
+
+        else:
+            title = {
+                "created": "New Project Assigned",
+                "updated": "Project Updated",
+                "deleted": "Project Deleted",
+            }.get(action, "Project Changed")
+
+            message = (
+                f"HR {record.actor_name} "
+                f"{action} project #{project.pk}: "
+                f"{project.work_name}"
+            )
+
+        TeamLeadNotification.objects.get_or_create(
+            event_key=(
+                f"hr-project:{record.pk}:{person.pk}"
+            ),
+            defaults={
+                "recipient": person,
+                "kind": "project",
+                "title": title,
+                "message": message,
+                "url": reverse(page),
+            },
+        )
+
+    # Master Admin Windows Notification.
+    _queue_hr_project_master_admin_push(
+        hr, project, action
+    )
+def _queue_hr_project_master_admin_push(
+    hr, project, action
+):
+
+    import logging
+
+    from uuid import uuid4
+    from django.contrib.auth import get_user_model
+    from django.db import transaction
+
+    from .master_chat_identity import master_chat_user
+    from .components.windows_push.delivery import (
+        send_windows_push,
+    )
+
+    logger = logging.getLogger(__name__)
+
+    project_id = project.pk
+    project_name = project.work_name
+    hr_name = hr.name or hr.username
+
+    event_id = uuid4().hex
+
+    def deliver():
+
+        admins = get_user_model().objects.filter(
+            is_active=True,
+            is_superuser=True,
+        )
+
+        for admin in admins.iterator():
+
+            try:
+
+                recipient = master_chat_user(
+                    admin,
+                    create=False,
+                )
+
+                if recipient is None:
+                    continue
+
+                result = send_windows_push(
+                    recipient=recipient,
+                    portal="master_admin",
+                    title=f"Project {action.title()} by HR",
+                    message=(
+                        f"{hr_name} {action} "
+                        f"project #{project_id}: "
+                        f"{project_name}"
+                    ),
+                    url=reverse(
+                        "master_admin_projects"
+                    ),
+                    tag=(
+                        f"hr-project-{project_id}-"
+                        f"{action}-{event_id}-{admin.pk}"
+                    ),
+                )
+
+                logger.info(
+                    "HR Project Master Admin Push: "
+                    "project=%s recipient=%s result=%s",
+                    project_id,
+                    recipient.pk,
+                    result,
+                )
+
+            except Exception:
+
+                logger.exception(
+                    "HR Project Master Admin Push failed: %s",
+                    project_id,
+                )
+
+    transaction.on_commit(deliver)    
 
 
 @never_cache
@@ -17564,6 +18026,13 @@ def hr_notepad(request):
             if note:
                 note.title, note.content = title, content
                 note.save()
+                _create_hr_notification(
+                    recipient=user,
+                    kind="notepad",
+                    title="Note Updated",
+                    message=f"{note.title} was updated successfully.",
+                    url=reverse("hr_notepad"),
+                )
                 if request.headers.get("X-Requested-With") == "XMLHttpRequest":
                     return JsonResponse({
                         "ok": True, "id": note.pk, "title": note.title,
@@ -17573,6 +18042,13 @@ def hr_notepad(request):
                 messages.success(request, "Note updated successfully.")
             else:
                 note = Notepad.objects.create(user=user, title=title, content=content)
+                _create_hr_notification(
+                    recipient=user,
+                    kind="notepad",
+                    title="Note Created",
+                    message=f"{note.title} was created successfully.",
+                    url=reverse("hr_notepad"),
+                )
                 messages.success(request, "Note created successfully.")
             return redirect(reverse("hr_notepad") + "?" + urlencode({
                 "q": query if selected_id else "", "sort": sort if selected_id else "updated",
@@ -17599,7 +18075,16 @@ def hr_notepad_delete(request, pk):
         return JsonResponse({"ok": False, "message": "Please sign in again."}, status=403)
     user = get_object_or_404(User, pk=user_id)
     note = get_object_or_404(Notepad, pk=pk, user=user)
+    note_title = note.title
     note.delete()
+
+    _create_hr_notification(
+        recipient=user,
+        kind="notepad",
+        title="Note Deleted",
+        message=f"{note_title} was deleted successfully.",
+        url=reverse("hr_notepad"),
+    )
     return JsonResponse({"ok": True, "message": "Note deleted successfully."})
 
 def _hr_meet_denied(request, message="HR access required."):
@@ -17632,6 +18117,13 @@ def _hr_meet_people(scope):
 def _hr_meet_notify(meeting, hr, edited=False):
     title = ("Meeting updated: " if edited else "Meeting scheduled: ") + meeting.purpose
     message = f"{meeting.purpose}\n{meeting.date:%d %b %Y} at {meeting.time:%I:%M %p}\n{meeting.meeting_link}"
+    _create_hr_notification(
+        recipient=hr,
+        kind="meeting",
+        title=title,
+        message=message,
+        url=reverse("hr_google_meet"),
+    )
     for user in meeting.participants.all():
         role = (user.job_Position or "").strip().lower().replace("_", " ")
         if role not in {"team lead", "team member"}:
@@ -17725,12 +18217,22 @@ def hr_google_meet(request):
             TeamLeadNotification.objects.filter(event_key__startswith=prefix) \
                 .exclude(event_key__in=keys).update(is_archived=True)
             _hr_meet_notify(meeting, hr, edited=action == "edit_meeting")
-            _queue_google_meet_windows_push(meeting.pk, edited=(action == "edit_meeting"))
+            _queue_google_meet_windows_push(
+                meeting.pk,
+                edited=(action == "edit_meeting"),
+                notify_master_admin=True,
+            )
         return JsonResponse({"ok": True,
             "message": "Meeting updated successfully." if action == "edit_meeting" else "Meeting scheduled successfully.",
             "id": meeting.pk}, status=200 if action == "edit_meeting" else 201)
 
-    meetings = list(GoogleMeeting.objects.filter(created_by=hr).prefetch_related("participants"))
+    meetings = list(
+        GoogleMeeting.objects.filter(
+            Q(created_by=hr) | Q(participants=hr)
+        )
+        .distinct()
+        .prefetch_related("participants")
+    )
     now = timezone.now()
 
     def priority(meeting):
@@ -17764,6 +18266,13 @@ def hr_google_meet_delete(request, pk):
         if meeting is None:
             return JsonResponse({"ok": False, "message": "Meeting no longer exists."}, status=404)
         TeamLeadNotification.objects.filter(event_key__startswith=f"hr-meeting:{meeting.pk}:").update(is_archived=True)
+        _create_hr_notification(
+            recipient=hr,
+            kind="meeting",
+            title="Meeting cancelled",
+            message=f"{meeting.purpose} was cancelled.",
+            url=reverse("hr_google_meet"),
+        )
         meeting.delete()
     return JsonResponse({"ok": True, "message": "Meeting removed from the portal."})
 
@@ -17889,22 +18398,168 @@ class HRTaskForm(MasterAdminTaskForm):
 
 
 def _hr_task_notify(hr, task, action, before=None):
+
+    # HR in-app confirmation.
+    _create_hr_notification(
+        recipient=hr,
+        kind="task",
+        title=f"Task {action}",
+        message=f"{task.title} was {action} successfully.",
+        url=reverse("hr_tasks"),
+    )
+
+    # Current and previous assignees.
     recipients = {task.assigned_to_id}
+
     if before and before.get("assigned_to"):
         recipients.add(before["assigned_to"])
-    assignee = task.assigned_to
-    role = str(assignee.job_Position or "").strip().lower().replace("_", " ")
-    # New task for a Team Member -> also tell that department's Team Lead(s) of the same branch.
-    if action == "created" and role == "team member" and assignee.department_id:
-        recipients.update(User.objects.annotate(r=Lower(Trim("job_Position"))).filter(
-            department_id=assignee.department_id, branch_id=assignee.branch_id,
-            r__in=["team lead", "team_lead"]).values_list("pk", flat=True))
-    for person in User.objects.annotate(r=Lower(Trim("job_Position"))).filter(pk__in=recipients):
-        TeamLeadNotification.objects.create(
-            recipient=person, kind="task", title=f"Task {action}",
-            message=f"HR {hr.name} {action} task #{task.pk}: {task.title}",
-            url=reverse("teamlead_task" if person.r in {"team lead", "team_lead"} else "teammember_task"))
 
+    assignees = User.objects.filter(
+        pk__in=recipients
+    )
+
+    # Notify related Team Leads for Team Member tasks.
+    for assignee in assignees:
+
+        role = (
+            str(assignee.job_Position or "")
+            .strip()
+            .lower()
+            .replace("_", " ")
+        )
+
+        if role == "team member" and assignee.branch_id:
+
+            leads = User.objects.annotate(
+                r=Lower(Trim("job_Position"))
+            ).filter(
+                branch_id=assignee.branch_id,
+                r__in=["team lead", "team_lead"],
+            )
+
+            if assignee.team_id:
+                leads = leads.filter(
+                    team_id=assignee.team_id
+                )
+
+            elif assignee.department_id:
+                leads = leads.filter(
+                    department_id=assignee.department_id
+                )
+
+            else:
+                continue
+
+            recipients.update(
+                leads.values_list("pk", flat=True)
+            )
+
+    # Do not notify the HR actor.
+    recipients.discard(hr.pk)
+
+    people = User.objects.annotate(
+        r=Lower(Trim("job_Position"))
+    ).filter(
+        pk__in=recipients,
+        r__in=[
+            "team lead",
+            "team_lead",
+            "team member",
+            "team_member",
+        ],
+    )
+
+    for person in people:
+
+        page = (
+            "teamlead_task"
+            if person.r in {"team lead", "team_lead"}
+            else "teammember_task"
+        )
+
+        TeamLeadNotification.objects.create(
+            recipient=person,
+            kind="task",
+            title=f"Task {action}",
+            message=(
+                f"HR {hr.name} {action} "
+                f"task #{task.pk}: {task.title}"
+            ),
+            url=reverse(page),
+        )
+
+    # Master Admin Windows Notification.
+    _queue_hr_task_master_admin_push(
+        hr, task, action
+    )
+
+def _queue_hr_task_master_admin_push(hr, task, action):
+
+    import logging
+
+    from uuid import uuid4
+    from django.contrib.auth import get_user_model
+    from django.db import transaction
+
+    from .master_chat_identity import master_chat_user
+    from .components.windows_push.delivery import (
+        send_windows_push,
+    )
+
+    logger = logging.getLogger(__name__)
+
+    task_id = task.pk
+    task_title = task.title
+    hr_name = hr.name
+
+    event_id = uuid4().hex
+
+    def deliver():
+
+        admins = get_user_model().objects.filter(
+            is_active=True,
+            is_superuser=True,
+        )
+
+        for admin in admins.iterator():
+
+            try:
+                recipient = master_chat_user(
+                    admin,
+                    create=False,
+                )
+
+                if recipient is None:
+                    continue
+
+                result = send_windows_push(
+                    recipient=recipient,
+                    portal="master_admin",
+                    title=f"Task {action.title()} by HR",
+                    message=(
+                        f"{hr_name} {action} "
+                        f"task #{task_id}: {task_title}"
+                    ),
+                    url=reverse("master_admin_tasks"),
+                    tag=(
+                        f"hr-task-{task_id}-"
+                        f"{action}-{event_id}-{admin.pk}"
+                    ),
+                )
+
+                logger.info(
+                    "HR Task Master Admin Push %s: %s",
+                    task_id,
+                    result,
+                )
+
+            except Exception:
+                logger.exception(
+                    "HR Task Master Admin Push failed: %s",
+                    task_id,
+                )
+
+    transaction.on_commit(deliver)
 
 @never_cache
 @require_http_methods(["GET", "POST"])
@@ -18085,6 +18740,13 @@ def _hr_report_submit(request, hr):
         team=hr.team.name if hr.team_id else "-",
         report_text=text,
         status=status,
+    )
+    _create_hr_notification(
+        recipient=hr,
+        kind="report",
+        title=f"{kind.title()} report submitted",
+        message=f"Your {kind} report was submitted successfully.",
+        url=reverse("hr_reports"),
     )
 
     return JsonResponse({
@@ -18686,107 +19348,6 @@ def hr_chat(request):
     return render(request, "hr/hr_chat.html", context)
 
 
-# from django.contrib import messages
-# from django.http import Http404
-# from django.shortcuts import get_object_or_404, redirect, render
-# from django.urls import reverse
-# from django.utils import timezone
-# from django.views.decorators.cache import never_cache
-# from django.views.decorators.http import require_http_methods, require_POST
-
-# LEAVE_TABS = {"pending": "Pending", "approved": "Approved", "rejected": "Rejected"}
-
-
-# def _leave_back(tab="pending"):
-#     return redirect(f"{reverse('hr_leave_management')}?tab={tab}")
-
-
-# @never_cache
-# @require_http_methods(["GET"])
-# def hr_leave_management(request):
-#     hr = _hr_user(request)
-#     if hr is None:
-#         return _hr_report_denied(request)
-
-#     scope = _hr_scope(hr)                      # None when HR has no branch
-#     branch = scope["branch"] if scope else None
-
-#     # Only this HR's own branch is ever queried (enforced on the server).
-#     if branch is None:
-#         base = LeaveRequest.objects.none()
-#     else:
-#         base = LeaveRequest.objects.filter(branch=branch)
-#     base = base.select_related("user", "actioned_by")
-
-#     tab = request.GET.get("tab", "pending")
-#     if tab not in LEAVE_TABS:
-#         tab = "pending"
-
-#     order = "created_at" if tab == "pending" else "-actioned_at"
-#     leaves = list(base.filter(status=LEAVE_TABS[tab]).order_by(order))
-
-#     if tab == "pending":                       # clash warning shown on each card
-#         approved = base.filter(status="Approved")
-#         for leave in leaves:
-#             leave.others_on_leave = (
-#                 approved.filter(from_date__lte=leave.to_date, to_date__gte=leave.from_date)
-#                 .exclude(user=leave.user).count()
-#             )
-
-#     counts = {key: base.filter(status=label).count() for key, label in LEAVE_TABS.items()}
-
-#     return render(request, "hr/hr_leave_management.html", {
-#         "current_user": hr, "hr_active": "leave",
-#         "no_branch": branch is None,
-#         "branch_name": branch.name if branch else "",
-#         "tab": tab, "leaves": leaves, "counts": counts,
-#     })
-
-
-# @never_cache
-# @require_POST
-# def hr_leave_approve(request, pk):
-#     hr = _hr_user(request)
-#     if hr is None:
-#         return _hr_report_denied(request)
-#     scope = _hr_scope(hr)
-#     if scope is None:
-#         raise Http404
-
-#     # 404 if the request is from another branch or already decided.
-#     leave = get_object_or_404(LeaveRequest, pk=pk, branch=scope["branch"], status="Pending")
-#     leave.status = "Approved"
-#     leave.actioned_by = hr
-#     leave.actioned_at = timezone.now()
-#     leave.save(update_fields=["status", "actioned_by", "actioned_at"])
-#     messages.success(request, f"Approved leave for {leave.user.name}.")
-#     return _leave_back("pending")
-
-
-# @never_cache
-# @require_POST
-# def hr_leave_reject(request, pk):
-#     hr = _hr_user(request)
-#     if hr is None:
-#         return _hr_report_denied(request)
-#     scope = _hr_scope(hr)
-#     if scope is None:
-#         raise Http404
-
-#     leave = get_object_or_404(LeaveRequest, pk=pk, branch=scope["branch"], status="Pending")
-#     note = request.POST.get("note", "").strip()
-#     if not note:
-#         messages.error(request, "Write a reason to reject this leave.")
-#         return _leave_back("pending")
-
-#     leave.status = "Rejected"
-#     leave.hr_note = note[:300]
-#     leave.actioned_by = hr
-#     leave.actioned_at = timezone.now()
-#     leave.save(update_fields=["status", "hr_note", "actioned_by", "actioned_at"])
-#     messages.success(request, f"Rejected leave for {leave.user.name}.")
-#     return _leave_back("pending")
-
 from datetime import datetime
 from urllib.parse import urlencode
  
@@ -18895,54 +19456,248 @@ def hr_leave_management(request):
         "has_filters": any(filters.values()),
         "filter_params": urlencode({k: v for k, v in filters.items() if v}),
     })
+
+def _notify_employee_leave_decision(leave):
+
+    employee = leave.user
+
+    role = (
+        str(employee.job_Position or "")
+        .strip()
+        .lower()
+        .replace(" ", "_")
+    )
+
+    if role == "team_lead":
+        page = "teamlead_leave"
+
+    elif role == "team_member":
+        page = "member_leave"
+
+    else:
+        return
+
+    if leave.status not in {"Approved", "Rejected"}:
+        return
+
+    title = f"Leave {leave.status}"
+
+    message = (
+        f"Your leave request from "
+        f"{leave.from_date:%d %b %Y} to "
+        f"{leave.to_date:%d %b %Y} "
+        f"has been {leave.status.lower()} by HR."
+    )
+
+    TeamLeadNotification.objects.get_or_create(
+        event_key=(
+            f"leave-decision:{leave.pk}:"
+            f"{employee.pk}:{leave.status.lower()}"
+        ),
+        defaults={
+            "recipient": employee,
+            "kind": "leave",
+            "title": title,
+            "message": message,
+            "url": reverse(page) + "?tab=mine",
+        },
+    )
+
  
+# @never_cache
+# @require_POST
+# def hr_leave_approve(request, pk):
+#     hr = _hr_user(request)
+#     if hr is None:
+#         return _hr_report_denied(request)
+#     scope = _hr_scope(hr)
+#     if scope is None:
+#         raise Http404
  
+#     # 404 if the request is from another branch or already decided.
+#     leave = get_object_or_404(LeaveRequest, pk=pk, branch=scope["branch"], status="Pending")
+#     leave.status = "Approved"
+#     leave.actioned_by = hr
+#     leave.actioned_at = timezone.now()
+#     leave.save(update_fields=["status", "actioned_by", "actioned_at"])
+#     _create_hr_notification(
+#         recipient=hr,
+#         kind="leave",
+#         title="Leave Approved",
+#         message=f"Leave approved for {leave.user.name}.",
+#         url=reverse("hr_leave_management") + "?tab=approved",
+#     )
+#     messages.success(request, f"Approved leave for {leave.user.name}.")
+#     return _leave_back(request.POST.get("tab", "pending"), request.POST.get("qs", ""))
+
 @never_cache
 @require_POST
 def hr_leave_approve(request, pk):
+
     hr = _hr_user(request)
+
     if hr is None:
         return _hr_report_denied(request)
+
     scope = _hr_scope(hr)
+
     if scope is None:
         raise Http404
+
+    with transaction.atomic():
+
+        leave = get_object_or_404(
+            LeaveRequest.objects.select_for_update(),
+            pk=pk,
+            branch=scope["branch"],
+            status="Pending",
+        )
+
+        leave.status = "Approved"
+        leave.actioned_by = hr
+        leave.actioned_at = timezone.now()
+
+        leave.save(
+            update_fields=[
+                "status",
+                "actioned_by",
+                "actioned_at",
+            ]
+        )
+
+        _create_hr_notification(
+            recipient=hr,
+            kind="leave",
+            title="Leave Approved",
+            message=(
+                f"Leave approved for {leave.user.name}."
+            ),
+            url=(
+                reverse("hr_leave_management")
+                + "?tab=approved"
+            ),
+        )
+
+        # Employee Windows Notification.
+        _notify_employee_leave_decision(leave)
+
+    messages.success(
+        request,
+        f"Approved leave for {leave.user.name}."
+    )
+
+    return _leave_back(
+        request.POST.get("tab", "pending"),
+        request.POST.get("qs", ""),
+    )
+
  
-    # 404 if the request is from another branch or already decided.
-    leave = get_object_or_404(LeaveRequest, pk=pk, branch=scope["branch"], status="Pending")
-    leave.status = "Approved"
-    leave.actioned_by = hr
-    leave.actioned_at = timezone.now()
-    leave.save(update_fields=["status", "actioned_by", "actioned_at"])
-    messages.success(request, f"Approved leave for {leave.user.name}.")
-    return _leave_back(request.POST.get("tab", "pending"), request.POST.get("qs", ""))
+# @never_cache
+# @require_POST
+# def hr_leave_reject(request, pk):
+#     hr = _hr_user(request)
+#     if hr is None:
+#         return _hr_report_denied(request)
+#     scope = _hr_scope(hr)
+#     if scope is None:
+#         raise Http404
  
+#     leave = get_object_or_404(LeaveRequest, pk=pk, branch=scope["branch"], status="Pending")
+#     back_tab, back_qs = request.POST.get("tab", "pending"), request.POST.get("qs", "")
+#     note = request.POST.get("note", "").strip()
+#     if not note:
+#         messages.error(request, "Write a reason to reject this leave.")
+#         return _leave_back(back_tab, back_qs)
  
+#     leave.status = "Rejected"
+#     leave.hr_note = note[:300]
+#     leave.actioned_by = hr
+#     leave.actioned_at = timezone.now()
+#     leave.save(update_fields=["status", "hr_note", "actioned_by", "actioned_at"])
+#     _create_hr_notification(
+#         recipient=hr,
+#         kind="leave",
+#         title="Leave Rejected",
+#         message=f"Leave rejected for {leave.user.name}.",
+#         url=reverse("hr_leave_management") + "?tab=rejected",
+#     )
+#     messages.success(request, f"Rejected leave for {leave.user.name}.")
+#     return _leave_back(back_tab, back_qs)
+ 
+
 @never_cache
 @require_POST
 def hr_leave_reject(request, pk):
+
     hr = _hr_user(request)
+
     if hr is None:
         return _hr_report_denied(request)
+
     scope = _hr_scope(hr)
+
     if scope is None:
         raise Http404
- 
-    leave = get_object_or_404(LeaveRequest, pk=pk, branch=scope["branch"], status="Pending")
-    back_tab, back_qs = request.POST.get("tab", "pending"), request.POST.get("qs", "")
-    note = request.POST.get("note", "").strip()
-    if not note:
-        messages.error(request, "Write a reason to reject this leave.")
-        return _leave_back(back_tab, back_qs)
- 
-    leave.status = "Rejected"
-    leave.hr_note = note[:300]
-    leave.actioned_by = hr
-    leave.actioned_at = timezone.now()
-    leave.save(update_fields=["status", "hr_note", "actioned_by", "actioned_at"])
-    messages.success(request, f"Rejected leave for {leave.user.name}.")
-    return _leave_back(back_tab, back_qs)
- 
 
+    back_tab = request.POST.get("tab", "pending")
+    back_qs = request.POST.get("qs", "")
+
+    note = request.POST.get("note", "").strip()
+
+    if not note:
+
+        messages.error(
+            request,
+            "Write a reason to reject this leave."
+        )
+
+        return _leave_back(back_tab, back_qs)
+
+    with transaction.atomic():
+
+        leave = get_object_or_404(
+            LeaveRequest.objects.select_for_update(),
+            pk=pk,
+            branch=scope["branch"],
+            status="Pending",
+        )
+
+        leave.status = "Rejected"
+        leave.hr_note = note[:300]
+        leave.actioned_by = hr
+        leave.actioned_at = timezone.now()
+
+        leave.save(
+            update_fields=[
+                "status",
+                "hr_note",
+                "actioned_by",
+                "actioned_at",
+            ]
+        )
+
+        _create_hr_notification(
+            recipient=hr,
+            kind="leave",
+            title="Leave Rejected",
+            message=(
+                f"Leave rejected for {leave.user.name}."
+            ),
+            url=(
+                reverse("hr_leave_management")
+                + "?tab=rejected"
+            ),
+        )
+
+        # Employee Windows Notification.
+        _notify_employee_leave_decision(leave)
+
+    messages.success(
+        request,
+        f"Rejected leave for {leave.user.name}."
+    )
+
+    return _leave_back(back_tab, back_qs)
 
 
 @never_cache
@@ -18976,6 +19731,17 @@ def hr_reminders(request):
                 "Reminder completed."
                 if reminder.is_completed
                 else "Reminder reopened."
+            )
+            _create_hr_notification(
+                recipient=hr_user,
+                kind="reminder",
+                title=(
+                    "Reminder Completed"
+                    if reminder.is_completed
+                    else "Reminder Reopened"
+                ),
+                message=f"{reminder.title}: {response_message}",
+                url=reverse("hr_reminders"),
             )
 
             if request.headers.get("X-Requested-With") == "XMLHttpRequest":
@@ -19050,6 +19816,17 @@ def hr_reminders(request):
             reminder.is_completed = False
 
         reminder.save()
+        _create_hr_notification(
+            recipient=hr_user,
+            kind="reminder",
+            title=(
+                "Reminder Created"
+                if action == "create"
+                else "Reminder Updated"
+            ),
+            message=f"{reminder.title} was saved successfully.",
+            url=reverse("hr_reminders"),
+        )
 
         reminder_messages.success(
             request,
@@ -19058,6 +19835,7 @@ def hr_reminders(request):
             else "Reminder updated.",
         )
         return redirect("hr_reminders")
+    _process_hr_reminders(owner=hr_user)
 
     today = reminder_timezone.localdate()
 
@@ -19130,6 +19908,17 @@ def hr_reminder_delete(request, pk):
         )
 
     reminder.delete()
+    reminder_title = reminder.title
+    reminder.delete()
+
+    _create_hr_notification(
+        recipient=hr_user,
+        kind="reminder",
+        title="Reminder Deleted",
+        message=f"{reminder_title} was deleted successfully.",
+        url=reverse("hr_reminders"),
+    )
+
 
     return JsonResponse({
         "ok": True,
@@ -19144,6 +19933,7 @@ def hr_notifications(request):
         return HttpResponseForbidden(
             "You do not have access to this HR page."
         )
+    _process_hr_reminders(owner=current_user)
 
     notifications = HRNotification.objects.filter(
         recipient=current_user
@@ -19952,6 +20742,13 @@ def department_request_create_api(request):
                 new_status="pending",
                 reason="",
             )
+            # Department Request Windows Notification.
+            _dr_notify_teamlead(
+                department_request,
+                recipient,
+                "created",
+                department_request.pk,
+            )
 
     except Exception:
 
@@ -20399,20 +21196,21 @@ def department_request_status_api(request, request_id):
 
         ])
 
-        DepartmentRequestHistory.objects.create(
+        history = DepartmentRequestHistory.objects.create(
+                request=item,
+                actor=current_user,
+                action=new_status,
+                previous_status=previous_status,
+                new_status=new_status,
+                reason=reason,
+            )
 
-            request=item,
-
-            actor=current_user,
-
-            action=new_status,
-
-            previous_status=previous_status,
-
-            new_status=new_status,
-
-            reason=reason
-
+        # Notify the original request sender.
+        _dr_notify_teamlead(
+            item,
+            item.sender,
+            new_status,
+            history.pk,
         )
 
     return JsonResponse({
@@ -20442,7 +21240,24 @@ def _dr_participant(user, request_id):
 
 def _dr_notify_teamlead(item, recipient, action, event_id):
 
-    from .models import AccountsNotification
+    import logging
+
+    from django.db import transaction
+    from django.urls import reverse
+
+    from .models import (
+        AccountsNotification,
+        HRNotification,
+        TeamLeadNotification,
+        AdminNotification,
+        MasterAdminChatIdentity,
+    )
+
+    from .components.windows_push.delivery import (
+        send_windows_push,
+    )
+
+    logger = logging.getLogger(__name__)
 
     role = _department_request_normalize_role(
         recipient.job_Position
@@ -20453,8 +21268,11 @@ def _dr_notify_teamlead(item, recipient, action, event_id):
         "team_member": "teammember_department_requests",
         "accounts": "accounts_department_requests",
         "accounts_team": "accounts_department_requests",
-            "hr": "hr_department_requests",
-    "hr_team": "hr_department_requests",
+        "hr": "hr_department_requests",
+        "hr_team": "hr_department_requests",
+        "admin": "admin_department_requests",
+        "management": "admin_department_requests",
+        "master_admin": "master_admin_department_requests",
     }
 
     if role not in routes:
@@ -20463,20 +21281,37 @@ def _dr_notify_teamlead(item, recipient, action, event_id):
     recipient_id = recipient.pk
     request_id = item.pk
 
+    is_hr = role in {"hr", "hr_team"}
     is_accounts = role in {"accounts", "accounts_team"}
 
-    notification_model = (
-        AccountsNotification
-        if is_accounts
-        else TeamLeadNotification
-    )
+    portal = role
 
-    portal = "accounts" if is_accounts else role
+    if is_hr:
+        portal = "hr"
+
+    elif role in {"admin", "management"}:
+        portal = "management"
 
     title = {
-        "created": "New department request",
-        "replied": "New request reply",
-    }.get(action, "Request " + action)
+        "created": "New Department Request",
+        "replied": "New Department Request Reply",
+        "approved": "Department Request Approved",
+        "rejected": "Department Request Rejected",
+        "delayed": "Department Request Delayed",
+    }.get(action, "Department Request Updated")
+
+    message = {
+        "created": "You have received a new department request.",
+        "replied": "You have received a reply to your department request.",
+        "approved": "Your department request has been approved.",
+        "rejected": "Your department request has been rejected.",
+        "delayed": "Your department request has been delayed.",
+    }.get(action, "Your department request has been updated.")
+
+    event_key = (
+        f"dr:{request_id}:{action}:"
+        f"{event_id}:{recipient_id}"
+    )
 
     def deliver():
 
@@ -20484,51 +21319,98 @@ def _dr_notify_teamlead(item, recipient, action, event_id):
 
             url = (
                 reverse(routes[role])
-                + "?request_id="
-                + str(request_id)
+                + f"?request_id={request_id}"
             )
+
+            defaults = {
+                "kind": "department_request",
+                "title": title,
+                "message": message,
+                "url": url,
+            }
+
+            if is_hr:
+
+                notification_model = HRNotification
+                defaults["recipient_id"] = recipient_id
+
+            elif is_accounts:
+
+                notification_model = AccountsNotification
+                defaults["recipient_id"] = recipient_id
+
+            elif role in {"admin", "management"}:
+
+                notification_model = AdminNotification
+                defaults["management_owner_id"] = recipient_id
+
+            elif role == "master_admin":
+
+                identity = (
+                    MasterAdminChatIdentity.objects
+                    .filter(
+                        chat_user_id=recipient_id,
+                        account__is_active=True,
+                        account__is_superuser=True,
+                    )
+                    .first()
+                )
+
+                if identity is None:
+                    return
+
+                notification_model = AdminNotification
+                defaults["auth_owner_id"] = identity.account_id
+
+            else:
+
+                notification_model = TeamLeadNotification
+                defaults["recipient_id"] = recipient_id
 
             notification, created = (
                 notification_model.objects.get_or_create(
-                    event_key=(
-                        f"dr:{request_id}:{action}:"
-                        f"{event_id}:{recipient_id}"
-                    ),
-                    defaults={
-                        "recipient_id": recipient_id,
-                        "kind": "department_request",
-                        "title": title,
-                        "message": (
-                            "Open Department Requests "
-                            "for details."
-                        ),
-                        "url": url,
-                    }
+                    event_key=event_key,
+                    defaults=defaults,
                 )
             )
 
-            if created:
+            if not created:
+                return
 
-                from .components.windows_push.delivery import (
-                    send_windows_push
-                )
+            # HR uses its existing HRNotification signal.
+            # Avoid sending the same Windows popup twice.
+            if is_hr:
+                return
 
-                send_windows_push(
-                    recipient=recipient,
-                    portal=portal,
-                    title=title,
-                    message=notification.message,
-                    url=url,
-                    tag=f"dr-{notification.pk}",
-                )
+            result = send_windows_push(
+                recipient=recipient,
+                portal=portal,
+                title=title,
+                message=message,
+                url=url,
+                tag=f"dr-{event_key}",
+            )
+
+            logger.info(
+                "Department Request Windows Push: "
+                "request=%s recipient=%s "
+                "portal=%s action=%s result=%s",
+                request_id,
+                recipient_id,
+                portal,
+                action,
+                result,
+            )
 
         except Exception:
 
-            logging.getLogger(__name__).exception(
-                "Department request notification failed"
+            logger.exception(
+                "Department request notification failed: %s",
+                request_id,
             )
 
     transaction.on_commit(deliver)
+
 @never_cache
 @require_GET
 def department_request_activity_api(request, request_id):

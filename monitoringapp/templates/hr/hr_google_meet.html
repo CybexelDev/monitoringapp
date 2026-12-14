@@ -3360,26 +3360,40 @@ body.master-google-meet-page .edit-meeting-btn:disabled {
 
     <!-- ACTIONS -->
     <td>
+<div class="meeting-actions">
 
-        <div class="meeting-actions">
-            <button type="button" class="master-meeting-delete" data-delete-url="{% url 'hr_google_meet_delete' meeting.pk %}" data-purpose="{{ meeting.purpose|escape }}" aria-label="Remove meeting"><i data-lucide="trash-2" aria-hidden="true"></i></button>
+    {% if meeting.created_by_id == current_user.pk %}
+
+    <!-- DELETE -->
+    <button
+        type="button"
+        class="master-meeting-delete"
+        data-delete-url="{% url 'hr_google_meet_delete' meeting.pk %}"
+        data-purpose="{{ meeting.purpose|escape }}"
+        aria-label="Remove meeting"
+    >
+        <i data-lucide="trash-2" aria-hidden="true"></i>
+    </button>
 
     <!-- EDIT -->
-<!-- EDIT -->
-<button
-    type="button"
-    class="edit-meeting-btn"
-    data-meeting-id="{{ meeting.id }}"
-    data-purpose="{{ meeting.purpose|escape }}"
-    data-date="{{ meeting.date|date:'Y-m-d' }}"
-    data-time="{{ meeting.time|time:'H:i' }}"
-    data-link="{{ meeting.meeting_link|escape }}"
-    data-participants="{{ meeting.participant_ids }}"
-    aria-label="Edit meeting"
-    title="Edit"
->
-    <i data-lucide="pencil"></i>
-</button>
+    <button
+        type="button"
+        class="edit-meeting-btn"
+        data-meeting-id="{{ meeting.id }}"
+        data-purpose="{{ meeting.purpose|escape }}"
+        data-date="{{ meeting.date|date:'Y-m-d' }}"
+        data-time="{{ meeting.time|time:'H:i' }}"
+        data-link="{{ meeting.meeting_link|escape }}"
+        data-participants="{{ meeting.participant_ids }}"
+        aria-label="Edit meeting"
+        title="Edit"
+    >
+        <i data-lucide="pencil"></i>
+    </button>
+
+    {% endif %}
+
+    <!-- VIEW -->
 
 <!-- VIEW -->
 <button

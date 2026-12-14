@@ -19,13 +19,18 @@ from monitoringapp.models import ChatPushSubscription
 
 logger = logging.getLogger(__name__)
 
-ENABLED_PORTALS = {"team_lead", "team_member", "management",  "admin",  "master_admin" ,"accounts","accounts_team",}
+ENABLED_PORTALS = {"team_lead", "team_member", "management",  "admin",  "master_admin" ,"accounts","accounts_team","hr"}
 
 
 def _normal_role(value):
     role = str(value or "").strip().lower().replace(" ", "_")
+
     if role == "admin":
         return "management"
+
+    if role == "hr_team":
+        return "hr"
+
     return role
 
 # def _valid_subscription(subscription):

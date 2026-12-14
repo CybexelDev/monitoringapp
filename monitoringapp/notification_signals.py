@@ -42,39 +42,25 @@ def notify(recipient, kind, title, message, url='', event_key=None):
 
     return TeamLeadNotification.objects.create(**fields)
 
-
 def _should_send_task_windows_push(notification):
-    """Prevent task creators from receiving their own Windows Push."""
+
     if notification.kind != "task":
         return True
 
     title = str(notification.title or "").strip().lower()
     message = str(notification.message or "").strip()
 
-    # Team Lead assigned a task to a Team Member.
+    # Team Lead assigns a task to Team Member.
     if title == "new task assigned":
         return True
 
-    # Master Admin task notifications go to the intended recipients.
+    # Master Admin and HR task notifications.
     return (
-        message.startswith("Master Admin ")
+        message.startswith(("Master Admin ", "HR "))
         and " task #" in message
     )
 
 
-# @receiver(post_save, sender=Announcement)
-# def announcement_changed(sender, instance, created, **kwargs):
-#     action = 'posted' if created else ('deleted' if not instance.is_active else 'updated')
-#     notify(instance.created_by, 'announcement', f'Announcement {action}',
-#            instance.title, reverse('teamlead_announcements'))
-
-
-
-# @receiver(post_save, sender=ProjectAssign)
-# def project_changed(sender, instance, created, **kwargs):
-#     action = 'assigned' if created else 'updated'
-#     notify(instance.assigned_by, 'project', f'Project {action}',
-#            instance.work_name, reverse('teamlead_project_assigning'))
 
 @receiver(post_save, sender=ProjectAssign)
 def project_changed(sender, instance, created, **kwargs):
@@ -111,12 +97,10 @@ def project_deleted(sender, instance, **kwargs):
             f"{instance.assigned_by_id}:deleted:{uuid4().hex}"
         ),
     )
-
 def report_received(instance, label):
+
     user = instance.user
 
-    # Team Lead's own report should notify Admin
-    # and Master Admin only.
     role = (
         str(user.job_Position or "")
         .strip()
@@ -124,7 +108,12 @@ def report_received(instance, label):
         .replace(" ", "_")
     )
 
-    if role == "team_lead":
+    # Only Team Member reports should notify Team Leads.
+    if role != "team_member":
+        return
+
+    # Avoid notifying unrelated Team Leads.
+    if not user.team_id:
         return
 
     leads = User.objects.filter(
@@ -141,8 +130,6 @@ def report_received(instance, label):
             reverse("teamlead_reports"),
             f"report:{label}:{instance.pk}:{lead.pk}",
         )
-
-
 @receiver(post_save, sender=MorningReport)
 def morning_report_received(sender, instance, created, **kwargs):
     if created:
@@ -250,21 +237,15 @@ def teamlead_windows_push_created(sender, instance, created, **kwargs):
         return
     if not _should_send_task_windows_push(instance):
             return
-    #     # Only important events should trigger Windows Push.
-    # WINDOWS_PUSH_KINDS = {
-    #     "announcement",
-    #     "report",
-    #     "project",
-    #     "task",
-    #     "meeting",
-    #     "reminder",
-    # }
     WINDOWS_PUSH_KINDS = {
     "announcement",
     "report",
     "project",
     "task",
     "reminder",
+    "leave",
+    
+
 }
     if (
         instance.kind == "project"
@@ -339,8 +320,13 @@ def teamlead_windows_push_created(sender, instance, created, **kwargs):
 )
 def teammember_windows_push_created(sender, instance, created, **kwargs):
     if not created or instance.kind not in {
-        "announcement", "project", "task",  "reminder", "report"
-    }:
+    "announcement",
+    "project",
+    "task",
+    "reminder",
+    "report",
+    "leave",
+}:
         return
     if not _should_send_task_windows_push(instance):
         return
@@ -375,6 +361,7 @@ def teammember_windows_push_created(sender, instance, created, **kwargs):
                 "meeting": "teammember_google_meet",
                 "reminder": "teammember_reminders",
                 "report": "teammember_reports",
+                "leave": "member_leave",
             }.get(notification.kind, "teammember_notifications")
             try:
                 destination = reverse(member_route)
@@ -403,7 +390,7 @@ def teammember_windows_push_created(sender, instance, created, **kwargs):
 
 from django.db.models.signals import m2m_changed
 from .models import GoogleMeeting
-
+from django.urls import reverse as url_reverse
 
 @receiver(
     m2m_changed,
@@ -453,7 +440,7 @@ def teammember_google_meet_push(
                         f"{meeting.date:%d %b %Y} "
                         f"at {meeting.time:%I:%M %p}"
                     ),
-                    url=reverse("teammember_google_meet"),
+                    url=url_reverse("teammember_google_meet"),
                     event_key=(
                         f"member-meeting-invite:"
                         f"{meeting.pk}:{member.pk}"
@@ -481,6 +468,19 @@ def management_announcement_windows_push(sender, instance, created, **kwargs):
     # Only newly published announcements; no push on every edit/save.
     if not created or not getattr(instance, "is_active", True):
         return
+
+    # HR announcements: selected recipients only.
+    if instance.created_by_id:
+
+        author_role = (
+            str(instance.created_by.job_Position or "")
+            .strip()
+            .lower()
+            .replace(" ", "_")
+        )
+
+        if author_role in {"hr", "hr_team"}:
+            return
 
     announcement_id = instance.pk
 
@@ -589,12 +589,26 @@ def queue_announcement_recipient_notifications(
         if not announcement.is_active and event_type != "deleted":
             return
 
-        author = (
-            "Admin" if announcement.is_admin_announcement
-            else announcement.created_by.name
+        author_role = (
+            str(announcement.created_by.job_Position or "")
+            .strip()
+            .lower()
+            .replace(" ", "_")
             if announcement.created_by
-            else "Team Lead"
+            else ""
         )
+
+        if announcement.is_admin_announcement:
+            author = "Admin"
+
+        elif author_role in {"hr", "hr_team"}:
+            author = "HR"
+
+        elif announcement.created_by:
+            author = announcement.created_by.name
+
+        else:
+            author = "Team Lead"
 
         titles = {
             "created": "New Announcement",
@@ -602,7 +616,12 @@ def queue_announcement_recipient_notifications(
             "deleted": "Announcement Deleted",
         }
 
-
+        if author_role in {"hr", "hr_team"}:
+            titles = {
+                "created": "New Announcement from HR",
+                "updated": "HR Announcement Updated",
+                "deleted": "HR Announcement Deleted",
+            }
 
         # recipients = AnnouncementRecipient.objects.filter(
         #     announcement_id=announcement_id
@@ -657,4 +676,320 @@ def queue_announcement_recipient_notifications(
 
     transaction.on_commit(deliver)
 
+# ==========================================================
+# HR WINDOWS PUSH NOTIFICATIONS
+# ==========================================================
+
+from .models import HRNotification
+
+
+@receiver(
+    post_save,
+    sender=HRNotification,
+    dispatch_uid="cybexel_hr_windows_push_v1",
+)
+def hr_windows_push_created(sender, instance, created, **kwargs):
+
+    if not created or kwargs.get("raw"):
+        return
+    # Prevent HR's own leave approval/rejection popup.
+    if instance.kind == "leave":
+        if str(instance.title or "").strip().lower() in {
+            "leave approved",
+            "leave rejected",
+        }:
+            return
+        
+    # HR Reminder Windows Push - due events only.
+    if instance.kind == "reminder":
+
+        title = str(instance.title or "").strip().lower()
+
+        if not title.startswith("reminder:"):
+            return
+
+    # Prevent HR's own announcement notifications.
+    if instance.kind == "announcement":
+        if str(instance.title or "").strip().lower() in {
+            "announcement published",
+            "announcement deleted",
+            "announcement updated",
+        }:
+            return
+
+    WINDOWS_PUSH_KINDS = {
+        "announcement",
+        "project",
+        "task",
+        "report",
+        "reminder",
+        "leave",
+        "department_request",
+        "reminder",
+    }
+
+    if instance.kind not in WINDOWS_PUSH_KINDS:
+        return
+
+    if not instance.recipient_id:
+        return
+
+    notification_id = instance.pk
+
+    def deliver_to_hr():
+
+        try:
+            notification = (
+                HRNotification.objects
+                .select_related("recipient")
+                .filter(pk=notification_id)
+                .first()
+            )
+
+            if notification is None:
+                return
+
+            recipient = notification.recipient
+
+            role = (
+                str(recipient.job_Position or "")
+                .strip()
+                .lower()
+                .replace(" ", "_")
+            )
+
+            if role not in {"hr", "hr_team"}:
+                return
+
+            result = send_windows_push(
+                recipient=recipient,
+                portal="hr",
+                title=notification.title,
+                message=(
+                    notification.message
+                    if notification.kind in {"report", "leave","department_request",}
+                    else "Reminder"
+                ),
+                url=(
+                    notification.url
+                    or reverse("hr_notifications")
+                ),
+                tag=f"hr-notification-{notification.pk}",
+            )
+
+            logger.info(
+                "HR Windows Push %s: %s",
+                notification.pk,
+                result,
+            )
+
+        except Exception:
+            logger.exception(
+                "HR Windows Push failed for notification %s",
+                notification_id,
+            )
+
+    transaction.on_commit(deliver_to_hr)
+
+# ==========================================================
+# HR - PERSONAL AND GROUP CHAT WINDOWS NOTIFICATIONS
+# ==========================================================
+
+from chat.models import ChatMessage
+from .models import GroupMessage, GroupMember
+
+
+def _is_hr_chat_user(user):
+    role = (
+        str(user.job_Position or "")
+        .strip()
+        .lower()
+        .replace(" ", "_")
+    )
+
+    return role in {"hr", "hr_team"}
+
+
+# ==========================================================
+# HR PERSONAL CHAT WINDOWS PUSH
+# ==========================================================
+
+@receiver(
+    post_save,
+    sender=ChatMessage,
+    dispatch_uid="cybexel_hr_personal_chat_push_v1",
+)
+def hr_personal_chat_windows_push(
+    sender, instance, created, **kwargs
+):
+
+    if not created or kwargs.get("raw"):
+        return
+
+    if instance.deleted_for_everyone:
+        return
+
+    message_id = instance.pk
+
+    def deliver():
+
+        try:
+            message = (
+                ChatMessage.objects
+                .select_related("conversation", "sender")
+                .filter(
+                    pk=message_id,
+                    deleted_for_everyone=False,
+                )
+                .first()
+            )
+
+            if message is None:
+                return
+
+            room = message.conversation
+
+            if room.user1_id == message.sender_id:
+                recipient = room.user2
+
+            elif room.user2_id == message.sender_id:
+                recipient = room.user1
+
+            else:
+                return
+
+            if recipient.pk == message.sender_id:
+                return
+
+            if not _is_hr_chat_user(recipient):
+                return
+
+            if message.hidden_for.filter(pk=recipient.pk).exists():
+                return
+
+            result = send_windows_push(
+                recipient=recipient,
+                portal="hr",
+                title=f"New message from {message.sender.name}",
+                message="You have a new chat message.",
+                url=reverse(
+                    "hr_chat_room",
+                    args=[message.sender_id],
+                ),
+                tag=f"hr-personal-chat-{message.pk}",
+            )
+
+            logger.info(
+                "HR Personal Chat Windows Push %s: %s",
+                message.pk,
+                result,
+            )
+
+        except Exception:
+            logger.exception(
+                "HR Personal Chat Windows Push failed: %s",
+                message_id,
+            )
+
+    transaction.on_commit(deliver)
+
+
+# ==========================================================
+# HR GROUP CHAT WINDOWS PUSH
+# ==========================================================
+
+@receiver(
+    post_save,
+    sender=GroupMessage,
+    dispatch_uid="cybexel_hr_group_chat_push_v1",
+)
+def hr_group_chat_windows_push(
+    sender, instance, created, **kwargs
+):
+
+    if not created or kwargs.get("raw"):
+        return
+
+    if instance.deleted_for_everyone:
+        return
+
+    message_id = instance.pk
+
+    def deliver():
+
+        try:
+            message = (
+                GroupMessage.objects
+                .select_related("group", "sender")
+                .filter(
+                    pk=message_id,
+                    deleted_for_everyone=False,
+                )
+                .first()
+            )
+
+            if message is None:
+                return
+
+            if not GroupMember.objects.filter(
+                group_id=message.group_id,
+                user_id=message.sender_id,
+            ).exists():
+                return
+
+            members = (
+                GroupMember.objects
+                .filter(group_id=message.group_id)
+                .exclude(user_id=message.sender_id)
+                .select_related("user")
+            )
+
+            for membership in members:
+
+                recipient = membership.user
+
+                if not _is_hr_chat_user(recipient):
+                    continue
+
+                if message.hidden_for.filter(pk=recipient.pk).exists():
+                    continue
+
+                try:
+                    result = send_windows_push(
+                        recipient=recipient,
+                        portal="hr",
+                        title=f"New message in {message.group.name}",
+                        message=(
+                            f"{message.sender.name} "
+                            "sent a group message."
+                        ),
+                        url=reverse(
+                            "hr_group_chat_view",
+                            args=[message.group_id],
+                        ),
+                        tag=(
+                            f"hr-group-chat-{message.pk}"
+                            f"-{recipient.pk}"
+                        ),
+                    )
+
+                    logger.info(
+                        "HR Group Chat Windows Push %s: %s",
+                        message.pk,
+                        result,
+                    )
+
+                except Exception:
+                    logger.exception(
+                        "HR Group Chat delivery failed: %s",
+                        recipient.pk,
+                    )
+
+        except Exception:
+            logger.exception(
+                "HR Group Chat Windows Push failed: %s",
+                message_id,
+            )
+
+    transaction.on_commit(deliver)
 

@@ -1,46 +1,3 @@
-# from django.db.models import Count
-
-# from .models import User, TeamLeadNotification
-
-
-# def logged_in_user(request):
-#     user = None
-#     is_team_lead = False
-#     notification_counts = {}
-#     unread_count = 0
-
-#     user_id = request.session.get("user_id")
-
-#     if user_id:
-#         try:
-#             user = User.objects.get(pk=user_id)
-#             is_team_lead = (
-#                 (user.job_Position or "").strip().lower() == "team lead"
-#             )
-#         except (User.DoesNotExist, ValueError, TypeError):
-#             pass
-
-#     if user and is_team_lead:
-#         unread_notifications = (
-#             TeamLeadNotification.objects
-#             .filter(recipient=user, is_read=False,is_archived=False,)
-#             .values("kind")
-#             .annotate(total=Count("id"))
-#         )
-
-#         notification_counts = {
-#             item["kind"]: item["total"]
-#             for item in unread_notifications
-#         }
-#         unread_count = sum(notification_counts.values())
-
-#     return {
-#         "logged_in_user": user,
-#         "is_team_lead": is_team_lead,
-#         "teamlead_unread_count": unread_count,
-#         "teamlead_notification_counts": notification_counts,
-#     }
-
 
 from django.db.models import Count , Q
 
@@ -155,24 +112,7 @@ def logged_in_user(request):
             team_lead_unread_count + master_unread_count
         )
 
-    # if user and is_master_admin:
-    #     masteradmin_unread_ids = set(
-    #         AnnouncementRecipient.objects.filter(
-    #             recipient=user,
-    #             announcement__is_active=True,
-    #             read_at__isnull=True,
-    #         ).values_list("announcement_id", flat=True)
-    #     )
 
-    #     masteradmin_unread_ids.update(
-    #         AnnouncementAuthRecipient.objects.filter(
-    #             recipient=user,
-    #             announcement__is_active=True,
-    #             read_at__isnull=True,
-    #         ).values_list("announcement_id", flat=True)
-    #     )
-
-    #     masteradmin_announcement_unread_count = len(masteradmin_unread_ids)
     if user and is_master_admin:
         announcement_scope = (
             Q(
