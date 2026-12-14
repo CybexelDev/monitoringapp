@@ -889,6 +889,12 @@ class AccountsIncome(models.Model):
         related_name="accounts_income_entries",
     )
     created_at = models.DateTimeField(auto_now_add=True)
+    branch = models.ForeignKey(
+    Branch,
+    on_delete=models.PROTECT,
+    null=True,
+    blank=True,
+)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -977,6 +983,12 @@ class AccountsExpense(models.Model):
         related_name="accounts_expense_entries",
     )
     created_at = models.DateTimeField(auto_now_add=True)
+    branch = models.ForeignKey(
+    Branch,
+    on_delete=models.PROTECT,
+    null=True,
+    blank=True,
+)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -1077,6 +1089,12 @@ class AccountsSale(models.Model):
         related_name="accounts_sales_entries",
     )
     created_at = models.DateTimeField(auto_now_add=True)
+    branch = models.ForeignKey(
+    Branch,
+    on_delete=models.PROTECT,
+    null=True,
+    blank=True,
+)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

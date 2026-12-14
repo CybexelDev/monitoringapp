@@ -235,6 +235,38 @@
       <form id="saleSearchForm" class="sale-filter-form" aria-label="Filter and export sale" method="get" action="{% url 'master_admin_accounts_sales' %}" role="search">
         <div class="sale-filter-grid">
           <div class="sale-field"><label for="saleSearch">Search</label><div class="sale-search-input"><i data-lucide="search" aria-hidden="true"></i><input class="accounts-input" id="saleSearch" name="q" type="search" maxlength="200" value="{{ query }}" placeholder="Customer, invoice or description"></div></div>
+          <div class="sale-field">
+    <label for="saleBranchFilter">
+        Branch
+    </label>
+
+    <select
+        class="accounts-input"
+        id="saleBranchFilter"
+        name="branch"
+    >
+        <option value="">All Branches</option>
+
+        {% for branch in branches %}
+        <option
+            value="{{ branch.id }}"
+            {% if branch_filter == branch.id|stringformat:"s" %}
+                selected
+            {% endif %}
+        >
+            {{ branch.name }}
+        </option>
+        {% endfor %}
+
+        <option value="unassigned"
+            {% if branch_filter == 'unassigned' %}
+                selected
+            {% endif %}
+        >
+            Unassigned Branch
+        </option>
+    </select>
+</div>
           <div class="sale-field"><label for="salePeriod">Period</label><select class="accounts-input" id="salePeriod" name="period"><option value="all"{% if period == 'all' %} selected{% endif %}>All dates</option><option value="weekly"{% if period == 'weekly' %} selected{% endif %}>Weekly</option><option value="monthly"{% if period == 'monthly' %} selected{% endif %}>Monthly</option><option value="custom"{% if period == 'custom' %} selected{% endif %}>Custom range</option></select></div>
           <div class="sale-field"><label for="saleStatusFilter">Payment status</label><select class="accounts-input" id="saleStatusFilter" name="status"><option value="">All statuses</option><option value="paid"{% if status_filter == 'paid' %} selected{% endif %}>Paid</option><option value="partial"{% if status_filter == 'partial' %} selected{% endif %}>Partially Paid</option><option value="overdue"{% if status_filter == 'overdue' %} selected{% endif %}>Overdue</option><option value="unpaid"{% if status_filter == 'unpaid' %} selected{% endif %}>Unpaid</option></select></div>
           <div class="sale-field" data-sale-period="weekly"{% if period != 'weekly' %} hidden{% endif %}><label for="saleWeekDate">Date within the week</label><input class="accounts-input" id="saleWeekDate" name="date" type="date" value="{{ selected_date }}"></div>
@@ -271,7 +303,7 @@
           </td></tr>{% empty %}<tr><td colspan="10"><div class="accounts-empty"><span class="accounts-empty-icon"><i data-lucide="wallet" aria-hidden="true"></i></span><h3>{% if has_filters %}No matching sale{% else %}No sales recorded yet{% endif %}</h3><p>{% if has_filters %}Try another search term.{% else %}Add your first entry using the Add Sale button.{% endif %}</p></div></td></tr>{% endfor %}</tbody>
         </table>
       </div>
-      {% if page_obj.paginator.num_pages > 1 %}<nav class="sale-pagination" aria-label="Sale pages"><span class="accounts-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span><div>{% if page_obj.has_previous %}<a class="sale-button sale-button-secondary" data-sale-page href="?q={{ query|urlencode }}&amp;status={{ status_filter|urlencode }}&amp;period={{ period|urlencode }}&amp;date={{ selected_date|urlencode }}&amp;month={{ selected_month|urlencode }}&amp;start={{ from_date|urlencode }}&amp;end={{ to_date|urlencode }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}{% if page_obj.has_next %}<a class="sale-button sale-button-secondary" data-sale-page href="?q={{ query|urlencode }}&amp;status={{ status_filter|urlencode }}&amp;period={{ period|urlencode }}&amp;date={{ selected_date|urlencode }}&amp;month={{ selected_month|urlencode }}&amp;start={{ from_date|urlencode }}&amp;end={{ to_date|urlencode }}&amp;page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></nav>{% endif %}
+      {% if page_obj.paginator.num_pages > 1 %}<nav class="sale-pagination" aria-label="Sale pages"><span class="accounts-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span><div>{% if page_obj.has_previous %}<a class="sale-button sale-button-secondary" data-sale-page href="?q={{ query|urlencode }}&amp;status={{ status_filter|urlencode }}&amp;period={{ period|urlencode }}&amp;date={{ selected_date|urlencode }}&amp;month={{ selected_month|urlencode }}&amp;start={{ from_date|urlencode }}&amp;end={{ to_date|urlencode }}&amp;branch={{ branch_filter|urlencode }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}{% if page_obj.has_next %}<a class="sale-button sale-button-secondary" data-sale-page href="?q={{ query|urlencode }}&amp;status={{ status_filter|urlencode }}&amp;period={{ period|urlencode }}&amp;date={{ selected_date|urlencode }}&amp;month={{ selected_month|urlencode }}&amp;start={{ from_date|urlencode }}&amp;end={{ to_date|urlencode }}&amp;branch={{ branch_filter|urlencode }}&amp;page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></nav>{% endif %}
     </section>
   </div>
 </div>

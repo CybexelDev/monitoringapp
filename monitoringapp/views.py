@@ -8691,6 +8691,7 @@ def _income_snapshot(entry):
         "payment_method": entry.get_payment_method_display(),
         "description": entry.description, "reference": entry.reference,
         "receipt": Path(entry.receipt.name).name if entry.receipt else "",
+        "branch": str(entry.branch_id or ""),
     }
 
 
@@ -8757,6 +8758,7 @@ def accounts_income(request):
             with transaction.atomic():
                 income = form.save(commit=False)
                 income.created_by = current_user
+                income.branch_id = current_user.branch_id
                 income.save()
                 _income_audit(income, current_user, "created")
                 _create_accounts_notification(
@@ -9018,6 +9020,7 @@ def _expense_snapshot(entry):
         "payment_method": entry.get_payment_method_display(), "paid_to": entry.paid_to,
         "description": entry.description, "reference": entry.reference,
         "receipt": Path(entry.receipt.name).name if entry.receipt else "",
+        "branch": str(entry.branch_id or ""),
     }
 
 
@@ -9084,6 +9087,7 @@ def accounts_expenses(request):
             with transaction.atomic():
                 expense = form.save(commit=False)
                 expense.created_by = current_user
+                expense.branch_id = current_user.branch_id
                 expense.save()
                 _expense_audit(expense, current_user, "created")
                 _create_accounts_notification(
@@ -9456,6 +9460,7 @@ def accounts_sales(request):
             with transaction.atomic():
                 sale = form.save(commit=False)
                 sale.created_by = current_user
+                sale.branch_id = current_user.branch_id
                 sale.save()
                 if sale.received_amount > 0:
                     AccountsSalePayment.objects.create(
@@ -12351,199 +12356,6 @@ def master_admin_branches(request):
 
     return JsonResponse({"ok": True, "items": items()})
 
-# @never_cache
-# @require_GET
-# def master_admin_reports(request):
-#     from datetime import datetime, time, timedelta
-#     from django.conf import settings
-#     from django.contrib import messages
-#     from django.db.models import Q
-#     from django.http import HttpResponse, HttpResponseForbidden
-#     from django.shortcuts import redirect, render
-#     from django.utils import timezone
-#     from django.utils.dateparse import parse_date
-#     from .models import MorningReport, EveningReport
-
-#     if not _master_admin_allowed(request):
-#         if not request.user.is_authenticated:
-#             return redirect("master_admin_login")
-#         return HttpResponseForbidden("Master Admin access required.")
-#     report_tab = request.GET.get("tab", "leads")
-#     if report_tab not in {"leads", "members"}:
-#         report_tab = "leads"
-#     role = "Team Lead" if report_tab == "leads" else "Team Member"
-#     show_all = request.GET.get("all") == "1"
-#     query = request.GET.get("q", "").strip()[:200]
-#     filter_date = None
-#     raw_date = request.GET.get("date", "").strip()
-#     if raw_date and raw_date != "None":
-#         try:
-#             selected_date = parse_date(raw_date)
-#         except ValueError:
-#             selected_date = None
-#         if selected_date:
-#             filter_date = selected_date.isoformat()
-#         else:
-#             messages.error(request, "Choose a valid report date.")
-
-
-#     morning = MorningReport.objects.filter(
-#         user__job_Position__iexact=role
-#     ).select_related("user").order_by("-created_at", "-id")
-
-#     evening = EveningReport.objects.filter(
-#         user__job_Position__iexact=role
-#     ).select_related("user").order_by("-created_at", "-id")
-
-#     # Employee search
-#     if query:
-#         match = Q(user__name__icontains=query)
-#         morning = morning.filter(match)
-#         evening = evening.filter(match)
-
-#     # Export mode
-#     export_mode = request.GET.get("export", "").strip()
-#     raw_month = request.GET.get("month", "").strip()
-
-#     # Date range
-#     if export_mode == "daily":
-#         day = parse_date(filter_date) if filter_date else timezone.localdate()
-
-#         start = datetime.combine(day, time.min)
-#         end = datetime.combine(day + timedelta(days=1), time.min)
-
-#     elif export_mode == "monthly":
-#         try:
-#             month_start = datetime.strptime(raw_month, "%Y-%m").date()
-#         except ValueError:
-#             return HttpResponse("Choose a valid report month.", status=400)
-
-#         next_month = (
-#             month_start.replace(year=month_start.year + 1, month=1)
-#             if month_start.month == 12
-#             else month_start.replace(month=month_start.month + 1)
-#         )
-
-#         start = datetime.combine(month_start, time.min)
-#         end = datetime.combine(next_month, time.min)
-
-#     else:
-#         day = parse_date(filter_date) if filter_date else (
-#             None if show_all else timezone.localdate()
-#         )
-
-#         if day is not None:
-#             start = datetime.combine(day, time.min)
-#             end = datetime.combine(day + timedelta(days=1), time.min)
-#         else:
-#             start = end = None
-
-#     # Apply timezone-aware date range
-#     if start is not None:
-#         if settings.USE_TZ:
-#             tz = timezone.get_current_timezone()
-#             start = timezone.make_aware(start, tz)
-#             end = timezone.make_aware(end, tz)
-
-#         morning = morning.filter(created_at__gte=start, created_at__lt=end)
-#         evening = evening.filter(created_at__gte=start, created_at__lt=end)
-
-#     # Excel export only
-#     if export_mode in {"daily", "monthly", "1"}:
-#         from openpyxl import Workbook
-#         from openpyxl.styles import Alignment, Font, PatternFill
-#         from openpyxl.utils import get_column_letter
-#         from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
-
-#         wb = Workbook()
-#         ws = wb.active
-#         ws.title = "Team Reports"
-
-#         ws.append([
-#             "Report Type", "Date", "Time", "Name",
-#             "Department", "Report", "Status"
-#         ])
-
-#         for rows, label in (
-#             (morning, "Morning"),
-#             (evening, "Evening")
-#         ):
-#             for report in rows.iterator(chunk_size=500):
-#                 stamp = report.created_at
-
-#                 if timezone.is_aware(stamp):
-#                     stamp = timezone.localtime(stamp)
-
-#                 values = [
-#                     label,
-#                     stamp.strftime("%Y-%m-%d"),
-#                     stamp.strftime("%I:%M %p"),
-#                     report.user.name or report.user.username,
-#                     report.department,
-#                     report.report_text,
-#                     report.status
-#                 ]
-
-#                 ws.append([
-#                     ILLEGAL_CHARACTERS_RE.sub("", str(value or ""))
-#                     for value in values
-#                 ])
-
-#                 for cell in ws[ws.max_row]:
-#                     cell.data_type = "s"
-#                     cell.alignment = Alignment(
-#                         wrap_text=True,
-#                         vertical="top"
-#                     )
-
-#         for cell in ws[1]:
-#             cell.font = Font(bold=True, color="FFFFFF")
-#             cell.fill = PatternFill("solid", fgColor="7351A4")
-
-#         for index, width in enumerate(
-#             [15, 15, 12, 24, 24, 65, 18], 1
-#         ):
-#             ws.column_dimensions[
-#                 get_column_letter(index)
-#             ].width = width
-
-#         ws.freeze_panes = "A2"
-#         ws.auto_filter.ref = ws.dimensions
-
-#         response = HttpResponse(
-#             content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-#         )
-
-#         filename_prefix = (
-#             "daily" if export_mode == "daily"
-#             else "monthly" if export_mode == "monthly"
-#             else "all"
-#         )
-
-#         response["Content-Disposition"] = (
-#             f'attachment; filename="master_admin_{report_tab}_{filename_prefix}_reports.xlsx"'
-#         )
-
-#         wb.save(response)
-#         return response
-
-
-#     # Return the complete filtered lists; the template scrolls within each table.
-#     return render(request, "master_admin/master_admin_reports.html", {
-#         "report_tab": report_tab,
-#         "show_all": show_all,
-#         "filter_date": filter_date,
-#         "query": query,
-#         "morning_reports": morning,
-#         "evening_reports": evening,
-#         "morning_count": morning.count(),
-#         "evening_count": evening.count(),
-#         "today_date": timezone.localdate().isoformat(),
-#         "current_month": timezone.localdate().strftime("%Y-%m"),
-#     })
-
-
-
 @never_cache
 @require_GET
 def master_admin_reports(request):
@@ -12769,6 +12581,54 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 from .models import AccountsIncome, AccountsIncomeHistory, AccountsExpense, AccountsExpenseHistory, AccountsSale, AccountsSalePayment, MasterAdminAccountsAudit
 from .forms import AccountsIncomeForm, AccountsExpenseForm, AccountsSaleForm, AccountsSalePaymentForm
 
+from django import forms
+
+
+def _add_finance_branch_field(form):
+    form.fields["entry_branch"] = forms.ModelChoiceField(
+        queryset=Branch.objects.order_by("name"),
+        required=True,
+        label="Branch",
+        empty_label="Select Branch",
+        initial=form.instance.branch_id,
+        widget=forms.Select(
+            attrs={"class": "accounts-input"}
+        ),
+    )
+
+    return form
+
+def _filter_finance_branch(request, queryset):
+    branches = Branch.objects.order_by("name")
+
+    branch_filter = request.GET.get(
+        "branch", ""
+    ).strip()
+
+    if branch_filter == "unassigned":
+        queryset = queryset.filter(
+            branch__isnull=True
+        )
+
+    elif branch_filter:
+        if (
+            not branch_filter.isascii()
+            or not branch_filter.isdigit()
+            or len(branch_filter) > 18
+        ):
+            queryset = queryset.none()
+
+        elif branches.filter(
+            pk=int(branch_filter)
+        ).exists():
+            queryset = queryset.filter(
+                branch_id=int(branch_filter)
+            )
+
+        else:
+            queryset = queryset.none()
+
+    return queryset, branches, branch_filter
 
 def _master_accounts_actor(request):
     return request.user if _master_admin_allowed(request) else None
@@ -12834,6 +12694,7 @@ def master_admin_accounts_income(request):
     is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
     form = AccountsIncomeForm(request.POST if request.method == "POST" else None,
         request.FILES if request.method == "POST" else None)
+    form = _add_finance_branch_field(form)  # NEW
     if request.method == "POST" and form.is_valid():
         if _income_duplicate(form) and request.POST.get("confirm_duplicate") != "1":
             if is_ajax:
@@ -12843,6 +12704,7 @@ def master_admin_accounts_income(request):
             with transaction.atomic():
                 income = form.save(commit=False)
                 income.created_by = None
+                income.branch = form.cleaned_data["entry_branch"]
                 income.save()
                 _master_accounts_audit(income, current_user, "income", "created")
                 _master_accounts_notification(
@@ -12871,7 +12733,14 @@ def master_admin_accounts_income(request):
     today = timezone.localdate()
     month_start = today.replace(day=1)
     month_end = today.replace(day=calendar.monthrange(today.year, today.month)[1])
-    all_entries = AccountsIncome.objects.select_related("created_by")
+    all_entries = AccountsIncome.objects.select_related(
+        "created_by", "branch"
+    )
+
+    all_entries, branches, branch_filter = (
+        _filter_finance_branch(request, all_entries)
+    )
+
     entries = all_entries
     query = request.GET.get("q", "").strip()[:200]
     if query:
@@ -13010,8 +12879,10 @@ def master_admin_accounts_income(request):
         "range_start": range_start,
         "range_end": range_end,
         "filter_error": filter_error,
-        "has_filters": bool(query or period != "all" or category_filter),
-        "category_filter": category_filter,
+"has_filters": bool(
+    query or period != "all"
+    or category_filter or branch_filter
+),        "category_filter": category_filter,
         "categories": all_entries.order_by("category").values_list("category", flat=True).distinct(),
         "page_obj": page_obj,
         "total_entries": entries.count(),
@@ -13019,6 +12890,8 @@ def master_admin_accounts_income(request):
         "today_income": income_total(all_entries.filter(date=today)),
         "month_income": income_total(all_entries.filter(date__range=(month_start, month_end))),
         "month_label": month_start.strftime("%B %Y"),
+        "branches": branches,
+        "branch_filter": branch_filter,
     }, status=400 if request.method == "POST" or filter_error else 200)
 
 
@@ -13039,9 +12912,11 @@ def master_admin_accounts_income_edit(request, pk):
                 "amount": str(entry.amount),
                 "payment_method": entry.payment_method,
                 "description": entry.description, "reference": entry.reference,
+                "entry_branch": entry.branch_id or "",
             }, "receipt_url": reverse("master_admin_accounts_income_receipt", args=[entry.pk]) if entry.receipt else ""})
         before = _income_snapshot(entry)
         form = AccountsIncomeForm(request.POST, request.FILES, instance=entry)
+        form = _add_finance_branch_field(form)
         if not form.is_valid():
             return JsonResponse({"ok": False, "message": "Please correct the highlighted fields.",
                 "errors": form.errors.get_json_data()}, status=400)
@@ -13050,6 +12925,7 @@ def master_admin_accounts_income_edit(request, pk):
         if any(str(form.cleaned_data.get(key) or "") != before.get(key, "") for key in identifying) and _income_duplicate(form, entry.pk) and request.POST.get("confirm_duplicate") != "1":
             return _income_duplicate_response()
         entry = form.save(commit=False)
+        entry.branch = form.cleaned_data["entry_branch"]
         if request.POST.get("remove_receipt") == "1" and not request.FILES.get("receipt"):
             entry.receipt = ""
         entry.save()
@@ -13150,6 +13026,7 @@ def master_admin_accounts_expenses(request):
     is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
     form = AccountsExpenseForm(request.POST if request.method == "POST" else None,
         request.FILES if request.method == "POST" else None)
+    form = _add_finance_branch_field(form)
     if request.method == "POST" and form.is_valid():
         if _expense_duplicate(form) and request.POST.get("confirm_duplicate") != "1":
             if is_ajax:
@@ -13159,6 +13036,7 @@ def master_admin_accounts_expenses(request):
             with transaction.atomic():
                 expense = form.save(commit=False)
                 expense.created_by = None
+                expense.branch = form.cleaned_data["entry_branch"]
                 expense.save()
                 _master_accounts_audit(expense, current_user, "expense", "created")
                 _master_accounts_notification(
@@ -13187,7 +13065,14 @@ def master_admin_accounts_expenses(request):
     today = timezone.localdate()
     month_start = today.replace(day=1)
     month_end = today.replace(day=calendar.monthrange(today.year, today.month)[1])
-    all_entries = AccountsExpense.objects.select_related("created_by")
+    all_entries = AccountsExpense.objects.select_related(
+        "created_by", "branch"
+    )
+
+    all_entries, branches, branch_filter = (
+        _filter_finance_branch(request, all_entries)
+    )
+
     entries = all_entries
     query = request.GET.get("q", "").strip()[:200]
     if query:
@@ -13339,8 +13224,11 @@ def master_admin_accounts_expenses(request):
         "range_start": range_start,
         "range_end": range_end,
         "filter_error": filter_error,
-        "has_filters": bool(query or period != "all" or category_filter or payment_filter),
-        "category_filter": category_filter,
+"has_filters": bool(
+    query or period != "all"
+    or category_filter or payment_filter
+    or branch_filter
+),        "category_filter": category_filter,
         "payment_filter": payment_filter,
         "categories": all_entries.order_by("category").values_list("category", flat=True).distinct(),
         "page_obj": page_obj,
@@ -13349,6 +13237,8 @@ def master_admin_accounts_expenses(request):
         "today_expense": expense_total(all_entries.filter(date=today)),
         "month_expense": expense_total(all_entries.filter(date__range=(month_start, month_end))),
         "month_label": month_start.strftime("%B %Y"),
+        "branches": branches,
+        "branch_filter": branch_filter,
     }, status=400 if request.method == "POST" or filter_error else 200)
 
 
@@ -13369,9 +13259,11 @@ def master_admin_accounts_expense_edit(request, pk):
                 "amount": str(entry.amount), "paid_amount": str(entry.effective_paid_amount),
                 "payment_method": entry.payment_method, "paid_to": entry.paid_to,
                 "description": entry.description, "reference": entry.reference,
+                "entry_branch": entry.branch_id or "",
             }, "receipt_url": reverse("master_admin_accounts_expense_receipt", args=[entry.pk]) if entry.receipt else ""})
         before = _expense_snapshot(entry)
         form = AccountsExpenseForm(request.POST, request.FILES, instance=entry)
+        form = _add_finance_branch_field(form)
         if not form.is_valid():
             return JsonResponse({"ok": False, "message": "Please correct the highlighted fields.",
                 "errors": form.errors.get_json_data()}, status=400)
@@ -13380,6 +13272,7 @@ def master_admin_accounts_expense_edit(request, pk):
         if any(str(form.cleaned_data.get(key) or "") != before.get(key, "") for key in identifying) and _expense_duplicate(form, entry.pk) and request.POST.get("confirm_duplicate") != "1":
             return _expense_duplicate_response()
         entry = form.save(commit=False)
+        entry.branch = form.cleaned_data["entry_branch"]
         if request.POST.get("remove_receipt") == "1" and not request.FILES.get("receipt"):
             entry.receipt = ""
         entry.save()
@@ -13471,6 +13364,7 @@ def master_admin_accounts_sales(request):
         return HttpResponseForbidden("You do not have access to Accounts sales.")
     is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
     form = AccountsSaleForm(request.POST if request.method == "POST" else None, request.FILES if request.method == "POST" else None)
+    form = _add_finance_branch_field(form)
     if request.method == "POST" and form.is_valid():
         if _sale_duplicate(form) and request.POST.get("confirm_duplicate") != "1":
             if is_ajax:
@@ -13480,6 +13374,7 @@ def master_admin_accounts_sales(request):
             with transaction.atomic():
                 sale = form.save(commit=False)
                 sale.created_by = None
+                sale.branch = form.cleaned_data["entry_branch"]
                 sale.save()
                 _master_accounts_audit(sale, current_user, "sale", "created")
                 if sale.received_amount > 0:
@@ -13515,7 +13410,14 @@ def master_admin_accounts_sales(request):
     today = timezone.localdate()
     month_start = today.replace(day=1)
     month_end = today.replace(day=calendar.monthrange(today.year, today.month)[1])
-    all_entries = AccountsSale.objects.select_related("created_by")
+    all_entries = AccountsSale.objects.select_related(
+        "created_by", "branch"
+    )
+
+    all_entries, branches, branch_filter = (
+        _filter_finance_branch(request, all_entries)
+    )
+
     entries = all_entries
     query = request.GET.get("q", "").strip()[:200]
     status_filter = request.GET.get("status", "").strip()
@@ -13642,8 +13544,10 @@ def master_admin_accounts_sales(request):
     return render(request, "master_admin/master_admin_accounts_sales.html", {
         "current_user": current_user, "accounts_active": "sales", "form": form,
         "query": query, "status_filter": status_filter,
-        "has_filters": bool(query or status_filter or period != "all"),
-        "period": period, "selected_date": selected_date, "selected_month": selected_month,
+"has_filters": bool(
+    query or status_filter
+    or period != "all" or branch_filter
+),        "period": period, "selected_date": selected_date, "selected_month": selected_month,
         "from_date": from_date, "to_date": to_date, "range_start": range_start,
         "range_end": range_end, "filter_error": filter_error,
         "page_obj": page_obj, "total_entries": entries.count(), "total_sales": total_sales,
@@ -13651,6 +13555,8 @@ def master_admin_accounts_sales(request):
         "month_sales": sales_total(all_entries.filter(date__range=(month_start, month_end))),
         "today_sales": sales_total(all_entries.filter(date=today)),
         "month_label": month_start.strftime("%B %Y"),
+        "branches": branches,
+        "branch_filter": branch_filter,
     }, status=400 if request.method == "POST" or filter_error else 200)
 
 
@@ -13669,19 +13575,25 @@ def master_admin_accounts_sale_edit(request, pk):
             return JsonResponse({"ok": True, "item": {
                 "date": sale.date.isoformat(), "customer_name": sale.customer_name,
                 "invoice_number": sale.invoice_number, "description": sale.description,
-                "amount": str(sale.amount), "due_date": sale.due_date.isoformat() if sale.due_date else ""},
+"amount": str(sale.amount),
+"due_date": sale.due_date.isoformat() if sale.due_date else "",
+"entry_branch": sale.branch_id or "",
+},
                 "invoice_url": reverse("master_admin_accounts_sale_invoice", args=[sale.pk]) if sale.invoice_file else "",
                 "received_amount": str(sale.received_amount)})
         before = {"date": sale.date.isoformat(), "customer_name": sale.customer_name,
             "invoice_number": sale.invoice_number, "amount": str(sale.amount)}
         form = AccountsSaleForm(request.POST, request.FILES, instance=sale)
+        form = _add_finance_branch_field(form)
         if not form.is_valid():
             return JsonResponse({"ok": False, "message": "Please correct the highlighted fields.",
                 "errors": form.errors.get_json_data()}, status=400)
         if (any(str(form.cleaned_data.get(key) or "") != value for key, value in before.items())
                 and _sale_duplicate(form, sale.pk) and request.POST.get("confirm_duplicate") != "1"):
             return _sale_duplicate_response()
+        before["branch"] = str(sale.branch_id or "")
         sale = form.save(commit=False)
+        sale.branch = form.cleaned_data["entry_branch"]
         if request.POST.get("remove_invoice") == "1" and not request.FILES.get("invoice_file"):
             sale.invoice_file = ""
         sale.save()
@@ -17418,10 +17330,62 @@ def hr_announcements(request):
             url=reverse("hr_announcements"),
         )
         return JsonResponse({"ok": True, "message": f"Announcement sent to {len(recipients)} employee(s)."})
+    # =====================================================
+    # HR RECEIVED ANNOUNCEMENTS
+    # =====================================================
 
+    received = AnnouncementRecipient.objects.filter(
+        recipient=hr,
+        announcement__is_active=True
+    ).select_related(
+        "announcement",
+        "announcement__created_by",
+        "announcement__admin_created_by"
+    ).order_by("-announcement__created_at", "-pk")
+
+    team_lead_received = received.filter(
+        announcement__is_admin_announcement=False,
+        announcement__is_master_admin_announcement=False,
+        announcement__created_by__job_Position__iexact="Team Lead"
+    )
+
+    team_member_received = received.filter(
+        announcement__is_admin_announcement=False,
+        announcement__is_master_admin_announcement=False,
+        announcement__created_by__job_Position__iexact="Team Member"
+    )
+
+    admin_received = received.filter(
+        announcement__is_admin_announcement=True,
+        announcement__is_master_admin_announcement=False
+    )
+
+    master_admin_received = received.filter(
+        announcement__is_master_admin_announcement=True
+    )
+
+    incoming_tabs = []
+
+    for key, label, icon, queryset in [
+        ("lead", "Team Lead", "users", team_lead_received),
+        ("member", "Team Member", "user-round", team_member_received),
+        ("admin", "Admin", "shield", admin_received),
+        ("master", "Master Admin", "shield-check", master_admin_received),
+    ]:
+        incoming_tabs.append({
+            "key": key,
+            "label": label,
+            "icon": icon,
+            "count": queryset.filter(read_at__isnull=True).count(),
+            "rows": list(queryset[:100]),
+        })
     members = _hr_recipient_base(scope) if scope else User.objects.none()
-    branches = Branch.objects.filter(is_active=True).order_by("-is_head_office", "name") \
+
+    branches = Branch.objects.filter(
+        is_active=True
+    ).order_by("-is_head_office", "name") \
         if scope and scope["head"] else []
+
     return render(request, "hr/hr_announcements.html", {
         "current_user": hr,
         "hr_active": "announcements",
@@ -17430,7 +17394,10 @@ def hr_announcements(request):
         "branch_name": scope["branch"].name if scope else "",
         "branches": branches,
         "team_members": members,
-        "announcements": own.annotate(recipient_count=Count("recipients")).order_by("-created_at", "-pk")[:50],
+        "incoming_tabs": incoming_tabs,
+        "announcements": own.annotate(
+            recipient_count=Count("recipients")
+        ).order_by("-created_at", "-pk")[:50],
     })
 
 

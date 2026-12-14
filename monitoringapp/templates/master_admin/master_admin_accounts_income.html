@@ -200,6 +200,38 @@
       <form id="incomeSearchForm" class="income-filter-form" aria-label="Filter and export income" method="get" action="{% url 'master_admin_accounts_income' %}" role="search">
         <div class="income-filter-grid">
           <div class="income-field"><label for="incomeSearch">Search</label><div class="income-search-input"><i data-lucide="search" aria-hidden="true"></i><input class="accounts-input" id="incomeSearch" name="q" type="search" maxlength="200" value="{{ query }}" placeholder="Category, description or reference"></div></div>
+          <div class="income-field">
+    <label for="incomeBranchFilter">
+        Branch
+    </label>
+
+    <select
+        class="accounts-input"
+        id="incomeBranchFilter"
+        name="branch"
+    >
+        <option value="">All Branches</option>
+
+        {% for branch in branches %}
+        <option
+            value="{{ branch.id }}"
+            {% if branch_filter == branch.id|stringformat:"s" %}
+                selected
+            {% endif %}
+        >
+            {{ branch.name }}
+        </option>
+        {% endfor %}
+
+        <option value="unassigned"
+            {% if branch_filter == 'unassigned' %}
+                selected
+            {% endif %}
+        >
+            Unassigned Branch
+        </option>
+    </select>
+</div>
           <div class="income-field"><label for="incomePeriod">Period</label><select class="accounts-input" id="incomePeriod" name="period"><option value="all"{% if period == 'all' %} selected{% endif %}>All dates</option><option value="weekly"{% if period == 'weekly' %} selected{% endif %}>Weekly</option><option value="monthly"{% if period == 'monthly' %} selected{% endif %}>Monthly</option><option value="custom"{% if period == 'custom' %} selected{% endif %}>Custom range</option></select></div>
           <div class="income-field"><label for="incomeCategoryFilter">Category</label><select class="accounts-input" id="incomeCategoryFilter" name="category"><option value="">All categories</option>{% for category in categories %}<option value="{{ category }}"{% if category_filter == category %} selected{% endif %}>{{ category }}</option>{% endfor %}</select></div>
           <div class="income-field" data-income-period="weekly"{% if period != 'weekly' %} hidden{% endif %}><label for="incomeWeekDate">Date within the week</label><input class="accounts-input" id="incomeWeekDate" name="date" type="date" value="{{ selected_date }}"></div>
@@ -233,7 +265,7 @@
           </td></tr>{% empty %}<tr><td colspan="7"><div class="accounts-empty"><span class="accounts-empty-icon"><i data-lucide="wallet" aria-hidden="true"></i></span><h3>{% if has_filters %}No matching income{% else %}No income recorded yet{% endif %}</h3><p>{% if has_filters %}Try another search term.{% else %}Add your first entry using the Add Income button.{% endif %}</p></div></td></tr>{% endfor %}</tbody>
         </table>
       </div>
-      {% if page_obj.paginator.num_pages > 1 %}<nav class="income-pagination" aria-label="Income pages"><span class="accounts-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span><div>{% if page_obj.has_previous %}<a class="income-button income-button-secondary" data-income-page href="?q={{ query|urlencode }}&amp;category={{ category_filter|urlencode }}&amp;period={{ period|urlencode }}&amp;date={{ selected_date|urlencode }}&amp;month={{ selected_month|urlencode }}&amp;start={{ from_date|urlencode }}&amp;end={{ to_date|urlencode }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}{% if page_obj.has_next %}<a class="income-button income-button-secondary" data-income-page href="?q={{ query|urlencode }}&amp;category={{ category_filter|urlencode }}&amp;period={{ period|urlencode }}&amp;date={{ selected_date|urlencode }}&amp;month={{ selected_month|urlencode }}&amp;start={{ from_date|urlencode }}&amp;end={{ to_date|urlencode }}&amp;page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></nav>{% endif %}
+      {% if page_obj.paginator.num_pages > 1 %}<nav class="income-pagination" aria-label="Income pages"><span class="accounts-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span><div>{% if page_obj.has_previous %}<a class="income-button income-button-secondary" data-income-page href="?q={{ query|urlencode }}&amp;category={{ category_filter|urlencode }}&amp;period={{ period|urlencode }}&amp;date={{ selected_date|urlencode }}&amp;month={{ selected_month|urlencode }}&amp;start={{ from_date|urlencode }}&amp;end={{ to_date|urlencode }}&amp;branch={{ branch_filter|urlencode }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}{% if page_obj.has_next %}<a class="income-button income-button-secondary" data-income-page href="?q={{ query|urlencode }}&amp;category={{ category_filter|urlencode }}&amp;period={{ period|urlencode }}&amp;date={{ selected_date|urlencode }}&amp;month={{ selected_month|urlencode }}&amp;start={{ from_date|urlencode }}&amp;end={{ to_date|urlencode }}&amp;branch={{ branch_filter|urlencode }}&amp;page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></nav>{% endif %}
     </section>
   </div>
 </div>

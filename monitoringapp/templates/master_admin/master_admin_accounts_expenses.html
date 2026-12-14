@@ -200,6 +200,38 @@
       <form id="expenseSearchForm" class="expense-filter-form" aria-label="Filter and export expense" method="get" action="{% url 'master_admin_accounts_expenses' %}" role="search">
         <div class="expense-filter-grid">
           <div class="expense-field"><label for="expenseSearch">Search</label><div class="expense-search-input"><i data-lucide="search" aria-hidden="true"></i><input class="accounts-input" id="expenseSearch" name="q" type="search" maxlength="200" value="{{ query }}" placeholder="Category, paid to or reference"></div></div>
+          <div class="expense-field">
+    <label for="expenseBranchFilter">
+        Branch
+    </label>
+
+    <select
+        class="accounts-input"
+        id="expenseBranchFilter"
+        name="branch"
+    >
+        <option value="">All Branches</option>
+
+        {% for branch in branches %}
+        <option
+            value="{{ branch.id }}"
+            {% if branch_filter == branch.id|stringformat:"s" %}
+                selected
+            {% endif %}
+        >
+            {{ branch.name }}
+        </option>
+        {% endfor %}
+
+        <option value="unassigned"
+            {% if branch_filter == 'unassigned' %}
+                selected
+            {% endif %}
+        >
+            Unassigned Branch
+        </option>
+    </select>
+</div>
           <div class="expense-field"><label for="expensePeriod">Period</label><select class="accounts-input" id="expensePeriod" name="period"><option value="all"{% if period == 'all' %} selected{% endif %}>All dates</option><option value="weekly"{% if period == 'weekly' %} selected{% endif %}>Weekly</option><option value="monthly"{% if period == 'monthly' %} selected{% endif %}>Monthly</option><option value="custom"{% if period == 'custom' %} selected{% endif %}>Custom range</option></select></div>
 
           <div class="expense-field"><label for="expenseCategoryFilter">Category</label><select class="accounts-input" id="expenseCategoryFilter" name="category"><option value="">All categories</option>{% for category in categories %}<option value="{{ category }}"{% if category_filter == category %} selected{% endif %}>{{ category }}</option>{% endfor %}</select></div>
@@ -239,7 +271,7 @@
           </td></tr>{% empty %}<tr><td colspan="11"><div class="accounts-empty"><span class="accounts-empty-icon"><i data-lucide="wallet" aria-hidden="true"></i></span><h3>{% if has_filters %}No matching expense{% else %}No expense recorded yet{% endif %}</h3><p>{% if has_filters %}Try another search term.{% else %}Add your first entry using the Add Expense button.{% endif %}</p></div></td></tr>{% endfor %}</tbody>
         </table>
       </div>
-      {% if page_obj.paginator.num_pages > 1 %}<nav class="expense-pagination" aria-label="Expense pages"><span class="accounts-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span><div>{% if page_obj.has_previous %}<a class="expense-button expense-button-secondary" data-expense-page href="?q={{ query|urlencode }}&amp;category={{ category_filter|urlencode }}&amp;status={{ payment_filter|urlencode }}&amp;period={{ period|urlencode }}&amp;date={{ selected_date|urlencode }}&amp;month={{ selected_month|urlencode }}&amp;start={{ from_date|urlencode }}&amp;end={{ to_date|urlencode }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}{% if page_obj.has_next %}<a class="expense-button expense-button-secondary" data-expense-page href="?q={{ query|urlencode }}&amp;category={{ category_filter|urlencode }}&amp;status={{ payment_filter|urlencode }}&amp;period={{ period|urlencode }}&amp;date={{ selected_date|urlencode }}&amp;month={{ selected_month|urlencode }}&amp;start={{ from_date|urlencode }}&amp;end={{ to_date|urlencode }}&amp;page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></nav>{% endif %}
+      {% if page_obj.paginator.num_pages > 1 %}<nav class="expense-pagination" aria-label="Expense pages"><span class="accounts-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span><div>{% if page_obj.has_previous %}<a class="expense-button expense-button-secondary" data-expense-page href="?q={{ query|urlencode }}&amp;category={{ category_filter|urlencode }}&amp;status={{ payment_filter|urlencode }}&amp;period={{ period|urlencode }}&amp;date={{ selected_date|urlencode }}&amp;month={{ selected_month|urlencode }}&amp;start={{ from_date|urlencode }}&amp;end={{ to_date|urlencode }}&amp;branch={{ branch_filter|urlencode }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}{% if page_obj.has_next %}<a class="expense-button expense-button-secondary" data-expense-page href="?q={{ query|urlencode }}&amp;category={{ category_filter|urlencode }}&amp;status={{ payment_filter|urlencode }}&amp;period={{ period|urlencode }}&amp;date={{ selected_date|urlencode }}&amp;month={{ selected_month|urlencode }}&amp;start={{ from_date|urlencode }}&amp;end={{ to_date|urlencode }}&amp;branch={{ branch_filter|urlencode }}&amp;page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></nav>{% endif %}
     </section>
   </div>
 </div>
