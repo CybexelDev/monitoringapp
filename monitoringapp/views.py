@@ -113,204 +113,6 @@ def delete_team(request, pk):
     messages.success(request, message)
     return redirect("admin_dashboard")
 
-
-# @never_cache
-# @require_GET
-# def admin_reports(request):
-#     from django.http import HttpResponseForbidden
-#     if _admin_notepad_owner(request) is None:
-#         return HttpResponseForbidden("Admin access required.")
-#     from django.utils.dateparse import parse_date
-
-#     report_tab = request.GET.get("tab", "leads")
-#     if report_tab not in {"leads", "members"}:
-#         report_tab = "leads"
-#     role = "Team Lead" if report_tab == "leads" else "Team Member"
-#     show_all = request.GET.get("all") == "1"
-#     export = request.GET.get("export", "").strip().lower()
-#     filter_date = None
-#     raw_date = request.GET.get("date", "").strip()
-#     if raw_date and raw_date != "None":
-#         try:
-#             selected_date = parse_date(raw_date)
-#         except ValueError:
-#             selected_date = None
-#         if selected_date:
-#             filter_date = selected_date.isoformat()
-#         else:
-#             messages.error(request, "Choose a valid report date.")
-
-#     morning_reports = MorningReport.objects.filter(
-#         user__job_Position__iexact=role
-#     ).select_related("user").order_by("-created_at", "-id")
-#     evening_reports = EveningReport.objects.filter(
-#         user__job_Position__iexact=role
-#     ).select_related("user").order_by("-created_at", "-id")
-
-#     # Filter a local calendar day with a timestamp range. This avoids
-#     # applying a date-conversion function to every stored timestamp.
-#     day = parse_date(filter_date) if filter_date else (None if show_all else timezone.localdate())
-#     if day is not None:
-#         from datetime import datetime as report_datetime, time as report_time, timedelta as report_delta
-#         from django.conf import settings as report_settings
-
-#         start = report_datetime.combine(day, report_time.min)
-#         end = report_datetime.combine(day + report_delta(days=1), report_time.min)
-#         if report_settings.USE_TZ:
-#             tz = timezone.get_current_timezone()
-#             start = timezone.make_aware(start, tz)
-#             end = timezone.make_aware(end, tz)
-#         morning_reports = morning_reports.filter(created_at__gte=start, created_at__lt=end)
-#         evening_reports = evening_reports.filter(created_at__gte=start, created_at__lt=end)
-
-#     # Export filtered reports to Excel
-
-#     # Export Daily / Monthly reports to Excel
-#     if export in {"daily", "monthly"}:
-#         import calendar
-#         from datetime import datetime as report_datetime
-#         from datetime import time as report_time
-#         from datetime import timedelta as report_delta
-#         from django.conf import settings as report_settings
-
-#         if export == "daily":
-#             raw_export_date = request.GET.get("date", "").strip()
-#             export_date = (
-#                 parse_date(raw_export_date)
-#                 if raw_export_date
-#                 else timezone.localdate()
-#             )
-
-#             if not export_date:
-#                 return HttpResponse("Invalid export date.", status=400)
-
-#             start = report_datetime.combine(export_date, report_time.min)
-#             end = start + report_delta(days=1)
-#             filename = f"{report_tab}_reports_daily_{export_date:%Y-%m-%d}.xlsx"
-
-#         else:
-#             month_str = request.GET.get("month", "").strip()
-
-#             try:
-#                 month_start = report_datetime.strptime(
-#                     month_str, "%Y-%m"
-#                 ).date()
-#             except ValueError:
-#                 return HttpResponse("Invalid export month.", status=400)
-
-#             month_end = month_start.replace(
-#                 day=calendar.monthrange(
-#                     month_start.year, month_start.month
-#                 )[1]
-#             )
-
-#             start = report_datetime.combine(month_start, report_time.min)
-#             end = report_datetime.combine(
-#                 month_end + report_delta(days=1),
-#                 report_time.min
-#             )
-
-#             filename = f"{report_tab}_reports_monthly_{month_str}.xlsx"
-
-#         if report_settings.USE_TZ:
-#             tz = timezone.get_current_timezone()
-#             start = timezone.make_aware(start, tz)
-#             end = timezone.make_aware(end, tz)
-
-#         # Start from the selected role, not the page's current date filter.
-#         export_morning = MorningReport.objects.filter(
-#             user__job_Position__iexact=role,
-#             created_at__gte=start,
-#             created_at__lt=end,
-#         ).select_related("user").order_by("created_at", "id")
-
-#         export_evening = EveningReport.objects.filter(
-#             user__job_Position__iexact=role,
-#             created_at__gte=start,
-#             created_at__lt=end,
-#         ).select_related("user").order_by("created_at", "id")
-
-#         wb = Workbook()
-#         ws = wb.active
-#         ws.title = "Team Reports"
-
-#         ws.append([
-#             "Report Type",
-#             "Date",
-#             "Time",
-#             "Name",
-#             "Department",
-#             "Report",
-#             "Status",
-#         ])
-
-#         def add_report_to_sheet(report_list, report_type):
-#             for report in report_list:
-#                 local_dt = timezone.localtime(report.created_at)
-
-#                 ws.append([
-#                     report_type,
-#                     local_dt.strftime("%Y-%m-%d"),
-#                     local_dt.strftime("%I:%M %p"),
-#                     getattr(report.user, "name", report.user.username),
-#                     str(report.department or ""),
-#                     str(report.report_text or ""),
-#                     str(getattr(report, "status", "") or ""),
-#                 ])
-
-#         add_report_to_sheet(export_morning, "Morning")
-#         add_report_to_sheet(export_evening, "Evening")
-
-#         # Prevent Excel formula injection.
-#         for row in ws.iter_rows():
-#             for cell in row:
-#                 if isinstance(cell.value, str) and cell.value.startswith(
-#                     ("=", "+", "-", "@")
-#                 ):
-#                     cell.value = "'" + cell.value
-
-#         for cell in ws[1]:
-#             cell.alignment = Alignment(
-#                 horizontal="center",
-#                 vertical="center"
-#             )
-
-#         for row in ws.iter_rows(min_row=2, min_col=6, max_col=6):
-#             for cell in row:
-#                 cell.alignment = Alignment(
-#                     wrap_text=True,
-#                     vertical="top"
-#                 )
-
-#         column_widths = [15, 15, 12, 20, 20, 50, 15]
-
-#         for i, width in enumerate(column_widths, start=1):
-#             ws.column_dimensions[get_column_letter(i)].width = width
-
-#         response = HttpResponse(
-#             content_type=(
-#                 "application/vnd.openxmlformats-officedocument."
-#                 "spreadsheetml.sheet"
-#             )
-#         )
-#         response["Content-Disposition"] = (
-#             f'attachment; filename="{filename}"'
-#         )
-
-#         wb.save(response)
-#         return response
-
-#     context = {
-#         'report_tab': report_tab,
-#         'morning_reports': morning_reports,
-#         'evening_reports': evening_reports,
-#         'show_all': show_all,
-#         'filter_date': filter_date,
-#         'report_date': day or timezone.localdate(),
-#     }
-#     return render(request, 'admin_panel/admin_reports.html', context)
-
-
 @never_cache
 @require_GET
 def admin_reports(request):
@@ -327,22 +129,55 @@ def admin_reports(request):
     role = "Team Lead" if report_tab == "leads" else "Team Member"
 
     from .models import Branch
-    branches = Branch.objects.order_by("name") if report_tab == "hr" else Branch.objects.none()
-    branch = ""
-    if report_tab == "hr":
-        raw_branch = request.GET.get("branch", "").strip()
-        if raw_branch:
-            if not raw_branch.isascii() or not raw_branch.isdigit() or len(raw_branch) > 18 or not branches.filter(pk=int(raw_branch)).exists():
-                return HttpResponse("Choose a valid branch.", status=400)
-            branch = str(int(raw_branch))
+
+    branches = Branch.objects.order_by(
+        "-is_head_office", "name"
+    )
+
+    branch = request.GET.get("branch", "").strip()
+
+    if branch and branch != "none":
+        if (
+            not branch.isascii()
+            or not branch.isdigit()
+            or len(branch) > 18
+            or not branches.filter(pk=int(branch)).exists()
+        ):
+            return HttpResponse(
+                "Choose a valid branch.",
+                status=400
+            )
+
+        branch = str(int(branch))
 
     def reports_for_role(model):
+
+        qs = model.objects.select_related(
+            "user", "user__branch"
+        )
+
         if report_tab == "hr":
-            qs = model.objects.annotate(
+
+            qs = qs.annotate(
                 hr_role=Lower(Trim("user__job_Position"))
-            ).filter(hr_role__in=["hr", "hr_team", "hr team"]).select_related("user__branch")
-            return qs.filter(user__branch_id=int(branch)) if branch else qs
-        return model.objects.filter(user__job_Position__iexact=role)
+            ).filter(
+                hr_role__in=["hr", "hr_team", "hr team"]
+            )
+
+        else:
+
+            qs = qs.filter(
+                user__job_Position__iexact=role
+            )
+
+        if branch == "none":
+            qs = qs.filter(user__branch__isnull=True)
+
+        elif branch:
+            qs = qs.filter(user__branch_id=int(branch))
+
+        return qs  
+
     show_all = request.GET.get("all") == "1"
     export = request.GET.get("export", "").strip().lower()
     filter_date = None
