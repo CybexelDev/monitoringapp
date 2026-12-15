@@ -2335,6 +2335,30 @@ body.admin-announcements-page .seen-modal-card {
         max-height: calc(100dvh - 24px);
     }
 }
+.admin-announcement-tabs {
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.admin-announcement-tab {
+    white-space: nowrap;
+    flex: 1 0 auto;
+}
+
+.admin-announcement-tab-count {
+    background: rgba(139, 92, 246, .09);
+    color: #b69bec;
+}
+
+@media (max-width: 768px) {
+
+    .admin-announcement-tab {
+        min-width: 120px;
+        min-height: 44px;
+        font-size: 11px;
+    }
+
+}
 </style>
 
 
@@ -2359,6 +2383,59 @@ body.admin-announcements-page .seen-modal-card {
     <div class="empty-state"><i data-lucide="map-pin-off"></i>
       <div>No branch is assigned to your account. Ask the Master Admin to assign your branch.</div></div>
   {% else %}
+  <!-- ANNOUNCEMENT TABS -->
+
+<div class="admin-announcement-tabs"
+     role="tablist">
+
+    <!-- HR TAB -->
+
+    <button type="button"
+            id="hrTab"
+            class="admin-announcement-tab"
+            role="tab"
+            aria-selected="true"
+            aria-controls="hrPanel">
+
+        <i data-lucide="megaphone"></i>
+        <span>HR</span>
+
+    </button>
+
+    <!-- RECEIVED ANNOUNCEMENT TABS -->
+
+    {% for tab in incoming_tabs %}
+
+    <button type="button"
+            id="{{ tab.key }}Tab"
+            class="admin-announcement-tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="{{ tab.key }}Panel">
+
+        <i data-lucide="{{ tab.icon }}"></i>
+
+        <span>{{ tab.label }}</span>
+
+        <span class="admin-announcement-tab-count"
+              id="{{ tab.key }}Count">
+            {{ tab.count }}
+        </span>
+
+    </button>
+
+    {% endfor %}
+
+</div>
+
+
+<!-- HR ANNOUNCEMENT PANEL -->
+
+<div id="hrPanel"
+     class="admin-announcement-panel"
+     role="tabpanel"
+     aria-labelledby="hrTab">
+
     <div class="section-heading">
       <div class="section-title-block"><span class="section-eyebrow">TEAM COMMUNICATION</span><h2>Create Announcement</h2></div>
       <div class="heading-line"></div>
@@ -2436,6 +2513,132 @@ body.admin-announcements-page .seen-modal-card {
         {% endfor %}
       </div>
     </div>
+    </div>
+
+<!-- RECEIVED ANNOUNCEMENT PANELS -->
+
+{% for tab in incoming_tabs %}
+
+<div id="{{ tab.key }}Panel"
+     class="admin-announcement-panel"
+     role="tabpanel"
+     aria-labelledby="{{ tab.key }}Tab"
+     hidden>
+
+    <div class="section-heading">
+
+        <div class="section-title-block">
+
+            <span class="section-eyebrow">
+                RECEIVED ANNOUNCEMENTS
+            </span>
+
+            <h2>{{ tab.label }} Announcements</h2>
+
+        </div>
+
+        <div class="heading-line"></div>
+
+    </div>
+
+    <div class="history-card"
+         id="{{ tab.key }}History">
+
+        <div class="history-top">
+
+            <span class="history-label">
+                Announcements from {{ tab.label }}
+            </span>
+
+            <span class="history-count">
+                {{ tab.rows|length }} Announcements
+            </span>
+
+        </div>
+
+        <div class="announcement-list">
+
+            {% for row in tab.rows %}
+
+            <article class="announcement-item">
+
+                <div class="announcement-icon">
+                    <i data-lucide="{{ tab.icon }}"></i>
+                </div>
+
+                <div class="announcement-body">
+
+                    <div class="announcement-title-row">
+
+                        <h3 class="announcement-title">
+                            {{ row.announcement.title }}
+                        </h3>
+
+                        <div class="announcement-actions">
+
+                            <button type="button"
+                                    class="source-seen-button
+                                    {% if row.read_at %}is-seen{% else %}is-new{% endif %}"
+                                    data-seen-url="{% url 'portal_announcement_seen' row.announcement_id %}"
+                                    {% if row.read_at %}disabled{% endif %}>
+
+                                {% if row.read_at %}
+                                    Seen
+                                {% else %}
+                                    New
+                                {% endif %}
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <p class="announcement-message">
+                        {{ row.announcement.message }}
+                    </p>
+
+                    <div class="announcement-meta">
+
+                        <strong>
+                            {% if row.announcement.created_by %}
+                                {{ row.announcement.created_by.name }}
+                            {% else %}
+                                {{ tab.label }}
+                            {% endif %}
+                        </strong>
+
+                        · {{ tab.label }}
+
+                        · {{ row.announcement.created_at|localtime|date:"M d, Y h:i A" }}
+
+                    </div>
+
+                </div>
+
+            </article>
+
+            {% empty %}
+
+            <div class="empty-state">
+
+                <i data-lucide="megaphone-off"></i>
+
+                <div>
+                    No {{ tab.label }} announcements yet.
+                </div>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endfor %}
   {% endif %}
   </section>
 </div>
@@ -2703,6 +2906,64 @@ body.admin-announcements-page .seen-modal-card {
                 document.hidden ||
                 modal.classList.contains('open')
             )) return;
+            // REFRESH ALL RECEIVED ANNOUNCEMENTS
+
+const sources = [
+    'lead',
+    'member',
+    'admin',
+    'master'
+];
+
+sources.forEach(source => {
+
+    const currentHistory = document.getElementById(
+        `${source}History`
+    );
+
+    const updatedHistory = doc.getElementById(
+        `${source}History`
+    );
+
+    if (currentHistory && updatedHistory) {
+
+        if (
+            currentHistory.innerHTML !==
+            updatedHistory.innerHTML
+        ) {
+
+            const scrollTop = currentHistory.querySelector(
+                '.announcement-list'
+            )?.scrollTop || 0;
+
+            currentHistory.innerHTML =
+                updatedHistory.innerHTML;
+
+            const list = currentHistory.querySelector(
+                '.announcement-list'
+            );
+
+            if (list) list.scrollTop = scrollTop;
+        }
+
+    }
+
+    const currentCount = document.getElementById(
+        `${source}Count`
+    );
+
+    const updatedCount = doc.getElementById(
+        `${source}Count`
+    );
+
+    if (currentCount && updatedCount) {
+        currentCount.textContent =
+            updatedCount.textContent;
+    }
+
+});
+
+window.lucide?.createIcons();
 
             if (next.innerHTML === lastHTML) return;
 
@@ -2980,7 +3241,85 @@ body.admin-announcements-page .seen-modal-card {
             confirmBtn.disabled = false;
         }
     });
+// ANNOUNCEMENT TAB SWITCHING
 
+const hrTabs = document.querySelectorAll(
+    '.admin-announcement-tab'
+);
+
+hrTabs.forEach(tab => {
+
+    tab.addEventListener('click', () => {
+
+        hrTabs.forEach(item => {
+
+            const active = item === tab;
+
+            item.setAttribute(
+                'aria-selected',
+                String(active)
+            );
+
+            const panel = document.getElementById(
+                item.getAttribute('aria-controls')
+            );
+
+            if (panel) {
+                panel.hidden = !active;
+            }
+
+        });
+
+    });
+
+});
+document.addEventListener('click', async event => {
+
+    const button = event.target.closest(
+        '[data-seen-url]'
+    );
+
+    if (!button || button.disabled) return;
+
+    button.disabled = true;
+
+    try {
+
+        const response = await fetch(
+            button.dataset.seenUrl,
+            {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrf(),
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || !data.ok) {
+            throw new Error(
+                data.message || 'Unable to update status.'
+            );
+        }
+
+        button.textContent = 'Seen';
+
+        button.classList.remove('is-new');
+        button.classList.add('is-seen');
+
+        await reloadHistory(true);
+
+    } catch (error) {
+
+        button.disabled = false;
+
+        notify(error.message, 'error');
+
+    }
+
+});
 
     /* AUTO UPDATE EVERY 30 SECONDS */
 
