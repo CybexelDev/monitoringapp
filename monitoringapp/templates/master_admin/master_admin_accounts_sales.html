@@ -217,7 +217,107 @@
 #salePaymentsDialog#salePaymentsDialog>.sale-dialog-footer>button.sale-button-secondary{background:#17151e!important;border:1px solid #302b38!important;color:#c5bbd0!important;box-shadow:none!important}
 @media(max-width:600px){#salePaymentsDialog #salePaymentsBody{padding:20px 18px}#salePaymentsDialog #salePaymentForm>.sale-form-grid{grid-template-columns:1fr;gap:18px}#salePaymentsDialog #salePaymentSaveButton{width:100%}}
 @media(max-height:800px) and (min-width:601px){#salePaymentsDialog>.sale-dialog-header{min-height:100px!important;padding:20px 30px!important}#salePaymentsDialog #salePaymentsBody{padding-top:18px;padding-bottom:18px;max-height:calc(100dvh - 210px)}#salePaymentsDialog #salePaymentSummary{margin-bottom:18px!important;padding:14px 18px!important}#salePaymentsDialog #salePaymentForm>.sale-form-grid{gap:16px 18px}#salePaymentsDialog>.sale-dialog-footer{padding-top:16px!important;padding-bottom:16px!important}}
+/* SALES TABLE - ALIGNMENT & RESPONSIVE */
 
+#accountsSalePage .accounts-table-scroll {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: auto;
+    box-sizing: border-box;
+    overscroll-behavior: contain;
+}
+
+#accountsSalePage .sale-table {
+    width: 100%;
+    min-width: 1320px;
+    table-layout: auto;
+}
+
+/* TABLE DATA ALIGNMENT */
+
+#accountsSalePage .sale-table tbody td {
+    vertical-align: middle;
+    padding: 14px 12px;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+}
+
+/* CUSTOMER & DESCRIPTION */
+
+#accountsSalePage .sale-table .description-cell {
+    min-width: 200px;
+    max-width: 280px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+#accountsSalePage .description-cell p {
+    margin: 4px 0 0;
+    line-height: 1.6;
+}
+
+/* AMOUNT ALIGNMENT */
+
+#accountsSalePage .sale-table .amount {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* BRANCH */
+
+#accountsSalePage .sale-table .finance-branch-cell {
+    min-width: 110px;
+    color: #c4b5fd;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-align: left;
+}
+
+/* ACTION BUTTONS */
+
+#accountsSalePage .sale-row-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    flex-wrap: nowrap;
+}
+
+#accountsSalePage .sale-row-actions .sale-icon-button {
+    flex-shrink: 0;
+}
+
+/* EMPTY TABLE */
+
+#accountsSalePage .sale-table td[colspan] {
+    text-align: center;
+    padding: 30px 16px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+
+    #accountsSalePage .accounts-panel {
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    #accountsSalePage .accounts-table-scroll {
+        max-height: 60dvh;
+        overflow: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    #accountsSalePage .sale-table tbody td {
+        padding: 12px 10px;
+    }
+
+}
 </style>
 {% endblock %}
 {% block finance_content %}
@@ -278,8 +378,12 @@
       </form>
       {% if filter_error %}<div class="sale-form-error" role="alert">{{ filter_error }}</div>{% endif %}
       <div class="accounts-table-scroll" tabindex="0" role="region" aria-label="Sale entries, scroll to see all columns">
-        <table class="accounts-table sale-table"><caption class="accounts-sr-only">Sales ledger, newest sale dates first</caption><thead><tr><th scope="col">Date</th><th scope="col">Customer / Description</th><th scope="col">Invoice</th><th scope="col">Due date</th><th scope="col" class="amount">Sale amount</th><th scope="col" class="amount">Received</th><th scope="col" class="amount">Balance</th><th scope="col">Status</th><th scope="col">Recorded By</th><th scope="col" class="sale-actions-heading">Actions</th></tr></thead>
-          <tbody>{% for entry in page_obj %}<tr><td class="nowrap">{{ entry.date|date:'d M Y' }}</td><td class="description-cell"><strong>{{ entry.customer_name }}</strong><p>{{ entry.description }}</p></td><td class="sale-reference">{{ entry.invoice_number|default:'—' }}</td><td class="nowrap">{{ entry.due_date|date:'d M Y'|default:'—' }}{% if entry.is_overdue %}<span class="sale-overdue">Overdue</span>{% endif %}</td><td class="amount">₹{{ entry.amount|floatformat:2 }}</td><td class="amount">₹{{ entry.received_amount|floatformat:2 }}</td><td class="amount">₹{{ entry.balance_amount|floatformat:2 }}</td><td><span class="sale-payment-badge {{ entry.payment_status }}">{{ entry.payment_status_label }}</span></td><td>{{ entry.recorded_by_name|default:'—' }}</td><td><div class="sale-row-actions">
+        <table class="accounts-table sale-table"><caption class="accounts-sr-only">Sales ledger, newest sale dates first</caption><thead><tr><th scope="col">Date</th><th scope="col">Customer / Description</th><th scope="col">Invoice</th><th scope="col">Due date</th><th scope="col" class="amount">Sale amount</th><th scope="col" class="amount">Received</th><th scope="col" class="amount">Balance</th><th scope="col">Status</th><th scope="col">Recorded By</th><th scope="col">Branch</th><th scope="col" class="sale-actions-heading">Actions</th></tr></thead>
+          <tbody>{% for entry in page_obj %}<tr><td class="nowrap">{{ entry.date|date:'d M Y' }}</td><td class="description-cell"><strong>{{ entry.customer_name }}</strong><p>{{ entry.description }}</p></td><td class="sale-reference">{{ entry.invoice_number|default:'—' }}</td><td class="nowrap">{{ entry.due_date|date:'d M Y'|default:'—' }}{% if entry.is_overdue %}<span class="sale-overdue">Overdue</span>{% endif %}</td><td class="amount">₹{{ entry.amount|floatformat:2 }}</td><td class="amount">₹{{ entry.received_amount|floatformat:2 }}</td><td class="amount">₹{{ entry.balance_amount|floatformat:2 }}</td><td><span class="sale-payment-badge {{ entry.payment_status }}">{{ entry.payment_status_label }}</span></td><td>{{ entry.recorded_by_name|default:'—' }}</td>
+
+<td class="finance-branch-cell">
+    {{ entry.branch.name|default:"Not assigned" }}
+</td><td><div class="sale-row-actions">
             <button type="button" class="sale-icon-button" data-sale-view aria-label="View {{ entry.customer_name }}" title="View sale"><i data-lucide="eye" aria-hidden="true"></i></button>
             <button type="button" class="sale-icon-button" data-sale-edit="{% url 'master_admin_accounts_sale_edit' entry.pk %}" aria-label="Edit {{ entry.customer_name }}" title="Edit sale"><i data-lucide="pencil" aria-hidden="true"></i></button>
             <button type="button" class="sale-icon-button" data-sale-payments="{% url 'master_admin_accounts_sale_payments' entry.pk %}" title="Payments and history" aria-label="Payments for {{ entry.customer_name }}"><i data-lucide="wallet" aria-hidden="true"></i></button>
@@ -300,7 +404,7 @@
                 <div class="sale-view-wide"><dt>Invoice attachment</dt><dd>{% if entry.invoice_file %}<div class="sale-invoice-actions"><a class="sale-button sale-button-secondary" target="_blank" rel="noopener" href="{% url 'master_admin_accounts_sale_invoice' entry.pk %}">View Invoice</a><a class="sale-button sale-button-secondary" href="{% url 'master_admin_accounts_sale_invoice' entry.pk %}?download=1">Download</a></div>{% else %}No invoice attached{% endif %}</dd></div>
               </dl>
             </template>
-          </td></tr>{% empty %}<tr><td colspan="10"><div class="accounts-empty"><span class="accounts-empty-icon"><i data-lucide="wallet" aria-hidden="true"></i></span><h3>{% if has_filters %}No matching sale{% else %}No sales recorded yet{% endif %}</h3><p>{% if has_filters %}Try another search term.{% else %}Add your first entry using the Add Sale button.{% endif %}</p></div></td></tr>{% endfor %}</tbody>
+          </td></tr>{% empty %}<tr><td colspan="11"><div class="accounts-empty"><span class="accounts-empty-icon"><i data-lucide="wallet" aria-hidden="true"></i></span><h3>{% if has_filters %}No matching sale{% else %}No sales recorded yet{% endif %}</h3><p>{% if has_filters %}Try another search term.{% else %}Add your first entry using the Add Sale button.{% endif %}</p></div></td></tr>{% endfor %}</tbody>
         </table>
       </div>
       {% if page_obj.paginator.num_pages > 1 %}<nav class="sale-pagination" aria-label="Sale pages"><span class="accounts-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span><div>{% if page_obj.has_previous %}<a class="sale-button sale-button-secondary" data-sale-page href="?q={{ query|urlencode }}&amp;status={{ status_filter|urlencode }}&amp;period={{ period|urlencode }}&amp;date={{ selected_date|urlencode }}&amp;month={{ selected_month|urlencode }}&amp;start={{ from_date|urlencode }}&amp;end={{ to_date|urlencode }}&amp;branch={{ branch_filter|urlencode }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}{% if page_obj.has_next %}<a class="sale-button sale-button-secondary" data-sale-page href="?q={{ query|urlencode }}&amp;status={{ status_filter|urlencode }}&amp;period={{ period|urlencode }}&amp;date={{ selected_date|urlencode }}&amp;month={{ selected_month|urlencode }}&amp;start={{ from_date|urlencode }}&amp;end={{ to_date|urlencode }}&amp;branch={{ branch_filter|urlencode }}&amp;page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></nav>{% endif %}
