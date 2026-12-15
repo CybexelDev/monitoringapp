@@ -14554,14 +14554,84 @@ def master_admin_announcements(request):
             announcement.save(update_fields=["title", "message", "updated_at"])
             _master_announcement_notify(announcement, edited=True)
         return JsonResponse({"ok": True, "message": "Announcement updated successfully."})
-    all_items = Announcement.objects.filter(is_active=True)
+    branches = Branch.objects.order_by(
+        "-is_head_office", "name"
+    )
+
+    branch = request.GET.get("branch", "").strip()
+
+    all_items = Announcement.objects.filter(
+        is_active=True
+    )
+
+    # Filter by sender's branch
+
+    if branch == "global":
+
+        all_items = all_items.filter(
+            is_master_admin_announcement=True
+        )
+
+    elif branch == "none":
+
+        all_items = all_items.filter(
+            is_master_admin_announcement=False,
+            created_by__branch__isnull=True
+        )
+
+    elif branch:
+
+        if (
+            not branch.isascii()
+            or not branch.isdigit()
+            or len(branch) > 18
+            or not branches.filter(pk=int(branch)).exists()
+        ):
+            return HttpResponse(
+                "Choose a valid branch.",
+                status=400
+            )
+
+        branch = str(int(branch))
+
+        all_items = all_items.filter(
+            is_master_admin_announcement=False,
+            created_by__branch_id=int(branch)
+        )
+
+    # Announcement source
+
     source = request.GET.get("source", "master")
-    if source not in {"master", "admin", "lead"}:
+
+    if source not in {"master", "admin", "lead", "hr"}:
         source = "master"
+
+    employee_announcements = all_items.filter(
+        is_admin_announcement=False,
+        is_master_admin_announcement=False,
+    )
+
+    hr_items = employee_announcements.annotate(
+        sender_role=Lower(Trim("created_by__job_Position"))
+    ).filter(
+        sender_role__in=["hr", "hr_team", "hr team"]
+    )
+
     groups = {
-        "master": all_items.filter(is_master_admin_announcement=True),
-        "admin": all_items.filter(is_admin_announcement=True, is_master_admin_announcement=False),
-        "lead": all_items.filter(is_admin_announcement=False),
+        "master": all_items.filter(
+            is_master_admin_announcement=True
+        ),
+
+        "admin": all_items.filter(
+            is_admin_announcement=True,
+            is_master_admin_announcement=False
+        ),
+
+        "lead": employee_announcements.exclude(
+            pk__in=hr_items.values("pk")
+        ),
+
+        "hr": hr_items,
     }
     employee_id = request.session.get("user_id")
 
@@ -14585,12 +14655,19 @@ def master_admin_announcements(request):
 
     admin_unread_count = get_unread_count(groups["admin"])
     lead_unread_count = get_unread_count(groups["lead"])
+    hr_unread_count = get_unread_count(groups["hr"])
     query = request.GET.get("q", "").strip()[:200]
     items = groups[source]
     if query:
         items = items.filter(Q(title__icontains=query) | Q(message__icontains=query) | Q(created_by__name__icontains=query))
-    items = items.select_related("created_by", "admin_created_by").prefetch_related(
-        Prefetch("recipients", queryset=AnnouncementRecipient.objects.select_related("recipient").order_by("recipient__name", "pk")),
+    items = items.select_related(
+    "created_by",
+    "created_by__branch",
+    "admin_created_by"
+).prefetch_related(
+        Prefetch("recipients", queryset=AnnouncementRecipient.objects.select_related(
+    "recipient", "recipient__branch"
+).order_by("recipient__name", "pk")),
         Prefetch("auth_recipients", queryset=AnnouncementAuthRecipient.objects.select_related("recipient").order_by("recipient__username", "pk")))
     page = Paginator(items.order_by("-created_at", "-pk"), 15).get_page(request.GET.get("page"))
     data = []
@@ -14619,8 +14696,32 @@ def master_admin_announcements(request):
             if item.is_master_admin_announcement
             else "Admin: "
             if item.is_admin_announcement
-            else "Team Lead: "
+            else "HR: "
+            if source == "hr"
+            else (
+                item.created_by.job_Position or "Employee"
+                if item.created_by
+                else "Unknown sender"
+            ) + ": "
         ) + author
+        branch_names = {
+            row.recipient.branch.name
+            if row.recipient.branch_id
+            else "Not assigned"
+            for row in item.recipients.all()
+        }
+
+        if item.auth_recipients.all() or not branch_names:
+            branch_names.add("Not assigned")
+
+        if item.is_master_admin_announcement:
+            item.branch_label = "Global"
+
+        elif item.created_by and item.created_by.branch_id:
+            item.branch_label = item.created_by.branch.name
+
+        else:
+            item.branch_label = "Not assigned"
 
         my_is_seen = item.current_user_seen
         recipients = [{"name": row.recipient.name, "role": row.recipient.job_Position,
@@ -14630,7 +14731,7 @@ def master_admin_announcements(request):
         item.recipient_total = len(recipients)
         item.seen_total = sum(bool(row["read_at"]) for row in recipients)
         data.append({"id": item.pk, "title": item.title, "message": item.message,
-            "sender": item.sender_label, "created": timezone.localtime(item.created_at).strftime("%d %b %Y, %I:%M %p"),
+            "sender": item.sender_label,"branch": item.branch_label, "created": timezone.localtime(item.created_at).strftime("%d %b %Y, %I:%M %p"),
             "recipients": recipients, "seen": item.seen_total, "total": item.recipient_total ,"my_is_seen": my_is_seen,"seen_url": reverse("portal_announcement_seen",args=[item.pk]),})
     params = request.GET.copy()
     params.pop("page", None)
@@ -14645,6 +14746,9 @@ def master_admin_announcements(request):
         "employees": employees,
         "auth_admins": admins,
         "filter_params": params.urlencode(),
+        "hr_count": hr_unread_count,
+        "branches": branches,
+        "branch": branch,
     })
 
 

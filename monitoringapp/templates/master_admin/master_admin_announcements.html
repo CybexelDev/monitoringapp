@@ -166,7 +166,96 @@ body.master-announcements-page #adminMain>.ma{box-sizing:border-box;padding:16px
 .ma th:nth-child(5) {
     width: 190px;
 }
+/* MASTER ADMIN ANNOUNCEMENT BRANCH FILTER */
 
+.ma #maFilters #maBranchFilter {
+    flex: 0 1 220px;
+    min-width: 150px;
+    min-height: 43px;
+    width: auto;
+    background: #0c0b12;
+    border: 1px solid #70499e;
+    border-radius: 10px;
+    color: #e9e2f4;
+}
+
+.ma .ma-branch-name {
+    color: #c4b5fd;
+    font-size: 12px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.ma table {
+    min-width: 1190px;
+}
+
+.ma th:nth-child(1) {
+    width: 300px;
+}
+
+.ma th:nth-child(2) {
+    width: 180px;
+}
+
+.ma th:nth-child(3) {
+    width: 170px;
+}
+
+.ma th:nth-child(4) {
+    width: 140px;
+}
+
+.ma th:nth-child(5) {
+    width: 140px;
+}
+
+.ma th:nth-child(6) {
+    width: 190px;
+}
+
+.ma th:nth-child(4),
+.ma td:nth-child(4) {
+    text-align: left;
+}
+
+.ma th:nth-child(5),
+.ma td:nth-child(5),
+.ma th:nth-child(6),
+.ma td:nth-child(6) {
+    text-align: center;
+}
+
+.ma .tabs a {
+    flex: 1 1 140px;
+    min-width: 0;
+}
+
+@media (max-width: 768px) {
+
+    .ma #maFilters {
+        flex-wrap: wrap;
+    }
+
+    .ma #maFilters .search {
+        flex: 1 1 100%;
+    }
+
+    .ma #maFilters #maBranchFilter {
+        flex: 1 1 100%;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .ma #maFilters .btn {
+        flex: 1;
+    }
+
+    .ma .tabs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
 
 
 </style>{% endif %}{% endblock %}
@@ -187,12 +276,65 @@ body.master-announcements-page #adminMain>.ma{box-sizing:border-box;padding:16px
             </div>
         </section>
 <section class="assignment-panel"><div class="assignment-head"><span class="action-eyebrow">TEAM COMMUNICATION</span><h3>Send an Announcement</h3><p>Send to all registered users or choose specific recipients.</p></div><button class="assign-button" type="button" id="maAdd"><span class="assign-button-icon"><i data-lucide="megaphone" aria-hidden="true"></i></span><span><strong>New Announcement</strong><small>Keep your teams informed</small></span><i data-lucide="chevron-right" aria-hidden="true"></i></button></section>
-<form id="maFilters" class="filters" method="get"><input type="hidden" name="source" value="{{ source }}"><div class="search"><i data-lucide="search" aria-hidden="true"></i><input name="q" value="{{ query }}" placeholder="Search announcements…" aria-label="Search announcements"></div><button class="btn" type="submit">Search</button><button class="btn ma-reset" type="button" id="maReset"><i data-lucide="rotate-ccw" aria-hidden="true"></i>Reset</button></form>
-<!-- <div id="maResults"><nav class="tabs" aria-label="Announcement sender">
-    <a href="?{{ filter_params }}&amp;source=master" {% if source == 'master' %}aria-current="page"{% endif %}><i data-lucide="shield-check" aria-hidden="true"></i>Master Admin <small>{{ master_count }}</small></a>
-    <a href="?{{ filter_params }}&amp;source=admin" {% if source == 'admin' %}aria-current="page"{% endif %}><i data-lucide="user-cog" aria-hidden="true"></i>Admin <small>{{ admin_count }}</small></a>
-    <a href="?{{ filter_params }}&amp;source=lead" {% if source == 'lead' %}aria-current="page"{% endif %}><i data-lucide="users-round" aria-hidden="true"></i>Team Leads <small>{{ lead_count }}</small></a></nav> -->
+<form id="maFilters" class="filters" method="get">
 
+    <input type="hidden"
+           name="source"
+           value="{{ source }}">
+
+    <div class="search">
+
+        <i data-lucide="search" aria-hidden="true"></i>
+
+        <input name="q"
+               value="{{ query }}"
+               placeholder="Search announcements..."
+               aria-label="Search announcements">
+
+    </div>
+
+    <select name="branch"
+            id="maBranchFilter"
+            aria-label="Filter by recipient branch">
+
+        <option value="">All Branches</option>
+
+        {% for item in branches %}
+
+        <option value="{{ item.pk }}"
+                {% if branch == item.pk|stringformat:'s' %}
+                    selected
+                {% endif %}>
+            {{ item.name }}
+        </option>
+
+        {% endfor %}
+
+        <option value="none"
+                {% if branch == "none" %}selected{% endif %}>
+            Not assigned
+        </option>
+        <option value="global"
+    {% if branch == "global" %}selected{% endif %}>
+    Global
+</option>
+
+    </select>
+
+    <button class="btn" type="submit">
+        Search
+    </button>
+
+    <button class="btn ma-reset"
+            type="button"
+            id="maReset">
+
+        <i data-lucide="rotate-ccw"></i>
+        Reset
+
+    </button>
+
+</form>
 
 <div id="maResults">
     <nav class="tabs" aria-label="Announcement sender">
@@ -216,11 +358,28 @@ body.master-announcements-page #adminMain>.ma{box-sizing:border-box;padding:16px
             Team Leads
                 <small>{{ lead_count }}</small>
         </a>
+        <a href="?{{ filter_params }}&amp;source=hr"
+   {% if source == 'hr' %}
+       aria-current="page"
+   {% endif %}>
+
+    <i data-lucide="briefcase-business"
+       aria-hidden="true"></i>
+
+    HR
+
+    <small>{{ hr_count }}</small>
+
+</a>
 
     </nav>    
 
-<section class="listing-panel"><div class="list-head"><div class="list-heading"><span class="list-heading-icon"><i data-lucide="megaphone" aria-hidden="true"></i></span><h2>Announcement listing</h2></div><span class="small">{{ page_obj.paginator.count }} announcements · newest first</span></div><div class="project-table-wrap" tabindex="0" role="region" aria-label="Announcements table, scroll to see more"><table><thead><tr><th>Announcement</th><th>Sender</th><th>Posted</th><th>Seen</th><th>Actions</th></tr></thead><tbody>{% for item in page_obj %}<tr data-id="{{ item.pk }}"
-    data-seen-url="{% url 'portal_announcement_seen' item.pk %}"> <td><span class="project-name">{{ item.title }}</span><div class="message-preview">{{ item.message }}</div></td><td>{{ item.sender_label }}</td><td>{{ item.created_at|date:'d M Y' }}<span class="cell-meta">{{ item.created_at|date:'h:i A' }}</span></td><td><button class="btn" type="button" data-action="seen" aria-label="See recipients">{{ item.seen_total }} / {{ item.recipient_total }} Seen</button></td><td>
+<section class="listing-panel"><div class="list-head"><div class="list-heading"><span class="list-heading-icon"><i data-lucide="megaphone" aria-hidden="true"></i></span><h2>Announcement listing</h2></div><span class="small">{{ page_obj.paginator.count }} announcements · newest first</span></div><div class="project-table-wrap" tabindex="0" role="region" aria-label="Announcements table, scroll to see more"><table><thead><tr><th>Announcement</th><th>Sender</th><th>Branch</th><th>Posted</th><th>Seen</th><th>Actions</th></tr></thead><tbody>{% for item in page_obj %}<tr data-id="{{ item.pk }}"
+    data-seen-url="{% url 'portal_announcement_seen' item.pk %}"> <td><span class="project-name">{{ item.title }}</span><div class="message-preview">{{ item.message }}</div></td><td>{{ item.sender_label }}</td><td>
+    <span class="ma-branch-name">
+        {{ item.branch_label }}
+    </span>
+</td><td>{{ item.created_at|date:'d M Y' }}<span class="cell-meta">{{ item.created_at|date:'h:i A' }}</span></td><td><button class="btn" type="button" data-action="seen" aria-label="See recipients">{{ item.seen_total }} / {{ item.recipient_total }} Seen</button></td><td>
 <!-- <div class="actions"><button type="button" class="icon" data-action="view" aria-label="View announcement"><i data-lucide="eye" aria-hidden="true"></i></button>
     <button type="button" class="icon" data-action="edit" aria-label="Edit announcement"><i data-lucide="pencil" aria-hidden="true"></i></button>
     <button type="button" class="icon danger" data-action="delete" aria-label="Delete announcement"><i data-lucide="trash-2" aria-hidden="true"></i></button>
@@ -266,7 +425,7 @@ body.master-announcements-page #adminMain>.ma{box-sizing:border-box;padding:16px
 
 
 
-</td></tr>{% empty %}<tr><td colspan="5" class="empty">No announcements match this view.</td></tr>{% endfor %}</tbody></table></div><div class="pagination"><span class="small">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span><div>{% if page_obj.has_previous %}<a class="btn page-link" href="?{{ filter_params }}&amp;source={{ source }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}{% if page_obj.has_next %}<a class="btn page-link" href="?{{ filter_params }}&amp;source={{ source }}&amp;page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></div></section>{{ announcement_items|json_script:'maItemData' }}</div>
+</td></tr>{% empty %}<tr><td colspan="6" class="empty">No announcements match this view.</td></tr>{% endfor %}</tbody></table></div><div class="pagination"><span class="small">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span><div>{% if page_obj.has_previous %}<a class="btn page-link" href="?{{ filter_params }}&amp;source={{ source }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}{% if page_obj.has_next %}<a class="btn page-link" href="?{{ filter_params }}&amp;source={{ source }}&amp;page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></div></section>{{ announcement_items|json_script:'maItemData' }}</div>
 <dialog id="maEdit" aria-labelledby="maEditTitle"><div class="dialog-inner"><div class="dialog-head"><div class="ma-popup-title"><span class="ma-popup-badge" aria-hidden="true"><i data-lucide="megaphone"></i></span><div><h2 id="maEditTitle">New Announcement</h2><p class="ma-create-subtitle">Share updates with all users or specific recipients.</p></div></div><button type="button" class="icon" data-close aria-label="Close"><i data-lucide="x" aria-hidden="true"></i></button></div><form id="maEditor" method="post" action="{% url 'master_admin_announcements' %}">{% csrf_token %}<input type="hidden" name="action" value="create"><input type="hidden" name="announcement_id"><div class="field"><label for="maTitle">Title</label><input id="maTitle" name="title" maxlength="200" placeholder="Announcement title" required></div><div class="field"><label for="maMessage">Message</label><textarea id="maMessage" name="message" rows="6" placeholder="Write your announcement…" required></textarea></div><fieldset id="maAudience"><legend class="small">Send to</legend>
 <div class="audience">
     <label>
@@ -355,7 +514,24 @@ body.master-announcements-page #adminMain>.ma{box-sizing:border-box;padding:16px
     if(id)Array.from(results.querySelectorAll('[data-action]')).find(button=>button.closest('[data-id]')?.dataset.id===id&&button.dataset.action===action)?.focus({preventScroll:true});
     icons();
    }
-   if(navigate){current=target;history.pushState({},'',current);filters.elements.namedItem('source').value=current.searchParams.get('source')||'master';}
+if (navigate) {
+
+    current = target;
+
+    if (current.href !== location.href) {
+        history.pushState({}, '', current);
+    }
+
+    filters.elements.namedItem('source').value =
+        current.searchParams.get('source') || 'master';
+
+    filters.elements.namedItem('q').value =
+        current.searchParams.get('q') || '';
+
+    filters.elements.namedItem('branch').value =
+        current.searchParams.get('branch') || '';
+
+}
    if(view.open){const item=items().find(x=>String(x.id)===String(viewId));if(item)updateView(item);else view.close();}
    if(seen.open){const item=items().find(x=>String(x.id)===String(seenId));if(item)updateSeen(item);else seen.close();}
    return true;
@@ -520,19 +696,89 @@ confirm.addEventListener('click', async () => {
     }
 });
 
+document.getElementById('maReset')
+    .addEventListener('click', async () => {
 
-document.getElementById('maReset').addEventListener('click',async()=>{
-  if(busy||edit.open||view.open||seen.open||del.open)return;
-  const button=document.getElementById('maReset'),search=filters.elements.namedItem('q'),previous=search.value;
-  const url=new URL(root.dataset.listUrl,location.origin),source=filters.elements.namedItem('source').value||'master';
-  url.searchParams.set('source',source);search.value='';button.disabled=true;
-  try{await refresh(url,true);const wrap=results.querySelector('.project-table-wrap');if(wrap){wrap.scrollLeft=0;wrap.scrollTop=0;}search.focus();}
-  catch(err){search.value=previous;toast(err.message,'error');}
-  finally{button.disabled=false;}
- });
+        if (
+            busy || edit.open || view.open ||
+            seen.open || del.open
+        ) return;
+
+        const button = document.getElementById('maReset');
+
+        const url = new URL(
+            root.dataset.listUrl,
+            location.origin
+        );
+
+        url.searchParams.set(
+            'source',
+            filters.elements.namedItem('source').value || 'master'
+        );
+
+        button.disabled = true;
+
+        try {
+
+            if (await refresh(url, true)) {
+
+                const wrap = results.querySelector(
+                    '.project-table-wrap'
+                );
+
+                if (wrap) {
+                    wrap.scrollLeft = 0;
+                    wrap.scrollTop = 0;
+                }
+
+                filters.elements.namedItem('q').focus();
+
+            }
+
+        } catch (err) {
+
+            toast(err.message, 'error');
+
+        } finally {
+
+            button.disabled = false;
+
+        }
+
+    });
+
  filters.addEventListener('submit',async e=>{e.preventDefault();if(busy||edit.open||view.open||seen.open||del.open)return;const url=new URL(root.dataset.listUrl,location.origin);for(const [key,value] of new FormData(filters))if(value)url.searchParams.set(key,value);try{await refresh(url,true);}catch(err){toast(err.message,'error');}});
- window.addEventListener('popstate',async()=>{current=new URL(location.href);filters.elements.namedItem('source').value=current.searchParams.get('source')||'master';filters.elements.namedItem('q').value=current.searchParams.get('q')||'';try{await refresh();}catch(err){toast(err.message,'error');}});
- async function poll(){if(pagePaused||sessionExpired||pending||document.hidden||edit.open||del.open||busy||polling)return;polling=true;try{await refresh();}catch{}finally{polling=false;}}
+document.getElementById('maBranchFilter')
+    .addEventListener('change', () => {
+
+        filters.requestSubmit();
+
+    });
+window.addEventListener('popstate', async () => {
+
+    current = new URL(location.href);
+
+    filters.elements.namedItem('source').value =
+        current.searchParams.get('source') || 'master';
+
+    filters.elements.namedItem('q').value =
+        current.searchParams.get('q') || '';
+
+    filters.elements.namedItem('branch').value =
+        current.searchParams.get('branch') || '';
+
+    try {
+
+        await refresh();
+
+    } catch (err) {
+
+        toast(err.message, 'error');
+
+    }
+
+});
+async function poll(){if(pagePaused||sessionExpired||pending||document.hidden||edit.open||del.open||busy||polling)return;polling=true;try{await refresh();}catch{}finally{polling=false;}}
  setInterval(poll,15000);window.addEventListener('online',poll);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){++latest;pending?.abort();pending=null;}else poll();});
  window.addEventListener('pagehide',()=>{pagePaused=true;++latest;pending?.abort();pending=null;});
