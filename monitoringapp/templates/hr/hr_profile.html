@@ -349,6 +349,26 @@
         margin-top: 16px;
     }
 }
+/* HR PROFILE BRANCH */
+
+.profile-branch-value {
+    color: #c4b5fd;
+    font-weight: 700;
+}
+
+#profile-branch {
+    color: #c4b5fd;
+    background: rgba(139,92,246,.06);
+    border-color: rgba(167,139,250,.20);
+    cursor: default;
+}
+
+.profile-branch-hint {
+    display: block;
+    margin-top: 7px;
+    font-size: 10px;
+    color: #89838f;
+}
 
 </style>
 
@@ -487,6 +507,15 @@
                         <span class="profile-info-label">Work Location</span>
                         <span class="profile-info-value">{{ current_user.work_location|default:"Not provided" }}</span>
                     </div>
+                    <div class="profile-info-item">
+
+    <span class="profile-info-label">Branch</span>
+
+    <span class="profile-info-value profile-branch-value">
+        {{ current_user.branch.name|default:"Not assigned" }}
+    </span>
+
+</div>
 
                     <div class="profile-info-item">
                         <span class="profile-info-label">Joining Date</span>
@@ -564,6 +593,23 @@
                         >
                     </div>
 
+                    <div class="profile-form-group">
+
+    <label for="profile-branch">Branch</label>
+
+    <input
+        type="text"
+        id="profile-branch"
+        class="profile-form-input"
+        value="{{ current_user.branch.name|default:'Not assigned' }}"
+        readonly
+    >
+
+    <small class="profile-branch-hint">
+        Branch is managed by Master Admin.
+    </small>
+
+</div>
                 </div>
 
                 <div class="profile-save-wrapper">
