@@ -2133,6 +2133,36 @@ body.tl-reports-page .report-date-picker .custom-date-input {
         width: min(300px, calc(100vw - 28px));
     }
 }
+/* REPORT BRANCH COLUMN */
+
+body.tl-reports-page .report-table {
+    min-width: 1050px;
+}
+
+body.tl-reports-page .report-branch-name {
+    color: #c4b5fd;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+body.tl-reports-page .report-table
+:is(th, td):nth-child(5) {
+    min-width: 120px;
+    white-space: nowrap;
+}
+
+body.tl-reports-page .report-table
+:is(th, td):nth-child(6) {
+    min-width: 240px;
+    overflow-wrap: anywhere;
+}
+
+body.tl-reports-page .table-wrapper {
+    width: 100%;
+    max-width: 100%;
+    overflow: auto;
+}
 
 </style>
 </head>
@@ -2431,6 +2461,7 @@ body.tl-reports-page .report-date-picker .custom-date-input {
                                     <th>Time</th>
                                     <th>Name</th>  
                                     <th>Department</th>
+                                    <th>Branch</th>
                                     <th>Report</th>
                                     <th>Status</th>
                                 </tr>
@@ -2452,6 +2483,11 @@ body.tl-reports-page .report-date-picker .custom-date-input {
                                     </td>
 
                                     <td>{{ report.department }}</td>
+                                    <td>
+    <span class="report-branch-name">
+        {{ report.user.branch.name|default:"Not assigned" }}
+    </span>
+</td>
 
                                     <td>
                                         <div class="report-text">
@@ -2468,7 +2504,7 @@ body.tl-reports-page .report-date-picker .custom-date-input {
 
                                 {% empty %}
                                 {% if not report_day_leave or not report_day_leave.morning_leave %}
-                                <tr><td colspan="6" class="empty-row">No morning reports found</td></tr>
+                                <tr><td colspan="7" class="empty-row">No morning reports found</td></tr>
                                 {% endif %}
                                 {% endfor %}
 
@@ -2479,6 +2515,11 @@ body.tl-reports-page .report-date-picker .custom-date-input {
                                         <td>—</td>
                                         <td><div class="user-name"><span class="user-dot"></span>{{ person.name }}</div></td> 
                                         <td>{{ person.department.name|default:"—" }}</td>
+                                        <td>
+    <span class="report-branch-name">
+        {{ person.branch.name|default:"Not assigned" }}
+    </span>
+</td>
                                         <td><div class="report-text">{{ report_day_leave.reason|default:"Holiday — no report required" }}</div></td>
                                         <td><span class="status-badge" style="color:#fbbf24; border-color:rgba(251,191,36,.35); background:rgba(251,191,36,.09);">Holiday</span></td>
                                     </tr>
@@ -2518,6 +2559,7 @@ body.tl-reports-page .report-date-picker .custom-date-input {
                                     <th>Time</th>
                                     <th>Name</th>
                                     <th>Department</th>
+                                    <th>Branch</th>
                                     <th>Report</th>
                                     <th>Status</th>
                                 </tr>
@@ -2538,7 +2580,14 @@ body.tl-reports-page .report-date-picker .custom-date-input {
                                         </div>
                                     </td>
 
-                                    <td>{{ report.department }}</td>
+                                    
+<td>{{ report.department }}</td>
+
+<td>
+    <span class="report-branch-name">
+        {{ report.user.branch.name|default:"Not assigned" }}
+    </span>
+</td>
 
                                     <td>
                                         <div class="report-text">
@@ -2555,7 +2604,7 @@ body.tl-reports-page .report-date-picker .custom-date-input {
 
                                 {% empty %}
                                 {% if not report_day_leave or not report_day_leave.evening_leave %}
-                                <tr><td colspan="6" class="empty-row">No evening reports found</td></tr>
+                                <tr><td colspan="7" class="empty-row">No evening reports found</td></tr>
                                 {% endif %}
                                 {% endfor %}
 
@@ -2566,6 +2615,11 @@ body.tl-reports-page .report-date-picker .custom-date-input {
                                         <td>—</td>
                                         <td><div class="user-name"><span class="user-dot"></span>{{ person.name }}</div></td>
                                         <td>{{ person.department.name|default:"—" }}</td>
+                                        <td>
+    <span class="report-branch-name">
+        {{ person.branch.name|default:"Not assigned" }}
+    </span>
+</td>
                                         <td><div class="report-text">{{ report_day_leave.reason|default:"Holiday — no report required" }}</div></td>
                                         <td><span class="status-badge" style="color:#fbbf24; border-color:rgba(251,191,36,.35); background:rgba(251,191,36,.09);">Holiday</span></td>
                                     </tr>
@@ -2769,10 +2823,16 @@ document.addEventListener('DOMContentLoaded', () => {
         return [...content.querySelectorAll('.report-section')].find(section =>
             section.querySelector('.report-section-view')?.dataset.reportSection === period);
     }
+
 function readReport(row) {
+
     const cells = row.cells;
 
-    if (!cells || cells.length < 6 || row.querySelector('.empty-row')) {
+    if (
+        !cells ||
+        cells.length < 7 ||
+        row.querySelector('.empty-row')
+    ) {
         return null;
     }
 
@@ -2781,13 +2841,18 @@ function readReport(row) {
         time: cells[1].textContent.trim(),
         name: cells[2].textContent.trim(),
         department: cells[3].textContent.trim(),
+        branch: cells[4].textContent.trim(),
+
         report:
-            cells[4].querySelector('.report-text')?.textContent.trim()
-            || cells[4].textContent.trim(),
-        status: cells[5].textContent.trim() || 'Submitted'
+            cells[5].querySelector('.report-text')
+                ?.textContent.trim()
+            || cells[5].textContent.trim(),
+
+        status: cells[6].textContent.trim() || 'Submitted'
     };
-}
-    function displaySection(period, preserveScroll = false) {
+}    
+ 
+function displaySection(period, preserveScroll = false) {
         const section = selectedSection(period);
         if (!section) return;
         const reports = [...section.querySelectorAll('tbody tr')].map(readReport).filter(Boolean);
@@ -2809,7 +2874,7 @@ function readReport(row) {
             heading.append(element('strong', '', report.name || '—'), status);
             card.append(
                 heading,
-                element('p', 'report-view-section-meta', `${report.date} · ${report.time} · ${report.department}`),
+                element('p', 'report-view-section-meta', `${report.date} · ${report.time} · ${report.department} · ${report.branch}`),
                 element('p', 'report-view-section-text', report.report || '—')
             );
             list.append(card);

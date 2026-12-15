@@ -5375,10 +5375,15 @@ def teamlead_reports(request):
 
     morning_reports = MorningReport.objects.filter(
         **report_filters
-    ).select_related("user").order_by("-created_at")
+    ).select_related(
+        "user", "user__branch"
+    ).order_by("-created_at")
+
     evening_reports = EveningReport.objects.filter(
         **report_filters
-    ).select_related("user").order_by("-created_at")
+    ).select_related(
+        "user", "user__branch"
+    ).order_by("-created_at")
 
     report_day_leave = None
     holiday_users = []
@@ -5400,7 +5405,7 @@ def teamlead_reports(request):
                         job_Position__iexact="Team Member",
                     ).exclude(
                         pk=team_lead.pk
-                    ).order_by("name")
+                    ).select_related("department", "branch").order_by("name")
                 )
 
     if request.GET.get("export") in ("daily", "monthly"):
