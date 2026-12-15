@@ -686,7 +686,23 @@
             }
 
         }
+/* TEAM LEAD PROFILE BRANCH */
 
+.profile-branch-value {
+    font-weight: 700;
+    white-space: normal;
+}
+
+#profile-branch {
+    cursor: default;
+}
+.profile-branch-hint {
+    display: block;
+    margin-top: 7px;
+    font-size: 10px;
+    color: #89838f;
+    line-height: 1.5;
+}
     </style>
 
 </head>
@@ -1036,6 +1052,19 @@
                             </span>
 
                         </div>
+                        <!-- Branch -->
+
+<div class="profile-info-item">
+
+    <span class="profile-info-label">
+        Branch
+    </span>
+
+    <span class="profile-info-value profile-branch-value">
+        {{ user.branch.name|default:"Not assigned" }}
+    </span>
+
+</div>
 
 
                         <!-- Joining Date -->
@@ -1180,6 +1209,25 @@
                             >
 
                         </div>
+<!-- Branch -->
+
+<div class="profile-form-group">
+
+    <label for="profile-branch">
+        Branch
+    </label>
+
+    <input
+        id="profile-branch"
+        type="text"
+        value="{{ user.branch.name|default:'Not assigned' }}"
+        class="profile-form-input"
+        readonly
+    >
+<small class="profile-branch-hint">
+    Branch is managed by Master Admin.
+</small>
+</div>
 
 
                     </div>
@@ -1264,7 +1312,14 @@ function setPhoto(src) {
     });
 }
  function apply(page,fields=false){if(!page.querySelector('.profile-form'))throw Error('Session expired or unexpected response. Please sign in again.');for(const selector of ['.profile-info-grid']){const old=document.querySelector(selector),fresh=page.querySelector(selector);if(old&&fresh)old.innerHTML=fresh.innerHTML;}
-const freshInitials = page.getElementById('profile-initials');
+const branchField = document.getElementById('profile-branch');
+const freshBranch = page.getElementById('profile-branch');
+
+if (branchField && freshBranch) {
+    branchField.value = freshBranch.value;
+    branchField.defaultValue = freshBranch.value;
+}
+ const freshInitials = page.getElementById('profile-initials');
 
 if (freshInitials) {
     initials.textContent = freshInitials.textContent.trim();

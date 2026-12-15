@@ -846,7 +846,22 @@ button:focus-visible,.profile-image-wrapper:focus-visible {outline:2px solid #b6
  #memberProfilePage .profile-save-state {flex-basis:100%;}
  #toastContainer {bottom:16px!important;right:16px!important;}
 }
+/* TEAM MEMBER PROFILE BRANCH */
 
+#memberProfilePage .profile-branch-value {
+    font-weight: 700;
+}
+
+#memberProfilePage #profile-branch {
+    cursor: default;
+}
+.profile-branch-hint {
+    display: block;
+    margin-top: 7px;
+    font-size: 10px;
+    color: #89838f;
+    line-height: 1.5;
+}
 </style>
 
 {% endblock %}
@@ -1138,6 +1153,19 @@ button:focus-visible,.profile-image-wrapper:focus-visible {outline:2px solid #b6
                             </span>
 
                         </div>
+                        <!-- Branch -->
+
+<div class="profile-info-item">
+
+    <span class="profile-info-label">
+        Branch
+    </span>
+
+    <span class="profile-info-value profile-branch-value">
+        {{ user.branch.name|default:"Not assigned" }}
+    </span>
+
+</div>
 
 
                         <!-- Joining Date -->
@@ -1330,7 +1358,26 @@ button:focus-visible,.profile-image-wrapper:focus-visible {outline:2px solid #b6
 
             </div>
 
+<!-- Branch -->
 
+<div class="profile-form-group">
+
+    <label for="profile-branch">
+        <i data-lucide="map-pin"></i>
+        <span>Branch</span>
+    </label>
+
+    <input
+        id="profile-branch"
+        type="text"
+        value="{{ user.branch.name|default:'Not assigned' }}"
+        class="profile-form-input"
+        readonly
+    >
+<small class="profile-branch-hint">
+    Branch is managed by Master Admin.
+</small>
+</div>
 
             <!-- SAVE -->
 
@@ -1428,6 +1475,13 @@ button:focus-visible,.profile-image-wrapper:focus-visible {outline:2px solid #b6
  function applyPage(doc) {
   const remoteForm = doc.getElementById('memberProfileForm');
   fields.forEach(field=>{const remote = remoteForm.elements.namedItem(field.name); if(remote) {field.value = remote.value;field.defaultValue = remote.value;}});
+  const branchField = document.getElementById('profile-branch');
+const remoteBranch = doc.getElementById('profile-branch');
+
+if (branchField && remoteBranch) {
+    branchField.value = remoteBranch.value;
+    branchField.defaultValue = remoteBranch.value;
+}
   const locationField = form.elements.namedItem('work_location');
   if(locationField) locationField.value = remoteForm.elements.namedItem('work_location')?.value || '';
   const token = remoteForm.elements.namedItem('csrfmiddlewaretoken');

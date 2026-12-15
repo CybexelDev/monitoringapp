@@ -680,7 +680,23 @@ body.admin-profile-page .profile-form .profile-inline-status {
 @media(prefers-reduced-motion:reduce) {
   .admin-profile-toast { animation:none; }
 }
+/* ADMIN PROFILE BRANCH */
 
+body.admin-profile-page .profile-branch-value {
+    font-weight: 700;
+}
+
+body.admin-profile-page #profile-branch {
+    cursor: default;
+}
+
+body.admin-profile-page .profile-branch-hint {
+    display: block;
+    margin-top: 7px;
+    font-size: 10px;
+    color: #89838f;
+    line-height: 1.5;
+}
 </style>
 {% endblock %}
 {% block content %}
@@ -1017,6 +1033,19 @@ body.admin-profile-page .profile-form .profile-inline-status {
                             </span>
 
                         </div>
+                        <!-- Branch -->
+
+<div class="profile-info-item">
+
+    <span class="profile-info-label">
+        Branch
+    </span>
+
+    <span class="profile-info-value profile-branch-value">
+        {{ user.branch.name|default:"Not assigned" }}
+    </span>
+
+</div>
 
 
                         <!-- Joining Date -->
@@ -1160,6 +1189,27 @@ body.admin-profile-page .profile-form .profile-inline-status {
                             >
 
                         </div>
+                        <!-- Branch -->
+
+<div class="profile-form-group">
+
+    <label for="profile-branch">
+        Branch
+    </label>
+
+    <input
+        id="profile-branch"
+        type="text"
+        value="{{ user.branch.name|default:'Not assigned' }}"
+        class="profile-form-input"
+        readonly
+    >
+
+    <small class="profile-branch-hint">
+        Branch is managed by Master Admin.
+    </small>
+
+</div>
 
 
                     </div>
@@ -1286,6 +1336,13 @@ function setPhoto(url){
     const incoming=doc.querySelector('.profile-info-grid');const current=document.querySelector('.profile-info-grid');
     if(!incoming||!current||!doc.querySelector('.profile-form'))throw new Error('Please sign in again to load your profile.');
     if(summarySignature!==incoming.innerHTML){current.innerHTML=incoming.innerHTML;summarySignature=incoming.innerHTML;}
+const branchField = document.getElementById('profile-branch');
+const incomingBranch = doc.getElementById('profile-branch');
+
+if (branchField && incomingBranch) {
+    branchField.value = incomingBranch.value;
+    branchField.defaultValue = incomingBranch.value;
+}
 const incomingInitials = doc.getElementById('profile-initials');
 
 if(incomingInitials){

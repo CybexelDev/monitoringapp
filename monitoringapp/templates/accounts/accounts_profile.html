@@ -693,6 +693,27 @@ body.accounts-workspace .accounts-profile{min-width:0;max-width:100%}
  .accounts-profile .profile-save-button{width:100%;}
 }
 @media(max-width:480px){.accounts-profile .profile-main-card,.accounts-profile .profile-edit-card{padding:15px;}.profile-toast-stack{right:16px;bottom:16px;}.accounts-profile .profile-form-grid{gap:16px;}}
+/* ACCOUNTS PROFILE BRANCH */
+
+.accounts-profile .profile-branch-value {
+    font-weight: 700;
+}
+
+.accounts-profile #profile-branch {
+    cursor: default;
+}
+
+.accounts-profile .profile-branch-hint {
+    display: block;
+    margin-top: 7px;
+    font-size: 10px;
+    color: #89838f;
+    line-height: 1.5;
+}
+
+.accounts-profile .profile-form-group:last-child {
+    grid-column: auto;
+}
 </style>{% endblock %}
 {% block content %}<div class="accounts-profile"><section class="profile-content">
 
@@ -903,6 +924,20 @@ body.accounts-workspace .accounts-profile{min-width:0;max-width:100%}
 
                         </div>
 
+                        <!-- Branch -->
+
+<div class="profile-info-item">
+
+    <span class="profile-info-label">
+        Branch
+    </span>
+
+    <span class="profile-info-value profile-branch-value">
+        {{ profile_user.branch.name|default:"Not assigned" }}
+    </span>
+
+</div>
+
 
                         <!-- Joining Date -->
 
@@ -1041,7 +1076,27 @@ body.accounts-workspace .accounts-profile{min-width:0;max-width:100%}
 
                         </div>
 
+<!-- Branch -->
 
+<div class="profile-form-group">
+
+    <label for="profile-branch">
+        Branch
+    </label>
+
+    <input
+        id="profile-branch"
+        type="text"
+        value="{{ profile_user.branch.name|default:'Not assigned' }}"
+        class="profile-form-input"
+        readonly
+    >
+
+    <small class="profile-branch-hint">
+        Branch is managed by Master Admin.
+    </small>
+
+</div>
                     </div>
 
 
