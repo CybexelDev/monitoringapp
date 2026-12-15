@@ -14959,6 +14959,26 @@ from django.urls import reverse
 @require_http_methods(["GET", "POST"])
 def admin_announcements(request):
     owner = _admin_notepad_owner(request)
+    def source_announcements(source):
+
+        qs = Announcement.objects.filter(
+            is_admin_announcement=False,
+            is_master_admin_announcement=False,
+            is_active=True,
+        )
+
+        if source == "hr":
+            return qs.annotate(
+                sender_role=Lower(
+                    Trim("created_by__job_Position")
+                )
+            ).filter(
+                sender_role__in=["hr", "hr_team", "hr team"]
+            )
+
+        return qs.filter(
+            created_by__job_Position__iexact="Team Lead"
+        )
 
     is_seen_action = (
         request.method == "POST"
@@ -15003,19 +15023,18 @@ def admin_announcements(request):
 
         source = request.POST.get("source", "")
 
-        if source == "team_lead":
-            announcement = Announcement.objects.filter(
-                pk=announcement_id,
-                is_admin_announcement=False,
-                is_master_admin_announcement=False,
-                is_active=True,
-                created_by__job_Position__iexact="Team Lead",
-            ).first()
+        if source in {"team_lead", "hr"}:
 
+            announcement = source_announcements(
+                source
+            ).filter(
+                pk=announcement_id
+            ).first()
+        
             if announcement is None:
                 return JsonResponse({
                     "ok": False,
-                    "message": "Team Lead announcement not found."
+                    "message": "Announcement not found."
                 }, status=404)
 
             owner_field = (
@@ -15036,7 +15055,11 @@ def admin_announcements(request):
                     defaults={
                         f"{owner_field}_id": owner_obj.pk,
                         "kind": "announcement",
-                        "title": "Team Lead announcement",
+                        "title": (
+                            "HR announcement"
+                            if source == "hr"
+                            else "Team Lead announcement"
+                        ),
                         "message": announcement.title or "Team Announcement",
                         "url": reverse("admin_announcements"),
                         "is_read": True,
@@ -15082,12 +15105,10 @@ def admin_announcements(request):
         if changed:
             notification.is_read = True
             notification.save(update_fields=["is_read"])
-        if source == "team_lead":
-            active_lead_ids = Announcement.objects.filter(
-                is_admin_announcement=False,
-                is_master_admin_announcement=False,
-                is_active=True,
-                created_by__job_Position__iexact="Team Lead",
+        if source in {"team_lead", "hr"}:
+
+            active_lead_ids = source_announcements(
+                source
             ).values_list("pk", flat=True)
 
             active_lead_keys = [
@@ -15183,79 +15204,141 @@ def admin_announcements(request):
         queue_announcement_recipient_notifications(announcement.pk)
         messages.success(request, "Announcement sent successfully.")
         return redirect("admin_announcements")
-
-    own_announcements = Announcement.objects.filter(
-        own_filter, is_admin_announcement=True, is_master_admin_announcement=False, is_active=True
-    ).prefetch_related("recipients__recipient").order_by("-created_at", "-pk")[:50]
-
-    lead_announcements = list(
-        Announcement.objects.filter(
-            is_admin_announcement=False,
-            is_master_admin_announcement=False,
-            is_active=True,
-            created_by__job_Position__iexact="Team Lead",
-        )
-        .select_related("created_by", "created_by__department")
-        .order_by("-created_at", "-pk")
+    branches = Branch.objects.order_by(
+        "-is_head_office", "name"
     )
+
+    branch = request.GET.get("branch", "").strip()
+
+    if branch not in {"", "none", "global"}:
+
+        if (
+            not branch.isascii()
+            or not branch.isdigit()
+            or len(branch) > 18
+            or not branches.filter(pk=int(branch)).exists()
+        ):
+            return HttpResponse(
+                "Choose a valid branch.",
+                status=400
+            )
+
+        branch = str(int(branch))
+
+
+    def filter_branch(qs):
+
+        if branch == "global":
+            return qs.none()
+
+        if branch == "none":
+            return qs.filter(
+                created_by__branch__isnull=True
+            )
+
+        if branch:
+            return qs.filter(
+                created_by__branch_id=int(branch)
+            )
+
+        return qs
+
+
+    own_announcements = filter_branch(
+        Announcement.objects.filter(
+            own_filter,
+            is_admin_announcement=True,
+            is_master_admin_announcement=False,
+            is_active=True
+        )
+    ).select_related(
+        "created_by",
+        "created_by__branch",
+        "admin_created_by"
+    ).prefetch_related(
+        "recipients__recipient"
+    ).order_by("-created_at", "-pk")[:50]
+
 
     owner_field = (
         "management_owner"
         if "management_owner" in owner
         else "auth_owner"
     )
+
     owner_obj = owner[owner_field]
 
-    lead_event_keys = []
 
-    for item in lead_announcements:
-        event_key = (
-            f"feed:announcement:{item.pk}:published:"
-            f"{owner_field}_id:{owner_obj.pk}"
+    def build_source_feed(source, title):
+
+        qs = source_announcements(source).select_related(
+            "created_by",
+            "created_by__department",
+            "created_by__branch"
+        ).order_by("-created_at", "-pk")
+
+        event_keys = []
+
+        for item in qs:
+
+            event_key = (
+                f"feed:announcement:{item.pk}:published:"
+                f"{owner_field}_id:{owner_obj.pk}"
+            )
+
+            event_keys.append(event_key)
+
+            AdminNotification.objects.get_or_create(
+                event_key=event_key,
+                defaults={
+                    f"{owner_field}_id": owner_obj.pk,
+                    "kind": "announcement",
+                    "title": title,
+                    "message": item.title or title,
+                    "url": reverse("admin_announcements"),
+                    "is_read": False,
+                    "is_archived": False,
+                },
+            )
+
+        notifications = AdminNotification.objects.filter(
+            owner_filter,
+            kind="announcement",
+            is_archived=False,
+            event_key__in=event_keys,
         )
-        lead_event_keys.append(event_key)
 
-        AdminNotification.objects.get_or_create(
-            event_key=event_key,
-            defaults={
-                f"{owner_field}_id": owner_obj.pk,
-                "kind": "announcement",
-                "title": "Team Lead announcement",
-                "message": item.title or "Team Announcement",
-                "url": reverse("admin_announcements"),
-                "is_read": False,
-                "is_archived": False,
-            },
+        read_keys = set(
+            notifications.filter(is_read=True)
+            .values_list("event_key", flat=True)
         )
 
-    # Active Team Lead announcements-ന്റെ notification മാത്രം count ചെയ്യുക.
-    lead_notifications = AdminNotification.objects.filter(
-        owner_filter,
-        kind="announcement",
-        is_archived=False,
-        event_key__in=lead_event_keys,
+        unread_count = notifications.filter(
+            is_read=False
+        ).count()
+
+        items = list(filter_branch(qs))
+
+        for item in items:
+
+            key = (
+                f"feed:announcement:{item.pk}:published:"
+                f"{owner_field}_id:{owner_obj.pk}"
+            )
+
+            item.admin_seen = key in read_keys
+
+        return items, unread_count
+
+
+    lead_announcements, lead_unread_count = build_source_feed(
+        "team_lead", "Team Lead announcement"
     )
 
-    lead_read_keys = set(
-        lead_notifications.filter(is_read=True)
-        .values_list("event_key", flat=True)
+    hr_announcements, hr_unread_count = build_source_feed(
+        "hr", "HR announcement"
     )
-
-    lead_unread_count = lead_notifications.filter(is_read=False).count()
-
-    for item in lead_announcements:
-        item_key = (
-            f"feed:announcement:{item.pk}:published:"
-            f"{owner_field}_id:{owner_obj.pk}"
-        )
-        item.admin_seen = item_key in lead_read_keys
-    for item in lead_announcements:
-        item_key = (
-            f"feed:announcement:{item.pk}:published:"
-            f"{owner_field}_id:{owner_obj.pk}"
-        )
-        item.admin_seen = item_key in lead_read_keys
-
+    
     master_announcements = list(Announcement.objects.filter(
         is_master_admin_announcement=True, is_active=True,
         recipients__recipient=owner["management_owner"],
@@ -15280,6 +15363,10 @@ def admin_announcements(request):
         "master_announcements": master_announcements,
         "lead_unread_count": lead_unread_count,
         "master_unread_count": master_unread_count,
+        "hr_announcements": hr_announcements,
+        "hr_unread_count": hr_unread_count,
+        "branches": branches,
+        "branch": branch,
     })
     if request.method == "GET" and request.GET.get("format") == "json":
         return JsonResponse({"ok": True, "html": response.content.decode(response.charset)})

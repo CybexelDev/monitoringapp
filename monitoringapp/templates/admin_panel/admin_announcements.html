@@ -2319,6 +2319,79 @@
             bottom: 16px !important;
         }
     }
+    /* ADMIN ANNOUNCEMENTS BRANCH FILTER */
+
+body.admin-announcements-page .announcement-filter-bar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+
+body.admin-announcements-page .announcement-filter-bar label {
+    font-size: 12px;
+    color: #aaa4b1;
+    font-weight: 600;
+}
+
+body.admin-announcements-page #adminBranchFilter {
+    width: 210px;
+    max-width: 100%;
+    min-height: 43px;
+    padding: 0 14px;
+    border-radius: 11px;
+    border: 1px solid rgba(167,139,250,.35);
+    background: #100d19;
+    color: #e9e2f4;
+    font-size: 13px;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+body.admin-announcements-page #adminBranchFilter:focus {
+    outline: 2px solid #a78bfa;
+    outline-offset: 2px;
+}
+
+body.admin-announcements-page #adminBranchFilter option {
+    background: #17131f;
+    color: #e9e2f4;
+}
+
+body.admin-announcements-page .announcement-branch {
+    display: block;
+    margin-top: 7px;
+    color: #c4b5fd;
+    font-size: 11px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+
+    body.admin-announcements-page .admin-announcement-tabs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    body.admin-announcements-page .announcement-filter-bar {
+        justify-content: flex-start;
+    }
+
+    body.admin-announcements-page #adminBranchFilter {
+        flex: 1;
+        min-width: 0;
+        width: 100%;
+    }
+
+    body.admin-announcements-page .admin-announcement-tab {
+        white-space: normal;
+        min-width: 0;
+    }
+
+}
 </style>{% endblock %}
 {% block content %}
 <div hidden aria-hidden="true">
@@ -2375,6 +2448,38 @@
             ====================================================== -->
 
     <section class="dashboard-content">
+        <div class="announcement-filter-bar">
+
+    <label for="adminBranchFilter">
+        Branch
+    </label>
+
+    <select id="adminBranchFilter">
+
+        <option value="">All Branches</option>
+
+        {% for b in branches %}
+
+        <option value="{{ b.pk }}"
+            {% if branch == b.pk|stringformat:'s' %}selected{% endif %}>
+            {{ b.name }}
+        </option>
+
+        {% endfor %}
+
+        <option value="global"
+            {% if branch == "global" %}selected{% endif %}>
+            Global
+        </option>
+
+        <option value="none"
+            {% if branch == "none" %}selected{% endif %}>
+            Not assigned
+        </option>
+
+    </select>
+
+</div>
         <div class="admin-announcement-tabs" role="tablist" aria-label="Announcement sections">
             <button type="button" id="adminOwnAnnouncementsTab"
                 class="admin-announcement-tab" role="tab"
@@ -2391,7 +2496,29 @@
                 aria-selected="false" aria-controls="adminMasterAnnouncementsPanel" tabindex="-1"><i data-lucide="shield-check"
                     aria-hidden="true"></i><span>Master Admin</span><span id="adminMasterUnreadCount"
                     class="admin-announcement-tab-count {% if not master_unread_count %}is-zero{% endif %}">{{ master_unread_count }}</span></button>
-        </div>
+        <button type="button"
+        id="adminHRAnnouncementsTab"
+        class="admin-announcement-tab"
+        role="tab"
+        aria-selected="false"
+        aria-controls="adminHRAnnouncementsPanel"
+        tabindex="-1">
+
+    <i data-lucide="briefcase-business"
+       aria-hidden="true"></i>
+
+    <span>HR</span>
+
+    <span id="adminHRUnreadCount"
+          class="admin-announcement-tab-count
+          {% if not hr_unread_count %}is-zero{% endif %}">
+
+        {{ hr_unread_count }}
+
+    </span>
+
+</button>
+                </div>
         <div id="adminOwnAnnouncementsPanel" class="admin-announcement-panel" role="tabpanel"
             aria-labelledby="adminOwnAnnouncementsTab">
 
@@ -2754,6 +2881,9 @@
                                         <strong>
                                             {{ announcement.created_at|localtime|date:"M d, Y h:i A" }}
                                         </strong>
+                                        <span class="announcement-branch">
+    Branch: {{ announcement.created_by.branch.name|default:"Not assigned" }}
+</span>
 
 
 
@@ -2864,12 +2994,18 @@
                                             aria-hidden="true"></i></button></div>
                             </div>
                             <p class="announcement-message tl-announcement-preview">{{ item.message }}</p>
-                         <div class="announcement-meta">
+<div class="announcement-meta">
     Sent by <strong>{{ item.author_name }}</strong>
+
     {% if item.created_by.department %}
         · {{ item.created_by.department }}
     {% endif %}
-    {{ item.created_at|localtime|date:'d M Y, h:i A' }}
+
+    · {{ item.created_at|localtime|date:'d M Y, h:i A' }}
+
+    <span class="announcement-branch">
+        Branch: {{ item.created_by.branch.name|default:"Not assigned" }}
+    </span>
 </div>
 <template>{{ item.message }}</template>
                         </div>
@@ -2890,14 +3026,136 @@
                         <div class="announcement-icon"><i data-lucide="shield-check" aria-hidden="true"></i></div>
                         <div class="announcement-body"><div class="announcement-title-row"><h3 class="announcement-title">{{ item.title|default:'Master Admin Announcement' }}</h3>
                             <div class="announcement-actions"><button type="button" class="source-seen-button {% if item.admin_seen %}is-seen{% else %}is-new{% endif %}" data-seen-button data-seen-label {% if item.admin_seen %}disabled{% endif %}>{{ item.admin_seen|yesno:"Seen,New" }}</button><button type="button" class="announcement-action view-action admin-source-view" aria-label="View announcement" title="View announcement"><i data-lucide="eye" aria-hidden="true"></i></button></div></div>
-                            <p class="announcement-message">{{ item.message }}</p><div class="announcement-meta">Sent by <strong>Master Admin</strong> · {{ item.created_at|localtime|date:'d M Y, h:i A' }}</div><template>{{ item.message }}</template>
+                            <p class="announcement-message">{{ item.message }}</p><div class="announcement-meta">
+
+    Sent by <strong>Master Admin</strong>
+
+    · {{ item.created_at|localtime|date:'d M Y, h:i A' }}
+
+    <span class="announcement-branch">
+        Branch: Global
+    </span>
+
+</div><template>{{ item.message }}</template>
                         </div>
                     </article>
                     {% empty %}<div class="empty-state"><i data-lucide="megaphone-off" aria-hidden="true"></i><div>No Master Admin announcements yet.</div></div>{% endfor %}
                 </div>
             </div>
         </div>
+<div id="adminHRAnnouncementsPanel"
+     class="admin-announcement-panel"
+     role="tabpanel"
+     aria-labelledby="adminHRAnnouncementsTab"
+     hidden>
 
+    <div class="section-heading">
+
+        <div class="section-title-block">
+            <span class="section-eyebrow">
+                HR COMMUNICATION
+            </span>
+
+            <h2>HR Announcements</h2>
+        </div>
+
+        <div class="heading-line"></div>
+
+    </div>
+
+    <div class="history-card">
+
+        <div class="history-top">
+
+            <span class="history-label">
+                Announcements sent by HR
+            </span>
+
+            <span class="history-count">
+                {{ hr_announcements|length }} Announcements
+            </span>
+
+        </div>
+
+        <div class="announcement-list">
+
+            {% for item in hr_announcements %}
+
+            <article class="announcement-item admin-source-card"
+                     data-source="hr"
+                     data-announcement-id="{{ item.pk }}">
+
+                <div class="announcement-icon">
+                    <i data-lucide="megaphone"></i>
+                </div>
+
+                <div class="announcement-body">
+
+                    <div class="announcement-title-row">
+
+                        <h3 class="announcement-title">
+                            {{ item.title|default:"HR Announcement" }}
+                        </h3>
+
+                        <div class="announcement-actions">
+
+                            <button type="button"
+                                class="source-seen-button {% if item.admin_seen %}is-seen{% else %}is-new{% endif %}"
+                                data-seen-button
+                                {% if item.admin_seen %}disabled{% endif %}>
+
+                                {{ item.admin_seen|yesno:"Seen,New" }}
+
+                            </button>
+
+                            <button type="button"
+                                    class="announcement-action view-action admin-source-view"
+                                    aria-label="View announcement">
+
+                                <i data-lucide="eye"></i>
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <p class="announcement-message">
+                        {{ item.message }}
+                    </p>
+
+                    <div class="announcement-meta">
+
+                        Sent by <strong>{{ item.author_name }}</strong>
+
+                        · {{ item.created_at|localtime|date:"d M Y, h:i A" }}
+
+                        <span class="announcement-branch">
+                            Branch: {{ item.created_by.branch.name|default:"Not assigned" }}
+                        </span>
+
+                    </div>
+
+                    <template>{{ item.message }}</template>
+
+                </div>
+
+            </article>
+
+            {% empty %}
+
+            <div class="empty-state">
+                <i data-lucide="megaphone-off"></i>
+                <div>No HR announcements found.</div>
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+</div>
     </section>
 
 
@@ -3386,6 +3644,71 @@
                 apply(fresh);
             } finally { clearTimeout(timeout); if (controller === current) controller = null; }
         }
+        const branchFilter = document.getElementById(
+    'adminBranchFilter'
+);
+
+branchFilter?.addEventListener('change', async () => {
+
+    const previousBranch =
+        pageUrl.searchParams.get('branch') || '';
+
+    if (busy || editing()) {
+
+        branchFilter.value = previousBranch;
+
+        notify(
+            'Complete your current announcement changes first.',
+            'warning'
+        );
+
+        return;
+    }
+
+    clearTimeout(timer);
+    branchFilter.disabled = true;
+
+    if (branchFilter.value) {
+
+        pageUrl.searchParams.set(
+            'branch',
+            branchFilter.value
+        );
+
+    } else {
+
+        pageUrl.searchParams.delete('branch');
+
+    }
+
+    try {
+
+        await refresh();
+
+        history.replaceState({}, '', pageUrl);
+
+    } catch (error) {
+
+        if (previousBranch) {
+            pageUrl.searchParams.set('branch', previousBranch);
+        } else {
+            pageUrl.searchParams.delete('branch');
+        }
+
+        branchFilter.value = previousBranch;
+
+        if (error.name !== 'AbortError') {
+            notify(error.message, 'error');
+        }
+
+    } finally {
+
+        branchFilter.disabled = false;
+        schedule();
+
+    }
+
+});
         function schedule() {
             clearTimeout(timer); if (document.hidden) return;
             timer = setTimeout(async () => {
@@ -3488,22 +3811,32 @@
                 enabled.forEach(control => { control.disabled = false; }); busy = false; schedule();
             }
         };
-        document.addEventListener('submit', event => {
-            const form = event.target;
-            if (!own.contains(form)) return;
-            const action = form.querySelector('input[name="action"]')?.value;
-            if (!['create_announcement', 'edit_announcement', 'delete_announcement'].includes(action)) return;
-            event.preventDefault();
-            if (action === 'delete_announcement') return; // Existing confirmation opens first.
-            window.saveAdminAnnouncement(form, event.submitter);
-            const deleteUrlTemplate = form.dataset.deleteUrlTemplate;
-const announcementId = data.get('announcement_id');
+document.addEventListener('submit', event => {
 
-requestUrl = deleteUrlTemplate.replace(
-    /0\/?$/,
-    encodeURIComponent(announcementId) + '/'
-);
-        });
+    const form = event.target;
+
+    if (!own.contains(form)) return;
+
+    const action = form.querySelector(
+        'input[name="action"]'
+    )?.value;
+
+    if (![
+        'create_announcement',
+        'edit_announcement',
+        'delete_announcement'
+    ].includes(action)) return;
+
+    event.preventDefault();
+
+    if (action === 'delete_announcement') return;
+
+    window.saveAdminAnnouncement(
+        form,
+        event.submitter
+    );
+
+});
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) { clearTimeout(timer); controller?.abort(); }
             else { if (!busy) refresh().catch(() => { }); schedule(); }
@@ -3538,61 +3871,103 @@ requestUrl = deleteUrlTemplate.replace(
             document.getElementById('adminLeadAnnouncementTitle').textContent = card.querySelector('.announcement-title').textContent;
             document.getElementById('adminLeadAnnouncementMeta').textContent = card.querySelector('.announcement-meta').textContent;
             document.getElementById('adminLeadAnnouncementMessage').textContent = card.querySelector('template').content.textContent;
-            previousOverflow = document.body.style.overflow; document.body.style.overflow = 'hidden'; dialog.showModal();
+            document.querySelector(
+    '#adminLeadAnnouncementDialog .seen-modal-eyebrow'
+).textContent = 'TEAM LEAD ANNOUNCEMENT';
+
+previousOverflow = document.body.style.overflow;
+
+document.body.style.overflow = 'hidden';
+
+dialog.showModal();
             document.getElementById('adminLeadAnnouncementClose').focus();
         });
         document.getElementById('adminLeadAnnouncementClose').addEventListener('click', () => dialog.close());
         dialog.addEventListener('click', event => { if (event.target !== dialog) return; const r = dialog.getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close(); });
         dialog.addEventListener('close', () => { document.body.style.overflow = previousOverflow; trigger?.focus({ preventScroll: true }); });
 window.refreshAdminLeadAnnouncements = fresh => {
+
     if (dialog.open) return;
 
-    const incoming = fresh.getElementById(panel.id);
-    if (!incoming) return;
+    const sections = [
+        ['adminLeadAnnouncementsPanel', 'adminLeadUnreadCount'],
+        ['adminMasterAnnouncementsPanel', 'adminMasterUnreadCount'],
+        ['adminHRAnnouncementsPanel', 'adminHRUnreadCount']
+    ];
 
-    const signature = node =>
-        [...node.querySelectorAll('.admin-lead-card')].map(card => [
+    const signature = node => JSON.stringify(
+        [...node.querySelectorAll('.admin-source-card')].map(card => [
             card.dataset.announcementId,
-            card.textContent,
+            card.textContent.trim(),
             card.querySelector('template')?.content.textContent
-        ]);
-
-    if (
-        JSON.stringify(signature(panel)) !==
-        JSON.stringify(signature(incoming))
-    ) {
-        const top =
-            panel.querySelector('.announcement-list')?.scrollTop || 0;
-
-        panel.innerHTML = incoming.innerHTML;
-
-        const list = panel.querySelector('.announcement-list');
-
-        if (list) {
-            list.scrollTop = top;
-        }
-
-        window.lucide?.createIcons();
-    }
-
-    // Count only unread Team Lead announcements
-    const unreadCount = panel.querySelectorAll(
-        '.admin-lead-card [data-seen-button].is-new'
-    ).length;
-
-    const countElement = document.getElementById(
-        'adminLeadUnreadCount'
+        ])
     );
 
-    if (countElement) {
-        countElement.textContent = unreadCount;
-        countElement.classList.toggle(
-            'is-zero',
-            unreadCount === 0
-        );
-    }
-};
+    sections.forEach(([panelId, badgeId]) => {
+
+        const current = document.getElementById(panelId);
+        const incoming = fresh.getElementById(panelId);
+
+        if (current?.querySelector('[data-marking="1"]')) {
+            return;
+        }
+
+        if (
+            current &&
+            incoming &&
+            signature(current) !== signature(incoming)
+        ) {
+
+            const top =
+                current.querySelector('.announcement-list')?.scrollTop || 0;
+
+            current.innerHTML = incoming.innerHTML;
+
+            const list = current.querySelector('.announcement-list');
+
+            if (list) {
+                list.scrollTop = top;
+            }
+
+        }
+
+        const badge = document.getElementById(badgeId);
+        const nextBadge = fresh.getElementById(badgeId);
+
+        if (badge && nextBadge) {
+
+            badge.textContent = nextBadge.textContent.trim();
+
+            badge.classList.toggle(
+                'is-zero',
+                Number(badge.textContent) === 0
+            );
+
+        }
+
     });
+
+    const total = sections.reduce((sum, [, badgeId]) => {
+
+        return sum + Number(
+            document.getElementById(badgeId)?.textContent || 0
+        );
+
+    }, 0);
+
+    const dot = document.getElementById(
+        'adminAnnouncementUnreadDot'
+    );
+
+    if (dot) {
+        dot.hidden = total <= 0;
+    }
+
+    window.lucide?.createIcons();
+
+}; 
+   
+   });
 </script>
 
 <script>
@@ -3602,27 +3977,55 @@ window.refreshAdminLeadAnnouncements = fresh => {
     const m = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
     return m ? decodeURIComponent(m[1]) : (document.querySelector('[name=csrfmiddlewaretoken]')?.value || '');
   }
-  function updateUnread(source, count) {
-    const prefix = source === 'team_lead' ? 'adminLead' : 'adminMaster';
-    const badge = document.getElementById(prefix + 'UnreadCount');
+function updateUnread(source, count) {
+
+    const prefix =
+        source === 'hr'
+            ? 'adminHR'
+            : source === 'team_lead'
+                ? 'adminLead'
+                : 'adminMaster';
+
+    const badge = document.getElementById(
+        prefix + 'UnreadCount'
+    );
+
     if (badge) {
-      badge.textContent = count;
-      badge.classList.toggle('is-zero', count <= 0);
+
+        badge.textContent = count;
+
+        badge.classList.toggle(
+            'is-zero',
+            count <= 0
+        );
+
     }
+
     const leadCount = Number(
-    document.getElementById("adminLeadUnreadCount")?.textContent || 0
-);
+        document.getElementById('adminLeadUnreadCount')?.textContent || 0
+    );
 
-const masterCount = Number(
-    document.getElementById("adminMasterUnreadCount")?.textContent || 0
-);
+    const masterCount = Number(
+        document.getElementById('adminMasterUnreadCount')?.textContent || 0
+    );
 
-const dot = document.getElementById("adminAnnouncementUnreadDot");
+    const hrCount = Number(
+        document.getElementById('adminHRUnreadCount')?.textContent || 0
+    );
 
-if (dot) {
-    dot.hidden = (leadCount + masterCount) <= 0;
+    const dot = document.getElementById(
+        'adminAnnouncementUnreadDot'
+    );
+
+    if (dot) {
+
+        dot.hidden = (
+            leadCount + masterCount + hrCount
+        ) <= 0;
+
+    }
+
 }
-  }
   async function markSeen(card, button) {
     if (!card || !button || button.disabled || card.dataset.marking === '1') return;
     card.dataset.marking = '1';
@@ -3689,10 +4092,17 @@ if (dot) {
     const button = event.target.closest('.admin-source-view');
     if (!button) return;
     const card = button.closest('.admin-source-card');
-    if (!card || !card.classList.contains('admin-master-card')) return;
-    const dialog = document.getElementById('adminLeadAnnouncementDialog');
+if (
+    !card ||
+    !['master_admin', 'hr'].includes(card.dataset.source)
+) return;    
+const dialog = document.getElementById('adminLeadAnnouncementDialog');
     if (dialog && !dialog.open) {
-      document.querySelector('#adminLeadAnnouncementDialog .seen-modal-eyebrow').textContent = 'MASTER ADMIN ANNOUNCEMENT';
+      document.querySelector(
+    '#adminLeadAnnouncementDialog .seen-modal-eyebrow'
+).textContent = card.dataset.source === 'hr'
+    ? 'HR ANNOUNCEMENT'
+    : 'MASTER ADMIN ANNOUNCEMENT';
       document.getElementById('adminLeadAnnouncementTitle').textContent = card.querySelector('.announcement-title')?.textContent || '';
       document.getElementById('adminLeadAnnouncementMeta').textContent = card.querySelector('.announcement-meta')?.textContent || '';
       document.getElementById('adminLeadAnnouncementMessage').textContent = card.querySelector('template')?.content.textContent || card.querySelector('.announcement-message')?.textContent || '';
