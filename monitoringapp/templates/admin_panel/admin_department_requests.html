@@ -771,6 +771,85 @@ body.admin-dr-page .dr-main-area .dr-tab svg {
     body.admin-dr-page .dr-main-area .dr-tab svg {width:14px;height:14px;}
 }
 
+/* FINAL BRANCH FILTER RESPONSIVE ALIGNMENT */
+
+body.admin-dr-page .dr-request-panel {
+    container-type: inline-size;
+}
+
+/* Desktop toolbar */
+
+body.admin-dr-page .dr-main-area .dr-filters {
+    display: grid;
+    grid-template-columns:
+        minmax(170px, 1fr)
+        minmax(125px, 160px)
+        minmax(125px, 160px)
+        auto
+        auto;
+
+    gap: 10px;
+    align-items: center;
+    width: 100%;
+}
+
+body.admin-dr-page .dr-main-area .dr-filters .dr-glass-select {
+    width: 100%;
+    min-width: 0;
+    grid-column: auto;
+}
+
+body.admin-dr-page .dr-filters .dr-input,
+body.admin-dr-page .dr-filters .dr-button {
+    height: 44px;
+    min-height: 44px;
+    box-sizing: border-box;
+}
+
+/* Branch column */
+
+body.admin-dr-page .dr-main-area .dr-table-scroll table {
+    min-width: 920px;
+}
+
+body.admin-dr-page .dr-table-scroll td:nth-child(5) {
+    color: #c4b5fd;
+    font-size: 12px;
+    font-weight: 600;
+    min-width: 120px;
+    white-space: nowrap;
+}
+
+/* Tablet and mobile */
+
+@container (max-width: 760px) {
+
+    body.admin-dr-page .dr-main-area .dr-filters {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+    body.admin-dr-page .dr-main-area .dr-search {
+        grid-column: 1 / -1;
+    }
+
+    body.admin-dr-page .dr-main-area .dr-filters .dr-glass-select {
+        grid-column: auto;
+    }
+
+    body.admin-dr-page .dr-filters .dr-button {
+        width: 100%;
+    }
+}
+
+/* Small mobile */
+
+@container (max-width: 340px) {
+
+    body.admin-dr-page .dr-main-area .dr-filters {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
 </style>
 {% endblock %}
 {% block content %}
@@ -860,6 +939,21 @@ body.admin-dr-page .dr-main-area .dr-tab svg {
                                        aria-label="Search requests">
 
                             </div>
+                            <select id="drBranchFilter"
+        class="dr-input"
+        aria-label="Filter requests by branch">
+
+    <option value="">All Branches</option>
+
+    {% for branch in branches %}
+        <option value="{{ branch.pk }}">
+            {{ branch.name }}
+        </option>
+    {% endfor %}
+
+    <option value="none">Not assigned</option>
+
+</select>
 
                             <select id="drStatusFilter" class="dr-input"
                                     aria-label="Filter requests by status">
@@ -901,6 +995,7 @@ body.admin-dr-page .dr-main-area .dr-tab svg {
                                     <th>Subject</th>
                                     <th>Employee</th>
                                     <th>Department</th>
+                                    <th>Branch</th>
                                     <th>Date</th>
                                     <th>Status</th>
                                     <th>Action</th>
@@ -913,7 +1008,7 @@ body.admin-dr-page .dr-main-area .dr-tab svg {
 
                                 <tr>
 
-                                    <td colspan="7">
+                                    <td colspan="8">
 
                                         <div class="dr-empty-state">
 
@@ -1572,11 +1667,13 @@ const listURL = "{% url 'department_request_list_api' %}";
 const requestTable = document.getElementById("drRequestTable");
 const searchInput = document.getElementById("drSearch");
 const statusFilter = document.getElementById("drStatusFilter");
+const branchFilter =
+    document.getElementById("drBranchFilter");
 let activeSection = "inbox", listVersion = 0, searchTimer;
 function showTableMessage(message) {
     const row = document.createElement("tr");
     const cell = document.createElement("td");
-    cell.colSpan = 7; cell.className = "dr-table-message";
+cell.colSpan = 8; cell.className = "dr-table-message";
     cell.textContent = message; row.append(cell); requestTable.replaceChildren(row);
 }
 function createRequestCell(value) {
@@ -1588,7 +1685,16 @@ function renderRequests(items) {
     for (const item of items) {
         const row = document.createElement("tr");
         if (item.is_unread) row.classList.add("dr-unread-row");
-        for (const value of ["#" + item.id, item.subject, item.employee, item.department, item.created_at]) row.append(createRequestCell(value));
+for (const value of [
+    "#" + item.id,
+    item.subject,
+    item.employee,
+    item.department,
+    item.branch || "Not assigned",
+    item.created_at
+]) {
+    row.append(createRequestCell(value));
+}
         const statusCell = document.createElement("td"), badge = document.createElement("span");
         badge.className = "dr-status-badge dr-status-" + item.status; badge.textContent = item.status_label;
         statusCell.append(badge); row.append(statusCell);
@@ -1602,7 +1708,12 @@ async function loadRequests(silent = false) {
     const version = ++listVersion;
     
     if (!silent) showTableMessage("Loading requests...");
-    const params = new URLSearchParams({section:activeSection, search:searchInput.value.trim(), status:statusFilter.value});
+const params = new URLSearchParams({
+    section: activeSection,
+    search: searchInput.value.trim(),
+    status: statusFilter.value,
+    branch: branchFilter.value
+});
     try {
         const data = await fetchData(listURL + "?" + params.toString());
         if (version === listVersion) renderRequests(data.requests);
@@ -1619,6 +1730,13 @@ document.querySelectorAll(".dr-tab").forEach(tab => tab.addEventListener("click"
 }));
 searchInput.addEventListener("input", () => { clearTimeout(searchTimer); ++listVersion; searchTimer = setTimeout(() => loadRequests(), 350); });
 statusFilter.addEventListener("change", () => { clearTimeout(searchTimer); loadRequests(); });
+branchFilter.addEventListener("change", () => {
+
+    clearTimeout(searchTimer);
+
+    loadRequests();
+
+});
 loadRequests();
 
 

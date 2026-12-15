@@ -20854,33 +20854,77 @@ def department_request_list_api(request):
     search = request.GET.get("search", "").strip()
     status = request.GET.get("status", "").strip()
 
+    branch = request.GET.get("branch", "").strip()
+
     requests = DepartmentRequest.objects.select_related(
         "sender",
         "recipient",
         "sender_department",
-        "recipient_department"
+        "recipient_department",
+        "sender__branch",
+        "recipient__branch",
     )
 
-    # Inbox
+    incoming = Q(recipient=current_user)
+    outgoing = Q(sender=current_user)
+
     if section == "inbox":
+        requests = requests.filter(incoming)
 
-        requests = requests.filter(
-            recipient=current_user
-        )
-
-    # Sent Requests
     elif section == "sent":
+        requests = requests.filter(outgoing)
 
-        requests = requests.filter(
-            sender=current_user
-        )
+    elif section == "history":
+        requests = requests.filter(incoming | outgoing)
 
     else:
-
         return JsonResponse({
             "success": False,
             "message": "Invalid request section."
         }, status=400)
+
+    # Branch filtration
+
+    if branch:
+
+        if branch == "none":
+            sender_branch = Q(sender__branch__isnull=True)
+            recipient_branch = Q(recipient__branch__isnull=True)
+
+        else:
+
+            if (
+                not branch.isascii()
+                or not branch.isdigit()
+                or len(branch) > 18
+                or not Branch.objects.filter(
+                    pk=int(branch)
+                ).exists()
+            ):
+                return JsonResponse({
+                    "success": False,
+                    "message": "Choose a valid branch."
+                }, status=400)
+
+            sender_branch = Q(
+                sender__branch_id=int(branch)
+            )
+
+            recipient_branch = Q(
+                recipient__branch_id=int(branch)
+            )
+
+        if section == "inbox":
+            requests = requests.filter(sender_branch)
+
+        elif section == "sent":
+            requests = requests.filter(recipient_branch)
+
+        else:
+            requests = requests.filter(
+                (incoming & sender_branch) |
+                (outgoing & ~incoming & recipient_branch)
+            )
 
     # Search
     if search:
@@ -20932,6 +20976,11 @@ def department_request_list_api(request):
             "subject": item.subject,
 
             "employee": employee.name,
+            "branch": (
+    employee.branch.name
+    if employee.branch_id
+    else "Not assigned"
+),
 
 "department": _dr_department_name(
     department,
@@ -21543,6 +21592,9 @@ def admin_department_requests(request):
         {
             "current_user": current_user,
             "logged_in_user": current_user,
+            "branches": Branch.objects.order_by(
+    "-is_head_office", "name"
+),
         }
     )    
 def _dr_department_name(department, user):
