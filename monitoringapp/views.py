@@ -15160,6 +15160,15 @@ def admin_announcements(request):
                 Announcement.objects.filter(own_filter, is_admin_announcement=True,
                     is_master_admin_announcement=False, is_active=True), pk=pk
             )
+            message = request.POST.get("message", "").strip()
+
+            if not message:
+                messages.error(
+                    request,
+                    "Please enter an announcement message."
+                )
+                return redirect("admin_announcements")
+
             announcement.message = message
             announcement.save(update_fields=["message", "updated_at"])
             messages.success(request, "Announcement updated successfully.")
@@ -15355,7 +15364,8 @@ def admin_announcements(request):
     master_unread_count = master_notifications.filter(is_read=False).count()
     for item in master_announcements:
         item.admin_seen = f"master-announcement:{item.pk}:{master_key}" in master_read
-
+    if branch not in {"", "global"}:
+        master_announcements = []
     response = render(request, "admin_panel/admin_announcements.html", {
         "announcements": own_announcements,
         "team_members": recipients,
