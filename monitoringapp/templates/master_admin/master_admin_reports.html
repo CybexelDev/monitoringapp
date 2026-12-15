@@ -2711,6 +2711,44 @@ body.admin-reports-page .monthly-month-calendar {
     }
 }
 
+/* REPORT BRANCH COLUMN ALIGNMENT */
+
+body.admin-reports-page .report-table {
+    min-width: 1050px;
+}
+
+body.admin-reports-page .report-branch-name {
+    color: #c4b5fd;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Branch column */
+
+body.admin-reports-page
+.report-table :is(th, td):nth-child(5) {
+    min-width: 120px;
+    max-width: 180px;
+    white-space: nowrap;
+}
+
+/* Report column */
+
+body.admin-reports-page
+.report-table :is(th, td):nth-child(6) {
+    min-width: 240px;
+    max-width: 440px;
+    overflow-wrap: anywhere;
+}
+
+/* Responsive table scrolling */
+
+body.admin-reports-page .table-wrapper {
+    width: 100%;
+    max-width: 100%;
+    overflow: auto;
+}
 </style>
 {% endblock %}
 {% block content %}
@@ -3063,7 +3101,7 @@ body.admin-reports-page .monthly-month-calendar {
                                     
 
                                     <th>Department</th>
-
+                                    <th>Branch</th>
                                     <th>Report</th>
 
                                     <th>Status</th>
@@ -3096,14 +3134,15 @@ body.admin-reports-page .monthly-month-calendar {
 
 {{ report.user.name }}
 
-<small>
-    ({{ report.user.branch.name|default:"No branch" }})
-</small>
                                         </div>
 
                                     </td>
 
-                                    
+                                    <td>
+    <span class="report-branch-name">
+        {{ report.user.branch.name|default:"Not assigned" }}
+    </span>
+</td>
 
                                     <td>
                                         {{ report.department }}
@@ -3230,14 +3269,16 @@ body.admin-reports-page .monthly-month-calendar {
 
 {{ report.user.name }}
 
-<small>
-    ({{ report.user.branch.name|default:"No branch" }})
-</small>
+
                                         </div>
 
                                     </td>
 
-                                    
+                                    <td>
+    <span class="report-branch-name">
+        {{ report.user.branch.name|default:"Not assigned" }}
+    </span>
+</td>
 
                                     <td>
                                         {{ report.department }}
@@ -3265,7 +3306,7 @@ body.admin-reports-page .monthly-month-calendar {
                                 <tr>
 
                                     <td
-                                        colspan="6"
+                                    colspan="7"
                                         class="empty-row"
                                     >
                                         No evening reports found
@@ -3955,19 +3996,31 @@ document.addEventListener('DOMContentLoaded',()=>{
  document.addEventListener('click',event=>{
   const button=event.target.closest('.report-section-view');if(!button||dialog.open)return;
   const section=button.closest('.report-section'),period=button.dataset.reportSection;
-  const rows=[...section.querySelectorAll('tbody tr')].filter(row=>row.cells.length===6&&!row.querySelector('.empty-row'));
+  const rows=[...section.querySelectorAll('tbody tr')].filter(row=>row.cells.length===7&&!row.querySelector('.empty-row'));
   document.getElementById('masterReportViewHeading').textContent=period==='morning'?'Morning Reports':'Evening Reports';
   document.getElementById('masterReportViewSubtitle').textContent=rows.length+' report'+(rows.length===1?'':'s')+' in the selected view';
   const list=element('div','report-view-section-list');
   for(const row of rows){
-   const cells=row.cells,statusText=cells[5].querySelector('.status-badge')?.textContent.trim()||'Submitted';
-   const card=element('article','report-view-section-item'),heading=element('div','report-view-section-top');
+const cells = row.cells,
+    statusText = cells[6]
+        .querySelector('.status-badge')
+        ?.textContent.trim() || 'Submitted';
+    const card=element('article','report-view-section-item'),heading=element('div','report-view-section-top');
    const badge=element('span','report-view-section-status',statusText),normalized=statusText.toLowerCase();
    if(['completed','submitted'].includes(normalized))badge.classList.add('is-completed');else if(['in progress','progress'].includes(normalized))badge.classList.add('is-progress');else if(normalized==='pending')badge.classList.add('is-pending');
    heading.append(element('strong','',cells[2].querySelector('.user-name')?.textContent.trim()||cells[2].textContent.trim()),badge);
-   const meta=[cells[0].textContent.trim(),cells[1].textContent.trim(),cells[3].textContent.trim()].filter(Boolean).join(' · ');
-   const text=cells[4].querySelector('.report-text')?.textContent.trim()||cells[4].textContent.trim()||'—';
-   card.append(heading,element('p','report-view-section-meta',meta),element('p','report-view-section-text',text));list.append(card);
+const meta = [
+    cells[0].textContent.trim(),
+    cells[1].textContent.trim(),
+    cells[3].textContent.trim(),
+    cells[4].textContent.trim()
+].filter(Boolean).join(' · ');
+const text = cells[5]
+    .querySelector('.report-text')
+    ?.textContent.trim()
+    || cells[5].textContent.trim()
+    || '—';
+card.append(heading,element('p','report-view-section-meta',meta),element('p','report-view-section-text',text));list.append(card);
   }
   if(!rows.length)list.append(element('p','report-view-empty','No '+period+' reports found for the selected filters.'));
   content.replaceChildren(list);content.scrollTop=0;returnFocus=button;previousOverflow=document.body.style.overflow;dialog.showModal();document.body.style.overflow='hidden';document.getElementById('masterReportViewClose').focus({preventScroll:true});window.lucide?.createIcons();
