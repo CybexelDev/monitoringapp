@@ -151,7 +151,88 @@ body.master-projects-page :is(button,a,input,textarea):focus-visible{outline:2px
 :is(#mpEditDialog,#mpViewDialog,#mpDeleteDialog) .dialog-head>.icon{background:#ffffff04!important;border-color:#ffffff12!important;color:#95899f!important}
 :is(#mpEditDialog,#mpViewDialog,#mpDeleteDialog)::backdrop{background:#05040999!important;backdrop-filter:blur(7px)}
 @media(max-width:600px){:is(#mpEditDialog,#mpViewDialog,#mpDeleteDialog) .dialog-head{padding:22px 18px;min-height:115px}:is(#mpEditDialog,#mpViewDialog,#mpDeleteDialog) :is(#mpEditor,.project-popup-body){padding:22px 18px}:is(#mpViewDialog,#mpDeleteDialog) .dialog-inner>.dialog-footer{padding:18px!important}:is(#mpEditDialog,#mpViewDialog,#mpDeleteDialog) .project-popup-badge{width:44px;height:44px;flex-basis:44px;border-radius:13px}:is(#mpEditDialog,#mpViewDialog,#mpDeleteDialog) .project-popup-title h2{font-size:20px}.project-popup-subtitle{font-size:11px}.project-popup-eyebrow{font-size:9px;letter-spacing:1.5px}}
+/* PROJECT BRANCH FILTER ALIGNMENT */
 
+.mp .filter-fields {
+    grid-template-columns:
+        repeat(4, minmax(0, 1fr)) auto;
+    gap: 12px;
+    align-items: end;
+}
+
+.mp .filter-fields .finance-select-toggle {
+    min-height: 44px;
+}
+
+.mp .project-filters .apply-project-filters {
+    min-height: 44px;
+}
+
+/* Project table - 8 columns */
+
+.mp table {
+    min-width: 1245px;
+}
+
+.mp th:nth-child(1) { width: 240px; }
+.mp th:nth-child(2) { width: 180px; }
+.mp th:nth-child(3) { width: 180px; }
+.mp th:nth-child(4) { width: 130px; }
+.mp th:nth-child(5) { width: 125px; }
+.mp th:nth-child(6) { width: 90px; }
+.mp th:nth-child(7) {
+    width: 155px;
+    text-align: left;
+}
+.mp th:nth-child(8) {
+    width: 145px;
+    text-align: center;
+}
+
+.mp td:nth-child(4) {
+    white-space: normal;
+}
+
+.mp td:nth-child(5),
+.mp td:nth-child(6) {
+    white-space: nowrap;
+}
+
+.mp .project-branch {
+    color: #c4b5fd;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* Tablet */
+
+@media (max-width: 1100px) {
+
+    .mp .filter-fields {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+    .mp .apply-project-filters {
+        grid-column: 1 / -1;
+        width: 100%;
+    }
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+
+    .mp .filter-fields {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .mp .project-table-wrap {
+        max-width: 100%;
+        overflow: auto;
+    }
+}
 </style>{% endblock %}
 {% block content %}
 <section class="dashboard-box mp" id="masterProjectRoot" data-list-url="{% url 'master_admin_projects' %}">
@@ -171,9 +252,46 @@ body.master-projects-page :is(button,a,input,textarea):focus-visible{outline:2px
         </section>
 <div id="mpSummary"><div class="stats"><div class="stat"><span>Total projects</span><strong>{{ total_projects }}</strong><span class="summary-description">Projects in the current view</span></div><div class="stat"><span>In progress</span><strong>{{ ongoing_projects }}</strong><span class="summary-description">Work currently underway</span></div><div class="stat"><span>Completed</span><strong>{{ completed_projects }}</strong><span class="summary-description">Successfully completed projects</span></div><div class="stat"><span>Overdue</span><strong>{{ overdue_projects }}</strong><span class="summary-description">Open projects past their deadline</span></div></div></div>
 <section class="assignment-panel"><div class="assignment-head"><span class="action-eyebrow">PROJECT ASSIGNMENT</span><h3>Manage Your Projects</h3><p>Choose a department, responsible lead and assignee.</p></div><button class="assign-button" type="button" id="mpAdd"><span class="assign-button-icon"><i data-lucide="folder-plus" aria-hidden="true"></i></span><span><strong>Assign Project</strong><small>Create a project assignment</small></span><i data-lucide="chevron-right" aria-hidden="true"></i></button></section>
-<form id="mpFilters" class="filters project-filters" method="get"><div class="search-tools"><div class="filter-caption"><i data-lucide="sliders-horizontal" aria-hidden="true"></i><span>Find projects</span></div><div class="search"><i data-lucide="search" aria-hidden="true"></i><input name="q" value="{{ query }}" placeholder="Search projects or people…" aria-label="Search projects"></div><button class="btn reset-filter" type="button" id="mpReset"><i data-lucide="rotate-ccw" aria-hidden="true"></i>Reset</button></div><div class="filter-fields"><label class="filter-field"><span>Department</span><select name="department" aria-label="Department"><option value="">All departments</option>{% for dept in departments %}<option value="{{ dept.pk }}" {% if selected_department == dept.pk|stringformat:'s' %}selected{% endif %}>{{ dept.name }}</option>{% endfor %}</select></label><label class="filter-field"><span>Status</span><select name="status" aria-label="Status"><option value="">All statuses</option>{% for value,label in statuses %}<option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label><label class="filter-field"><span>Priority</span><select name="priority" aria-label="Priority"><option value="">All priorities</option>{% for value,label in priorities %}<option value="{{ value }}" {% if selected_priority == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label><button class="btn apply-project-filters" type="submit"><i data-lucide="list-filter" aria-hidden="true"></i>Apply filters</button></div></form>
+<form id="mpFilters" class="filters project-filters" method="get"><div class="search-tools"><div class="filter-caption"><i data-lucide="sliders-horizontal" aria-hidden="true"></i><span>Find projects</span></div><div class="search"><i data-lucide="search" aria-hidden="true"></i><input name="q" value="{{ query }}" placeholder="Search projects or people…" aria-label="Search projects"></div><button class="btn reset-filter" type="button" id="mpReset"><i data-lucide="rotate-ccw" aria-hidden="true"></i>Reset</button></div>
+        <div class="filter-fields">
+            <label class="filter-field">
+
+    <span>Branch</span>
+
+    <select name="branch" aria-label="Branch">
+
+        <option value="">All Branches</option>
+
+        {% for branch in branches %}
+
+        <option value="{{ branch.pk }}"
+            {% if selected_branch == branch.pk|stringformat:'s' %}
+                selected
+            {% endif %}>
+
+            {{ branch.name }}
+
+        </option>
+
+        {% endfor %}
+
+        <option value="none"
+            {% if selected_branch == "none" %}
+                selected
+            {% endif %}>
+            Not assigned
+        </option>
+
+    </select>
+
+</label>
+            <label class="filter-field"><span>Department</span><select name="department" aria-label="Department"><option value="">All departments</option>{% for dept in departments %}<option value="{{ dept.pk }}" {% if selected_department == dept.pk|stringformat:'s' %}selected{% endif %}>{{ dept.name }}</option>{% endfor %}</select></label><label class="filter-field"><span>Status</span><select name="status" aria-label="Status"><option value="">All statuses</option>{% for value,label in statuses %}<option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label><label class="filter-field"><span>Priority</span><select name="priority" aria-label="Priority"><option value="">All priorities</option>{% for value,label in priorities %}<option value="{{ value }}" {% if selected_priority == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label><button class="btn apply-project-filters" type="submit"><i data-lucide="list-filter" aria-hidden="true"></i>Apply filters</button></div></form>
 <div id="mpResults"><section class="listing-panel"><div class="list-head"><div class="list-heading"><span class="list-heading-icon"><i data-lucide="folder-kanban" aria-hidden="true"></i></span><h2>Project listing</h2></div><span class="small">{{ page_obj.paginator.count }} projects · newest first</span></div>
-<div class="project-table-wrap" tabindex="0" role="region" aria-label="Projects table, scroll to see more"><table><thead><tr><th>Project</th><th>Department</th><th>Assigned to</th><th>Deadline</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead><tbody>{% for project in page_obj %}<tr data-id="{{ project.pk }}" data-update="{% url 'master_admin_project_update' project.pk %}" data-delete="{% url 'master_admin_project_delete' project.pk %}"><td><span class="project-name">{{ project.work_name }}</span><span class="cell-meta">{{ project.work_type }} · {{ project.assigned_date|date:'d M Y' }}</span></td><td>{{ project.department.name }}</td><td>{{ project.assign_to.name }}<span class="cell-meta">Lead: {{ project.assigned_by.name }}</span></td><td>{{ project.deadline|date:'d M Y'|default:'—' }}{% if project.is_overdue %}<span class="overdue">Overdue</span>{% endif %}</td><td>{{ project.priority }}</td><td><span class="status {% if project.status == 'In Progress' %}in_progress{% elif project.status == 'Completed' %}completed{% elif project.status == 'On Hold' %}hold{% else %}not_started{% endif %}">{{ project.status }}</span></td><td><div class="actions"><button type="button" class="icon" data-action="view" aria-label="View project"><i data-lucide="eye" aria-hidden="true"></i></button><button type="button" class="icon" data-action="edit" aria-label="Edit project"><i data-lucide="pencil" aria-hidden="true"></i></button><button type="button" class="icon danger" data-action="delete" aria-label="Delete project"><i data-lucide="trash-2" aria-hidden="true"></i></button></div></td></tr>{% empty %}<tr><td colspan="7" class="empty">No projects match these filters.</td></tr>{% endfor %}</tbody></table></div>
+<div class="project-table-wrap" tabindex="0" role="region" aria-label="Projects table, scroll to see more"><table><thead><tr><th>Project</th><th>Department</th><th>Assigned to</th><th>Branch</th><th>Deadline</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead><tbody>{% for project in page_obj %}<tr data-id="{{ project.pk }}" data-update="{% url 'master_admin_project_update' project.pk %}" data-delete="{% url 'master_admin_project_delete' project.pk %}"><td><span class="project-name">{{ project.work_name }}</span><span class="cell-meta">{{ project.work_type }} · {{ project.assigned_date|date:'d M Y' }}</span></td><td>{{ project.department.name }}</td><td>{{ project.assign_to.name }}<span class="cell-meta">Lead: {{ project.assigned_by.name }}</span></td><td>
+    <span class="project-branch">
+        {{ project.assign_to.branch.name|default:"Not assigned" }}
+    </span>
+</td><td>{{ project.deadline|date:'d M Y'|default:'—' }}{% if project.is_overdue %}<span class="overdue">Overdue</span>{% endif %}</td><td>{{ project.priority }}</td><td><span class="status {% if project.status == 'In Progress' %}in_progress{% elif project.status == 'Completed' %}completed{% elif project.status == 'On Hold' %}hold{% else %}not_started{% endif %}">{{ project.status }}</span></td><td><div class="actions"><button type="button" class="icon" data-action="view" aria-label="View project"><i data-lucide="eye" aria-hidden="true"></i></button><button type="button" class="icon" data-action="edit" aria-label="Edit project"><i data-lucide="pencil" aria-hidden="true"></i></button><button type="button" class="icon danger" data-action="delete" aria-label="Delete project"><i data-lucide="trash-2" aria-hidden="true"></i></button></div></td></tr>{% empty %}<tr><td colspan="8" class="empty">No projects match these filters.</td></tr>{% endfor %}</tbody></table></div>
 <div class="pagination"><span class="small">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span><div>{% if page_obj.has_previous %}<a class="btn page-link" href="?{{ filter_params }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}{% if page_obj.has_next %}<a class="btn page-link" href="?{{ filter_params }}&amp;page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></div></section>
 {{ project_items|json_script:'mpProjectData' }}</div>
 {{ people_data|json_script:'mpPeopleData' }}
@@ -375,7 +493,7 @@ try{response=await fetch(url,{method,body:method==='POST'?data:null,credentials:
  }
  function showDetails(item){
   const container=document.getElementById('mpViewBody');container.replaceChildren();
-  for(const [label,value,wide] of [['Project',item.work_name,true],['Department',item.department_name],['Assigned to',item.assignee_name],['Responsible lead',item.owner_name],['Recorded by',item.recorded_by],['Work type',item.work_type],['Category',item.category],['Deadline',item.deadline],['Priority',item.priority],['Status',item.status],['Color preference',item.color_preference],['Description',item.description,true],['Additional notes',item.additional_notes,true],['Content example',item.content_example,true]]){
+  for(const [label,value,wide] of [['Project',item.work_name,true],['Department',item.department_name],['Branch',item.branch_name],['Assigned to',item.assignee_name],['Responsible lead',item.owner_name],['Recorded by',item.recorded_by],['Work type',item.work_type],['Category',item.category],['Deadline',item.deadline],['Priority',item.priority],['Status',item.status],['Color preference',item.color_preference],['Description',item.description,true],['Additional notes',item.additional_notes,true],['Content example',item.content_example,true]]){
    const box=document.createElement('div');if(wide)box.className='wide';const title=document.createElement('span'),text=document.createElement('p');title.textContent=label;text.textContent=value||'Not provided';box.append(title,text);container.append(box);
   }
   const files=document.getElementById('mpViewFiles');files.replaceChildren();
@@ -396,14 +514,48 @@ try{response=await fetch(url,{method,body:method==='POST'?data:null,credentials:
   if(busy||anyOpen())return;
   const button=document.getElementById('mpReset');button.disabled=true;
   const previous=Array.from(filters.elements).filter(el=>el.name).map(el=>[el.name,el.value]);
-  for(const [key] of previous)filters.elements.namedItem(key).value='';
+for (const [key] of previous) {
+    const field = filters.elements.namedItem(key);
+    field.value = '';
+
+    if (field.tagName === 'SELECT') {
+        field.dispatchEvent(
+            new Event('change', { bubbles: true })
+        );
+    }
+}
   try{await refresh(new URL(root.dataset.listUrl,location.origin),true);const wrap=results.querySelector('.project-table-wrap');if(wrap){wrap.scrollLeft=0;wrap.scrollTop=0;}filters.elements.namedItem('q').focus();}
   catch(err){for(const [key,value] of previous)filters.elements.namedItem(key).value=value;toast(err.message,'error');}
   finally{button.disabled=false;}
  });
- filters.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;const url=new URL(root.dataset.listUrl,location.origin);for(const [key,value] of new FormData(filters))if(value)url.searchParams.set(key,value);try{await refresh(url,true);}catch(err){toast(err.message,'error');}});
- window.addEventListener('popstate',async()=>{current=new URL(location.href);for(const key of ['q','department','status','priority'])filters.elements.namedItem(key).value=current.searchParams.get(key)||'';try{await refresh();}catch(err){toast(err.message,'error');}});
- async function poll(){if(pagePaused||sessionExpired||pending||document.hidden||anyOpen()||busy||polling)return;polling=true;try{await refresh();}catch{}finally{polling=false;}}
+ filters.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;const url=new URL(root.dataset.listUrl,location.origin);for(const [key,value] of new FormData(filters))if
+    (value)url.searchParams.set(key,value);try{await refresh(url,true);}catch(err){toast(err.message,'error');}});
+window.addEventListener('popstate', async () => {
+
+    current = new URL(location.href);
+
+    for (const key of [
+        'q', 'branch', 'department', 'status', 'priority'
+    ]) {
+        const field = filters.elements.namedItem(key);
+
+        field.value = current.searchParams.get(key) || '';
+
+        if (field.tagName === 'SELECT') {
+            field.dispatchEvent(
+                new Event('change', { bubbles: true })
+            );
+        }
+    }
+
+    try {
+        await refresh();
+    } catch (err) {
+        toast(err.message, 'error');
+    }
+});
+ 
+    async function poll(){if(pagePaused||sessionExpired||pending||document.hidden||anyOpen()||busy||polling)return;polling=true;try{await refresh();}catch{}finally{polling=false;}}
  setInterval(poll,20000);window.addEventListener('online',poll);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){++latest;pending?.abort();pending=null;}else poll();});
  window.addEventListener('pagehide',()=>{pagePaused=true;++latest;pending?.abort();pending=null;});

@@ -14232,7 +14232,14 @@ def master_admin_projects(request):
             _master_project_save_files(project, files, images)
             _master_project_audit(request, project, "created")
         return JsonResponse({"ok": True, "message": "Project assigned successfully.", "id": project.pk}, status=201)
-    projects = ProjectAssign.objects.select_related("team", "department", "assign_to", "assigned_by").prefetch_related("files", "images")
+    projects = ProjectAssign.objects.select_related(
+        "team",
+        "department",
+        "assign_to",
+        "assign_to__branch",
+        "assigned_by"
+    ).prefetch_related("files", "images")
+
     query = request.GET.get("q", "").strip()[:200]
     if query:
         projects = projects.filter(Q(work_name__icontains=query) | Q(description__icontains=query)
@@ -14252,6 +14259,36 @@ def master_admin_projects(request):
         projects = projects.filter(priority=priority)
     else:
         priority = ""
+            # Branch filtration
+    branches = Branch.objects.order_by(
+        "-is_head_office", "name"
+    )
+
+    branch = request.GET.get("branch", "").strip()
+
+    if branch == "none":
+
+        projects = projects.filter(
+            assign_to__branch__isnull=True
+        )
+
+    elif branch:
+
+        if (
+            not branch.isascii()
+            or not branch.isdigit()
+            or len(branch) > 18
+            or not branches.filter(pk=int(branch)).exists()
+        ):
+            return HttpResponseBadRequest(
+                "Choose a valid branch."
+            )
+
+        branch = str(int(branch))
+
+        projects = projects.filter(
+            assign_to__branch_id=int(branch)
+        )
     counts = dict(projects.order_by().values_list("status").annotate(total=Count("pk")))
     today = timezone.localdate()
     overdue = projects.filter(deadline__lt=today).exclude(status="Completed").count()
@@ -14272,6 +14309,11 @@ def master_admin_projects(request):
         data.append({"id": item.pk, **_master_project_snapshot(item), "assignee_name": item.assign_to.name,
             "owner_name": item.assigned_by.name,
             "department_name": item.department.name,
+            "branch_name": (
+    item.assign_to.branch.name
+    if item.assign_to.branch_id
+    else "Not assigned"
+),
             "recorded_by": item.recorded_by_name, "attachments": attachments})
     page.object_list = items
     params = request.GET.copy()
@@ -14282,6 +14324,8 @@ def master_admin_projects(request):
         "query": query, "selected_department": department,
         "selected_status": state, "selected_priority": priority, "filter_params": params.urlencode(),
         "departments": Department.objects.order_by("name"),
+        "branches": branches,
+"selected_branch": branch,
         "people": people, "people_data": [{"id": p.pk, "name": p.name,
             "department": p.department_id, "role": p.project_role} for p in people],
         "statuses": ProjectAssign.STATUS_CHOICES, "priorities": ProjectAssign.PRIORITY_CHOICES,
