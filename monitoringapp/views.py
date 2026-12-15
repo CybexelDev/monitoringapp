@@ -6439,8 +6439,10 @@ def teammember_reports(request):
         or request.session.get("position") != "team_member"
     ):
         return redirect("index")
-
-    user = get_object_or_404(User, id=request.session["user_id"])
+    user = get_object_or_404(
+        User.objects.select_related("department", "branch"),
+        id=request.session["user_id"]
+    )
     report_tab = "my"
     # Resolve the same team lead used by the existing Member dashboard.
     team_lead = None
@@ -6464,10 +6466,15 @@ def teammember_reports(request):
 
     morning_reports = MorningReport.objects.filter(
         **report_filters
-    ).select_related("user").order_by("-created_at")
+    ).select_related(
+        "user", "user__branch"
+    ).order_by("-created_at")
+
     evening_reports = EveningReport.objects.filter(
         **report_filters
-    ).select_related("user").order_by("-created_at")
+    ).select_related(
+        "user", "user__branch"
+    ).order_by("-created_at")
 
     report_day_leave = None
     holiday_users = []
