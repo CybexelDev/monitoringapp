@@ -13974,15 +13974,66 @@ def master_admin_tasks(request):
             task.save()
             _master_task_record(request, task, "created")
         return JsonResponse({"ok": True, "message": "Task assigned successfully.", "id": task.pk}, status=201)
-    tasks = Task.objects.select_related("assigned_to__department", "created_by").annotate(
-        task_role=Lower(Trim("assigned_to__job_Position")))
+    tasks = Task.objects.select_related(
+        "assigned_to__department",
+        "assigned_to__branch",
+        "created_by"
+    ).annotate(
+        task_role=Lower(Trim("assigned_to__job_Position")),
+        creator_role=Lower(Trim("created_by__job_Position"))
+    )
+
+    # Task tabs
     tab = request.GET.get("tab", "all")
-    if tab not in {"all", "leads", "members"}:
+
+    if tab not in {"all", "leads", "members", "hr"}:
         tab = "all"
+
     if tab == "leads":
-        tasks = tasks.filter(task_role__in=["team lead", "team_lead"])
+        tasks = tasks.filter(
+            task_role__in=["team lead", "team_lead"]
+        )
+
     elif tab == "members":
-        tasks = tasks.filter(task_role__in=["team member", "team_member"])
+        tasks = tasks.filter(
+            task_role__in=["team member", "team_member"]
+        )
+
+    elif tab == "hr":
+        tasks = tasks.filter(
+            creator_role__in=["hr", "hr_team", "hr team"]
+        )
+
+    # Branch filtration
+    branches = Branch.objects.order_by(
+        "-is_head_office", "name"
+    )
+
+    branch = request.GET.get("branch", "").strip()
+
+    if branch == "none":
+
+        tasks = tasks.filter(
+            assigned_to__branch__isnull=True
+        )
+
+    elif branch:
+
+        if (
+            not branch.isascii()
+            or not branch.isdigit()
+            or len(branch) > 18
+            or not branches.filter(pk=int(branch)).exists()
+        ):
+            return HttpResponseBadRequest(
+                "Choose a valid branch."
+            )
+
+        branch = str(int(branch))
+
+        tasks = tasks.filter(
+            assigned_to__branch_id=int(branch)
+        )  
     query = request.GET.get("q", "").strip()[:200]
     if query:
         tasks = tasks.filter(Q(title__icontains=query) | Q(description__icontains=query)
@@ -13992,19 +14043,55 @@ def master_admin_tasks(request):
         tasks = tasks.filter(status=state)
     else:
         state = ""
-    counts = dict(tasks.values_list("status").annotate(total=Count("pk")))
+    counts = dict(
+        tasks.order_by()
+        .values_list("status")
+        .annotate(total=Count("pk"))
+    )    
     page = Paginator(tasks.order_by("-created_at", "-pk"), 20).get_page(request.GET.get("page"))
+
     items = list(page.object_list)
+
     creators = {}
-    for audit in MasterAdminTaskAudit.objects.filter(action="created", task_number__in=[item.pk for item in items]).order_by("pk"):
-        creators.setdefault(audit.task_number, audit.actor_name)
+
+    for audit in MasterAdminTaskAudit.objects.filter(
+        action="created",
+        task_number__in=[item.pk for item in items]
+    ).order_by("pk"):
+        creators.setdefault(
+            audit.task_number,
+            audit.actor_name
+        )
+
     data = []
+
     for item in items:
-        item.creator_label = (item.created_by.name if item.created_by else
-            "Master Admin: " + creators[item.pk] if item.pk in creators else "Not recorded")
-        data.append({"id": item.pk, **_master_task_snapshot(item), "assignee": item.assigned_to.name,
-            "creator": item.creator_label})
-    page.object_list = items
+
+        item.creator_label = (
+            item.created_by.name if item.created_by else
+            "Master Admin: " + creators[item.pk]
+            if item.pk in creators else "Not recorded"
+        )
+
+        if item.creator_role in ["hr", "hr_team", "hr team"]:
+            item.creator_label = "HR: " + item.creator_label
+
+        item.branch_name = (
+            item.assigned_to.branch.name
+            if item.assigned_to.branch_id
+            else "Not assigned"
+        )
+
+        data.append({
+            "id": item.pk,
+            **_master_task_snapshot(item),
+            "assignee": item.assigned_to.name,
+            "creator": item.creator_label,
+            "branch_name": item.branch_name,
+        })
+
+    page.object_list = items    
+  
     params = request.GET.copy()
     params.pop("page", None)
     params.pop("fragment", None)
@@ -14013,6 +14100,8 @@ def master_admin_tasks(request):
     return render(request, "master_admin/master_admin_tasks.html", {
         "master_tasks_active": True, "task_tab": tab, "query": query,
         "selected_status": state, "people": _master_task_people(),
+        "branches": branches,
+        "selected_branch": branch,
         "page_obj": page, "task_items": data, "filter_params": params.urlencode(),
         "total_tasks": sum(counts.values()), "pending_tasks": counts.get("pending", 0),
         "in_progress_tasks": counts.get("in_progress", 0), "completed_tasks": counts.get("completed", 0),

@@ -155,7 +155,81 @@ body.master-tasks-page .mt .task-filter-actions{display:flex;align-items:center;
 body.master-tasks-page .mt .task-filter-actions>.btn{min-height:46px;height:46px;white-space:nowrap}
 @media(max-width:850px){body.master-tasks-page .mt .filters{grid-template-columns:minmax(0,1fr) auto}}
 @media(max-width:520px){body.master-tasks-page .mt .filters{grid-template-columns:minmax(0,1fr)}body.master-tasks-page .mt .task-filter-actions>.btn{flex:1}}
+/* HR TAB AND BRANCH FILTER ALIGNMENT */
 
+body.master-tasks-page .mt .tabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+body.master-tasks-page .mt .filters {
+    grid-template-columns:
+        minmax(0, 2fr)
+        minmax(130px, 1fr)
+        minmax(130px, 1fr)
+        auto;
+    gap: 12px;
+    align-items: center;
+}
+
+body.master-tasks-page .mt .filters > * {
+    min-width: 0;
+}
+
+body.master-tasks-page .mt .task-branch {
+    color: #c4b5fd;
+    font-weight: 600;
+}
+
+body.master-tasks-page .mt .task-filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Tablet and small laptops */
+
+@media (max-width: 1100px) {
+
+    body.master-tasks-page .mt .filters {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+    body.master-tasks-page .mt .filters .search,
+    body.master-tasks-page .mt .task-filter-actions {
+        grid-column: 1 / -1;
+    }
+
+    body.master-tasks-page .mt .task-filter-actions {
+        justify-content: flex-end;
+    }
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+
+    body.master-tasks-page .mt .tabs {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+    body.master-tasks-page .mt .task-filter-actions > .btn {
+        flex: 1;
+    }
+
+    body.master-tasks-page .mt .filters {
+        padding: 12px;
+        gap: 9px;
+    }
+}
+
+@media (max-width: 380px) {
+
+    body.master-tasks-page .mt .filters {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
 </style>
 {% endblock %}
 {% block content %}
@@ -165,7 +239,7 @@ body.master-tasks-page .mt .task-filter-actions>.btn{min-height:46px;height:46px
                 <div>
                     <div class="dashboard-eyebrow">CYBEXEL MASTER ADMIN PANEL</div>
                     <h1>TASK MANAGEMENT</h1>
-                    <p>Manage tasks across team leads and team members.</p>
+                    <p>Manage tasks across team leads and team members and HR.</p>
                 </div>
 
                 <div class="system-status">
@@ -175,12 +249,50 @@ body.master-tasks-page .mt .task-filter-actions>.btn{min-height:46px;height:46px
             </div>
         </section>
 <div class="mt-directory-heading"><div><span>WORKSPACE TASKS</span><h2>Task Management</h2></div><div class="mt-heading-line" aria-hidden="true"></div><button class="btn primary" type="button" id="mtAdd"><i data-lucide="clipboard-plus" aria-hidden="true"></i>Assign Task</button></div>
-<form id="mtFilters" class="filters" method="get"><input type="hidden" name="tab" value="{{ task_tab }}"><div class="search"><i data-lucide="search" aria-hidden="true"></i><input name="q" value="{{ query }}" placeholder="Search tasks or people…" aria-label="Search tasks"></div><select name="status" aria-label="Task status"><option value="">All statuses</option><option value="pending" {% if selected_status == 'pending' %}selected{% endif %}>Pending</option><option value="in_progress" {% if selected_status == 'in_progress' %}selected{% endif %}>In Progress</option><option value="completed" {% if selected_status == 'completed' %}selected{% endif %}>Completed</option></select><div class="task-filter-actions"><button class="btn" type="submit">Apply filters</button><button class="btn" type="button" id="mtReset"><i data-lucide="rotate-ccw" aria-hidden="true"></i>Reset</button></div></form>
+<form id="mtFilters" class="filters" method="get"><input type="hidden" name="tab" value="{{ task_tab }}"><div class="search"><i data-lucide="search" aria-hidden="true"></i><input name="q" value="{{ query }}" placeholder="Search tasks or people…" aria-label="Search tasks"></div><select name="branch" aria-label="Branch">
+
+    <option value="">All Branches</option>
+
+    {% for branch in branches %}
+
+    <option value="{{ branch.pk }}"
+        {% if selected_branch == branch.pk|stringformat:'s' %}
+            selected
+        {% endif %}>
+        {{ branch.name }}
+    </option>
+
+    {% endfor %}
+
+    <option value="none"
+        {% if selected_branch == "none" %}
+            selected
+        {% endif %}>
+        Not assigned
+    </option>
+
+</select>
+<select name="status" aria-label="Task status"><option value="">All statuses</option><option value="pending" {% if selected_status == 'pending' %}selected{% endif %}>Pending</option><option value="in_progress" {% if selected_status == 'in_progress' %}selected{% endif %}>In Progress</option><option value="completed" {% if selected_status == 'completed' %}selected{% endif %}>Completed</option></select><div class="task-filter-actions"><button class="btn" type="submit">Apply filters</button><button class="btn" type="button" id="mtReset"><i data-lucide="rotate-ccw" aria-hidden="true"></i>Reset</button></div></form>
 <div id="mtResults">
 <div class="stats"><div class="stat"><span>Total tasks</span><strong>{{ total_tasks }}</strong></div><div class="stat"><span>Pending</span><strong>{{ pending_tasks }}</strong></div><div class="stat"><span>In progress</span><strong>{{ in_progress_tasks }}</strong></div><div class="stat"><span>Completed</span><strong>{{ completed_tasks }}</strong></div></div>
-<nav class="tabs" aria-label="Task assignee"><a href="?{{ filter_params }}&amp;tab=all" {% if task_tab == 'all' %}aria-current="page"{% endif %}><i data-lucide="list-checks" aria-hidden="true"></i>All Tasks</a><a href="?{{ filter_params }}&amp;tab=leads" {% if task_tab == 'leads' %}aria-current="page"{% endif %}><i data-lucide="user-round" aria-hidden="true"></i>Team Leads</a><a href="?{{ filter_params }}&amp;tab=members" {% if task_tab == 'members' %}aria-current="page"{% endif %}><i data-lucide="users-round" aria-hidden="true"></i>Team Members</a></nav>
+<nav class="tabs" aria-label="Task assignee"><a href="?{{ filter_params }}&amp;tab=all" {% if task_tab == 'all' %}aria-current="page"{% endif %}><i data-lucide="list-checks" aria-hidden="true"></i>All Tasks</a><a href="?{{ filter_params }}&amp;tab=leads" {% if task_tab == 'leads' %}aria-current="page"{% endif %}><i data-lucide="user-round" aria-hidden="true"></i>Team Leads</a><a href="?{{ filter_params }}&amp;tab=members" {% if task_tab == 'members' %}aria-current="page"{% endif %}><i data-lucide="users-round" aria-hidden="true"></i>Team Members</a><a href="?{{ filter_params }}&amp;tab=hr"
+   {% if task_tab == 'hr' %}
+       aria-current="page"
+   {% endif %}>
+
+    <i data-lucide="user-round-check"
+       aria-hidden="true"></i>
+
+    HR Tasks
+
+</a></nav>
 <div class="list-head"><h2>Task listing</h2><span class="small">{{ page_obj.paginator.count }} tasks · newest first</span></div>
-<div class="task-list" tabindex="0" role="region" aria-label="Task listing">{% for task in page_obj %}<article class="task-row" data-id="{{ task.pk }}" data-update="{% url 'master_admin_task_update' task.pk %}" data-delete="{% url 'master_admin_task_delete' task.pk %}"><div class="task-main"><h3 class="task-title">{{ task.title }}</h3><p class="task-desc">{{ task.description|default:'No description' }}</p><div class="meta"><span>Assigned to: {{ task.assigned_to.name }}</span><span>By: {{ task.creator_label }}</span><span>{{ task.created_at|date:'d M Y, h:i A' }}</span></div></div><div class="task-actions"><span class="status {{ task.status }}">{{ task.get_status_display }} · {{ task.progress }}%</span><select class="mtStatus" aria-label="Status for {{ task.title }}"><option value="pending" {% if task.status == 'pending' %}selected{% endif %}>Pending</option><option value="in_progress" {% if task.status == 'in_progress' %}selected{% endif %}>In Progress</option><option value="completed" {% if task.status == 'completed' %}selected{% endif %}>Completed</option></select><button type="button" class="icon" data-action="view" aria-label="View task"><i data-lucide="eye" aria-hidden="true"></i></button><button type="button" class="icon" data-action="edit" aria-label="Edit task"><i data-lucide="pencil" aria-hidden="true"></i></button><button type="button" class="icon danger" data-action="delete" aria-label="Delete task"><i data-lucide="trash-2" aria-hidden="true"></i></button></div></article>{% empty %}<div class="empty">No tasks match these filters.</div>{% endfor %}</div>
+<div class="task-list" tabindex="0" role="region" aria-label="Task listing">{% for task in page_obj %}<article class="task-row" data-id="{{ task.pk }}" data-update="{% url 'master_admin_task_update' task.pk %}" data-delete="{% url 'master_admin_task_delete' task.pk %}"><div class="task-main"><h3 class="task-title">{{ task.title }}</h3><p class="task-desc">{{ task.description|default:'No description' }}</p><div class="meta"><span>
+    Assigned to: {{ task.assigned_to.name }}
+    · {{ task.assigned_to.job_Position }}
+</span><span>By: {{ task.creator_label }}</span><span class="task-branch">
+    Branch: {{ task.branch_name }}
+</span><span>{{ task.created_at|date:'d M Y, h:i A' }}</span></div></div><div class="task-actions"><span class="status {{ task.status }}">{{ task.get_status_display }} · {{ task.progress }}%</span><select class="mtStatus" aria-label="Status for {{ task.title }}"><option value="pending" {% if task.status == 'pending' %}selected{% endif %}>Pending</option><option value="in_progress" {% if task.status == 'in_progress' %}selected{% endif %}>In Progress</option><option value="completed" {% if task.status == 'completed' %}selected{% endif %}>Completed</option></select><button type="button" class="icon" data-action="view" aria-label="View task"><i data-lucide="eye" aria-hidden="true"></i></button><button type="button" class="icon" data-action="edit" aria-label="Edit task"><i data-lucide="pencil" aria-hidden="true"></i></button><button type="button" class="icon danger" data-action="delete" aria-label="Delete task"><i data-lucide="trash-2" aria-hidden="true"></i></button></div></article>{% empty %}<div class="empty">No tasks match these filters.</div>{% endfor %}</div>
 <div class="pagination"><span class="small">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span><div>{% if page_obj.has_previous %}<a class="btn page-link" href="?{{ filter_params }}&amp;tab={{ task_tab }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}{% if page_obj.has_next %}<a class="btn page-link" href="?{{ filter_params }}&amp;tab={{ task_tab }}&amp;page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></div>
 {{ task_items|json_script:'mtTaskData' }}
 </div>
@@ -258,6 +370,28 @@ body.master-tasks-page .mt .task-filter-actions>.btn{min-height:46px;height:46px
  let savedOverflow='';
  function show(dialog){returnFocus=document.activeElement;savedOverflow=document.getElementById('adminMain').style.overflow;document.getElementById('adminMain').style.overflow='hidden';dialog.showModal();}
  [edit,view,del].forEach(d=>{d.addEventListener('close',()=>{document.getElementById('adminMain').style.overflow=savedOverflow;if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});else document.getElementById('mtAdd').focus({preventScroll:true});});d.addEventListener('cancel',e=>{if(busy)e.preventDefault();});});
+ function syncTaskFilters(url) {
+
+    for (const key of [
+        'tab', 'q', 'branch', 'status'
+    ]) {
+
+        const field = filters.elements.namedItem(key);
+
+        if (!field) continue;
+
+        field.value =
+            url.searchParams.get(key) ||
+            (key === 'tab' ? 'all' : '');
+
+        if (field.tagName === 'SELECT') {
+
+            field.dispatchEvent(
+                new Event('change', { bubbles: true })
+            );
+        }
+    }
+}
  async function refresh(url=current,navigate=false){
   if(pagePaused||sessionExpired||document.hidden||busy||anyOpen())return false;
   pending?.abort();const controller=new AbortController();pending=controller;
@@ -282,7 +416,14 @@ body.master-tasks-page .mt .task-filter-actions>.btn{min-height:46px;height:46px
    }
    const incoming=doc.getElementById('mtAssignee'),select=document.getElementById('mtAssignee');
    if(incoming&&select&&incoming.innerHTML!==select.innerHTML){const previous=select.value;select.replaceChildren(...Array.from(incoming.childNodes));select.value=previous;}
-   if(navigate){current=target;history.pushState({},'',current);filters.elements.namedItem('tab').value=current.searchParams.get('tab')||'all';}
+if (navigate) {
+
+    current = target;
+
+    history.pushState({}, '', current);
+
+    syncTaskFilters(current);
+}
    return true;
   }finally{clearTimeout(timeout);if(pending===controller)pending=null;}
  }
@@ -323,7 +464,19 @@ async function post(url,data,method='POST'){
   const button=e.target.closest('[data-action]');if(!button||busy)return;
   const row=button.closest('[data-id]'), item=items().find(i=>String(i.id)===row.dataset.id);if(!item)return;
   if(button.dataset.action==='edit')setup(item,row);
-  if(button.dataset.action==='view'){document.getElementById('mtViewBody').textContent=item.title+'\n\n'+(item.description||'No description')+'\n\nAssigned to: '+item.assignee+'\nCreated by: '+item.creator+'\nStatus: '+item.status.replaceAll('_',' ')+' · '+item.progress+'%';show(view);}
+if (button.dataset.action === 'view') {
+
+    document.getElementById('mtViewBody').textContent =
+        item.title +
+        '\n\n' + (item.description || 'No description') +
+        '\n\nAssigned to: ' + item.assignee +
+        '\nCreated by: ' + item.creator +
+        '\nBranch: ' + (item.branch_name || 'Not assigned') +
+        '\nStatus: ' + item.status.replaceAll('_', ' ') +
+        ' · ' + item.progress + '%';
+
+    show(view);
+}
   if(button.dataset.action==='delete'){deleting=row.dataset.delete;document.getElementById('mtDeleteText').textContent=item.title;document.getElementById('mtDeleteError').textContent='';show(del);}
  });
  editor.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;busy=true;++latest;save.disabled=true;errors.textContent='';let result;try{result=await post(editor.getAttribute('action'),new FormData(editor));edit.close();toast(result.message||'Task updated successfully.');}catch(err){errors.textContent=err.message;toast(err.message,'error');}finally{busy=false;save.disabled=false;}if(result)try{await refresh();}catch(err){toast('Saved successfully. '+err.message,'warning');}});
@@ -332,16 +485,45 @@ async function post(url,data,method='POST'){
  document.getElementById('mtState').addEventListener('change',e=>{document.getElementById('mtProgress').value={pending:0,in_progress:50,completed:100}[e.target.value];});
  filters.addEventListener('submit',async e=>{e.preventDefault();if(busy||anyOpen())return;const url=new URL(root.dataset.listUrl,location.origin);for(const [key,value] of new FormData(filters))if(value)url.searchParams.set(key,value);try{await refresh(url,true);}catch(err){toast(err.message,'error');}});
 
- document.getElementById('mtReset').addEventListener('click',async()=>{
-  if(busy||anyOpen())return;
-  filters.elements.namedItem('q').value='';
-  const status=filters.elements.namedItem('status');status.value='';status.dispatchEvent(new Event('change',{bubbles:true}));
-  const url=new URL(root.dataset.listUrl,location.origin),tab=filters.elements.namedItem('tab').value;
-  if(tab&&tab!=='all')url.searchParams.set('tab',tab);
-  try{await refresh(url,true);}catch(err){toast(err.message,'error');}
- });
- window.addEventListener('popstate',async()=>{current=new URL(location.href);for(const key of ['tab','q','status'])filters.elements.namedItem(key).value=current.searchParams.get(key)||(key==='tab'?'all':'');try{await refresh();}catch(err){toast(err.message,'error');}});
- async function poll(){if(pagePaused||sessionExpired||pending||document.hidden||anyOpen()||busy||polling)return;polling=true;try{await refresh();}catch{}finally{polling=false;}}
+document.getElementById('mtReset')
+    .addEventListener('click', async () => {
+
+        if (busy || anyOpen()) return;
+
+        const url = new URL(
+            root.dataset.listUrl,
+            location.origin
+        );
+
+        const tab =
+            filters.elements.namedItem('tab').value;
+
+        if (tab && tab !== 'all') {
+            url.searchParams.set('tab', tab);
+        }
+
+        try {
+
+            await refresh(url, true);
+
+        } catch (err) {
+
+            toast(err.message, 'error');
+        }
+    });
+window.addEventListener('popstate', async () => {
+
+    current = new URL(location.href);
+
+    syncTaskFilters(current);
+
+    try {
+        await refresh();
+    } catch (err) {
+        toast(err.message, 'error');
+    }
+});
+    async function poll(){if(pagePaused||sessionExpired||pending||document.hidden||anyOpen()||busy||polling)return;polling=true;try{await refresh();}catch{}finally{polling=false;}}
  setInterval(poll,20000);window.addEventListener('online',poll);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){++latest;pending?.abort();pending=null;}else poll();});
  window.addEventListener('pagehide',()=>{pagePaused=true;++latest;pending?.abort();pending=null;});
