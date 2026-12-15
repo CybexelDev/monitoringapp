@@ -814,7 +814,223 @@ body.master-dr-page .dr-main-area .dr-tab svg {
     }
     body.master-dr-page .dr-main-area .dr-tab svg {width:14px;height:14px;}
 }
+/* CUSTOM PURPLE DATE PICKER */
 
+.dr-date-field {
+    width: 100%;
+    min-width: 0;
+}
+
+.dr-date-field > .dr-input {
+    margin-top: 6px;
+}
+
+.dr-date-field input[hidden] {
+    display: none !important;
+}
+
+.dr-date-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+
+    width: 100%;
+    height: 44px;
+    padding: 0 13px;
+
+    border-radius: 11px;
+    border: 1px solid rgba(255,255,255,.10);
+    background: #100e17;
+    color: #f2effa;
+
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.dr-date-trigger:hover,
+.dr-date-trigger[aria-expanded="true"] {
+    border-color: #8b5cf6;
+    box-shadow: 0 0 0 3px rgba(139,92,246,.10);
+}
+
+.dr-date-trigger svg {
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+    color: #c4b5fd;
+}
+
+/* Calendar popup */
+
+.dr-date-calendar {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    width: 300px;
+    max-width: calc(100vw - 24px);
+    padding: 13px;
+
+    border: 1px solid rgba(167,139,250,.22);
+    border-radius: 17px;
+
+    background:
+        radial-gradient(
+            circle at 0 0,
+            rgba(139,92,246,.17),
+            transparent 42%
+        ),
+        radial-gradient(
+            circle at 100% 0,
+            rgba(96,165,250,.10),
+            transparent 40%
+        ),
+        #100e17;
+
+    color: #eee8f8;
+    box-shadow: 0 24px 60px rgba(0,0,0,.55);
+    box-sizing: border-box;
+    overflow-y: auto;
+    font-family: inherit;
+}
+
+/* Month header */
+
+.dr-cal-header {
+    display: grid;
+    grid-template-columns: 34px 1fr 34px;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 15px;
+}
+
+.dr-cal-title {
+    text-align: center;
+    font-size: 14px;
+    font-weight: 800;
+    color: #ffffff;
+}
+
+.dr-cal-nav {
+    width: 34px;
+    height: 34px;
+
+    display: grid;
+    place-items: center;
+
+    background: rgba(255,255,255,.045);
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 10px;
+    color: #ddd6fe;
+    cursor: pointer;
+}
+
+.dr-cal-nav:hover {
+    background: rgba(139,92,246,.20);
+}
+
+.dr-cal-nav svg {
+    width: 17px;
+    height: 17px;
+}
+
+/* Calendar grid */
+
+.dr-cal-weekdays,
+.dr-cal-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+    text-align: center;
+}
+
+.dr-cal-weekdays {
+    margin-bottom: 9px;
+}
+
+.dr-cal-weekdays span {
+    font-size: 10px;
+    font-weight: 800;
+    color: #91899e;
+    padding: 6px 0;
+}
+
+.dr-cal-day {
+    width: 100%;
+    aspect-ratio: 1;
+    min-width: 0;
+    padding: 0;
+
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: transparent;
+    color: #e9e3f1;
+
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.dr-cal-day:hover:not(:disabled) {
+    background: rgba(139,92,246,.17);
+    border-color: rgba(167,139,250,.30);
+}
+
+.dr-cal-day.muted {
+    color: rgba(255,255,255,.25);
+}
+
+.dr-cal-day.today {
+    border-color: rgba(167,139,250,.50);
+    color: #c4b5fd;
+}
+
+.dr-cal-day.selected {
+    background: rgba(139,92,246,.25);
+    border-color: #8060b3;
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.dr-cal-day:disabled,
+.dr-cal-footer button:disabled {
+    opacity: .25;
+    cursor: not-allowed;
+}
+
+/* Clear and Today */
+
+.dr-cal-footer {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255,255,255,.08);
+}
+
+.dr-cal-footer button {
+    padding: 7px 9px;
+    background: transparent;
+    border: 0;
+    color: #c4b5fd;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+@media(max-width: 480px) {
+    .dr-date-calendar {
+        max-width: calc(100vw - 20px);
+        padding: 10px;
+    }
+
+    .dr-cal-days {
+        gap: 3px;
+    }
+
+    .dr-date-trigger {
+        font-size: 13px;
+    }
+}
 </style>{% endblock %}
 {% block content %}
 <div class="dashboard-box dr-main-area">
@@ -936,7 +1152,15 @@ body.master-dr-page .dr-main-area .dr-tab svg {
 <div><label for="drBranch">Branch</label><select class="dr-input" id="drBranch"><option value="">All branches</option>{% for branch in dr_branches %}<option value="{{ branch.pk }}">{{ branch }}</option>{% endfor %}</select></div>
 <div><label for="drFilterDepartment">Department</label><select class="dr-input" id="drFilterDepartment"><option value="">All departments</option>{% for dep in dr_departments %}<option value="{{ dep.pk }}">{{ dep.name }}</option>{% endfor %}<option value="-1">Master Admin</option></select></div>
 <div><label for="drFilterEmployee">Employee</label><select class="dr-input" id="drFilterEmployee"><option value="">All employees</option>{% for person in dr_employees %}<option value="{{ person.pk }}">{{ person.name }} — {{ person.job_Position }}</option>{% endfor %}</select></div>
-<label>From date<input class="dr-input" type="date" id="drFrom"></label><label>To date<input class="dr-input" type="date" id="drTo"></label>
+<div class="dr-date-field">
+    <label for="drFrom">From date</label>
+    <input class="dr-input" type="date" id="drFrom">
+</div>
+
+<div class="dr-date-field">
+    <label for="drTo">To date</label>
+    <input class="dr-input" type="date" id="drTo">
+</div>
 <button type="button" class="dr-button dr-secondary" id="drReset">Reset filters</button></div>
 <!-- REQUEST TABLE -->
 
@@ -1790,7 +2014,22 @@ let refreshing=false;
 async function refreshList(silent=true){if(refreshing)return;refreshing=true;try{await loadRequests(silent);}finally{refreshing=false;}}
 const refreshButton=document.getElementById("drRefresh");
 refreshButton.addEventListener("click",async()=>{refreshButton.disabled=true;try{await refreshList(false);}finally{refreshButton.disabled=false;}});
-function canRefresh(){return !document.hidden&&!dialog.open&&!detailsDialog.open&&!isSubmitting&&!searchInput.matches(':focus')&&!advanced.contains(document.activeElement)&&!document.querySelector('.dr-glass-trigger[aria-expanded=true]');}
+function canRefresh() {
+    return (
+        !document.hidden &&
+        !dialog.open &&
+        !detailsDialog.open &&
+        !isSubmitting &&
+        !searchInput.matches(':focus') &&
+        !advanced.contains(document.activeElement) &&
+        !document.querySelector(
+            '.dr-glass-trigger[aria-expanded="true"]'
+        ) &&
+        !document.querySelector(
+            '.dr-date-trigger[aria-expanded="true"]'
+        )
+    );
+}
 setInterval(()=>{if(canRefresh())refreshList();},15000);
 document.addEventListener("visibilitychange",()=>{if(canRefresh())refreshList();});
 
@@ -1944,6 +2183,370 @@ document.addEventListener('DOMContentLoaded', () => {
     select.closest('dialog')?.addEventListener('close',()=>{if(menu.matches(':popover-open'))menu.hidePopover();});
     sync();
   }
+});
+</script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const from = document.getElementById("drFrom");
+    const to = document.getElementById("drTo");
+
+    if (!from || !to) return;
+
+    // Native calendar fallback for older browsers
+    if (!HTMLElement.prototype.showPopover) return;
+
+    const inputs = [from, to];
+    const triggers = new Map();
+
+    let activeInput = null;
+    let viewDate = new Date();
+
+    const calendar = document.createElement("div");
+
+    calendar.id = "drCustomCalendar";
+    calendar.className = "dr-date-calendar";
+    calendar.setAttribute("popover", "auto");
+    calendar.setAttribute("role", "dialog");
+    calendar.setAttribute("aria-label", "Choose date");
+
+    calendar.innerHTML = `
+        <div class="dr-cal-header">
+            <button type="button" class="dr-cal-nav"
+                    data-prev aria-label="Previous month">
+                <i data-lucide="chevron-left"></i>
+            </button>
+
+            <div class="dr-cal-title" data-title></div>
+
+            <button type="button" class="dr-cal-nav"
+                    data-next aria-label="Next month">
+                <i data-lucide="chevron-right"></i>
+            </button>
+        </div>
+
+        <div class="dr-cal-weekdays">
+            <span>SU</span><span>MO</span>
+            <span>TU</span><span>WE</span>
+            <span>TH</span><span>FR</span>
+            <span>SA</span>
+        </div>
+
+        <div class="dr-cal-days" data-days></div>
+
+        <div class="dr-cal-footer">
+            <button type="button" data-clear>Clear</button>
+            <button type="button" data-today>Today</button>
+        </div>
+    `;
+
+    document.body.appendChild(calendar);
+
+    function toISO(date) {
+
+        return [
+            date.getFullYear(),
+            String(date.getMonth() + 1).padStart(2, "0"),
+            String(date.getDate()).padStart(2, "0")
+        ].join("-");
+    }
+
+    function parseDate(value) {
+
+        if (!value) return null;
+
+        const [y, m, d] = value.split("-").map(Number);
+
+        return new Date(y, m - 1, d);
+    }
+
+    function displayDate(value) {
+
+        return value
+            ? value.split("-").reverse().join("-")
+            : "dd-mm-yyyy";
+    }
+
+    function syncDisplays() {
+
+        inputs.forEach(input => {
+
+            const trigger = triggers.get(input);
+
+            trigger.querySelector("span").textContent =
+                displayDate(input.value);
+        });
+    }
+
+    function syncExpanded() {
+
+        triggers.forEach((trigger, input) => {
+
+            trigger.setAttribute(
+                "aria-expanded",
+                String(
+                    input === activeInput &&
+                    calendar.matches(":popover-open")
+                )
+            );
+        });
+    }
+
+    function closeCalendar() {
+
+        if (calendar.matches(":popover-open")) {
+            calendar.hidePopover();
+        }
+
+        syncExpanded();
+    }
+
+    // Responsive popup positioning
+
+    function positionCalendar() {
+
+        if (!activeInput ||
+            !calendar.matches(":popover-open")) return;
+
+        const trigger = triggers.get(activeInput);
+        const rect = trigger.getBoundingClientRect();
+
+        const width = Math.min(300, innerWidth - 20);
+
+        const left = Math.max(
+            10,
+            Math.min(rect.left, innerWidth - width - 10)
+        );
+
+        const below = innerHeight - rect.bottom - 12;
+        const above = rect.top - 12;
+
+        const openAbove = below < 360 && above > below;
+
+        calendar.style.width = width + "px";
+        calendar.style.left = left + "px";
+
+        calendar.style.maxHeight =
+            Math.max(60, openAbove ? above : below) + "px";
+
+        calendar.style.top = openAbove
+            ? "auto"
+            : (rect.bottom + 8) + "px";
+
+        calendar.style.bottom = openAbove
+            ? (innerHeight - rect.top + 8) + "px"
+            : "auto";
+    }
+
+    function selectDate(value) {
+
+        if (!activeInput) return;
+
+        const input = activeInput;
+
+        // Prevent invalid To date
+        if (input === to && value &&
+            from.value && value < from.value) {
+            return;
+        }
+
+        input.value = value;
+
+        // Clear invalid To date when From changes
+        if (input === from && from.value &&
+            to.value && to.value < from.value) {
+            to.value = "";
+        }
+
+        syncDisplays();
+        closeCalendar();
+
+        triggers.get(input).focus({
+            preventScroll: true
+        });
+
+        // Trigger existing AJAX filtration
+        input.dispatchEvent(
+            new Event("change", { bubbles: true })
+        );
+    }
+
+    function renderCalendar() {
+
+        const year = viewDate.getFullYear();
+        const month = viewDate.getMonth();
+
+        const today = toISO(new Date());
+
+        calendar.querySelector("[data-title]").textContent =
+            viewDate.toLocaleDateString("en-IN", {
+                month: "long",
+                year: "numeric"
+            });
+
+        const days = calendar.querySelector("[data-days]");
+        days.replaceChildren();
+
+        const firstDay = new Date(year, month, 1).getDay();
+
+        for (let i = 0; i < 42; i++) {
+
+            const date = new Date(
+                year, month, i - firstDay + 1
+            );
+
+            const iso = toISO(date);
+
+            const button = document.createElement("button");
+
+            button.type = "button";
+            button.className = "dr-cal-day";
+            button.textContent = date.getDate();
+
+            button.setAttribute(
+                "aria-label",
+                date.toLocaleDateString("en-IN", {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric"
+                })
+            );
+
+            button.classList.toggle(
+                "muted", date.getMonth() !== month
+            );
+
+            button.classList.toggle(
+                "today", iso === today
+            );
+
+            button.classList.toggle(
+                "selected", iso === activeInput.value
+            );
+
+            button.disabled =
+                activeInput === to &&
+                Boolean(from.value) &&
+                iso < from.value;
+
+            button.addEventListener("click", () => {
+                selectDate(iso);
+            });
+
+            days.appendChild(button);
+        }
+
+        calendar.querySelector("[data-today]").disabled =
+            activeInput === to &&
+            Boolean(from.value) &&
+            today < from.value;
+    }
+
+    // Create custom date inputs
+
+    inputs.forEach(input => {
+
+        const trigger = document.createElement("button");
+
+        trigger.type = "button";
+        trigger.id = input.id + "Trigger";
+        trigger.className = "dr-input dr-date-trigger";
+
+        trigger.setAttribute("aria-haspopup", "dialog");
+        trigger.setAttribute("aria-expanded", "false");
+        trigger.setAttribute("aria-controls", calendar.id);
+
+        trigger.innerHTML = `
+            <span></span>
+            <i data-lucide="calendar-days"></i>
+        `;
+
+        input.after(trigger);
+
+        const label = input.parentElement.querySelector("label");
+
+        if (label) label.htmlFor = trigger.id;
+
+        input.hidden = true;
+
+        triggers.set(input, trigger);
+
+        trigger.addEventListener("click", () => {
+
+            if (activeInput === input &&
+                calendar.matches(":popover-open")) {
+
+                closeCalendar();
+                return;
+            }
+
+            activeInput = input;
+            viewDate = parseDate(input.value) || new Date();
+
+            renderCalendar();
+
+            if (!calendar.matches(":popover-open")) {
+                calendar.showPopover();
+            }
+
+            positionCalendar();
+            syncExpanded();
+        });
+
+        input.addEventListener("change", syncDisplays);
+    });
+
+    calendar.querySelector("[data-prev]")
+        .addEventListener("click", () => {
+
+            viewDate = new Date(
+                viewDate.getFullYear(),
+                viewDate.getMonth() - 1,
+                1
+            );
+
+            renderCalendar();
+        });
+
+    calendar.querySelector("[data-next]")
+        .addEventListener("click", () => {
+
+            viewDate = new Date(
+                viewDate.getFullYear(),
+                viewDate.getMonth() + 1,
+                1
+            );
+
+            renderCalendar();
+        });
+
+    calendar.querySelector("[data-clear]")
+        .addEventListener("click", () => selectDate(""));
+
+    calendar.querySelector("[data-today]")
+        .addEventListener("click", () => {
+            selectDate(toISO(new Date()));
+        });
+
+    calendar.addEventListener("toggle", syncExpanded);
+
+    // Existing Reset Filters compatibility
+
+    document.addEventListener("dr:sync-selects", () => {
+        syncDisplays();
+        closeCalendar();
+    });
+
+    window.addEventListener("resize", positionCalendar);
+
+    document.addEventListener(
+        "scroll", positionCalendar, true
+    );
+
+    syncDisplays();
+
+    window.lucide?.createIcons();
+
 });
 </script>
 {% endblock %}
