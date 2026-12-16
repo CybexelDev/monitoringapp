@@ -15614,6 +15614,15 @@ def _master_meet_notify(meeting, edited=False):
         if role in {"team lead", "team member"}:
             defaults["url"] = reverse("teamlead_google_meet" if role == "team lead" else "teammember_google_meet")
             TeamLeadNotification.objects.update_or_create(event_key=key, defaults={"recipient": user, **defaults})
+        elif role in {"hr", "hr team"}:
+
+            _create_hr_notification(
+                recipient=user,
+                kind="meeting",
+                title=title,
+                message=message,
+                url=reverse("hr_google_meet")
+            )
         elif role in {"accounts", "account", "accounts team"}:
             AccountsNotification.objects.update_or_create(event_key=key, defaults={"recipient": user, "actor": None, "url": meeting.meeting_link, **defaults})
         else:
@@ -15780,10 +15789,22 @@ def admin_google_meet(request):
         return redirect("login_view")
 
     eligible = User.objects.filter(
-        Q(job_Position__iexact="Team Lead")
-        | Q(job_Position__iexact="Team Member")
-    ).select_related("department").order_by("name", "pk")
-    meetings = GoogleMeeting.objects.filter(is_admin_meeting=True)
+        status__iexact="active"
+    ).select_related(
+        "department",
+        "branch"
+    ).order_by("name", "pk")
+
+    auth_users = get_user_model().objects.filter(
+        is_active=True
+    ).filter(
+        Q(is_staff=True) | Q(is_superuser=True)
+    ).order_by("username", "pk")
+
+    meetings = GoogleMeeting.objects.select_related(
+        "created_by",
+        "admin_created_by"
+    )
 
     is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
 
@@ -15820,34 +15841,114 @@ def admin_google_meet(request):
             valid_link = False
         if not valid_link:
             return fail("Enter a valid https://meet.google.com/... meeting link.")
+        
+        mode = request.POST.get("participant_type", "")
 
-        mode = request.POST.get("participant_type", "all")
+        # ALL USERS
         if mode == "all":
-            participants = eligible
+
+            participants = list(eligible)
+            admins = list(auth_users)
+
+        # TEAM LEADS ONLY
         elif mode == "leads":
-            participants = eligible.filter(job_Position__iexact="Team Lead")
+
+            participants = list(
+                eligible.filter(
+                    job_Position__iexact="Team Lead"
+                )
+            )
+
+            admins = []
+
+        # HR ONLY
+        elif mode == "hr":
+
+            participants = list(
+                eligible.annotate(
+                    meeting_role=Lower(Trim("job_Position"))
+                ).filter(
+                    meeting_role__in=[
+                        "hr",
+                        "hr_team",
+                        "hr team"
+                    ]
+                )
+            )
+
+            admins = []
+
+        # DEPARTMENT WISE
         elif mode == "department":
+
             try:
-                department_id = int(request.POST.get("department_id", ""))
+                department_id = int(
+                    request.POST.get("department_id", "")
+                )
+
             except (ValueError, TypeError):
                 return fail("Choose a valid department.")
-            if not Department.objects.filter(pk=department_id).exists():
+
+            if not Department.objects.filter(
+                pk=department_id
+            ).exists():
                 return fail("Choose a valid department.")
-            participants = eligible.filter(department_id=department_id)
+
+            participants = list(
+                eligible.filter(
+                    department_id=department_id
+                ).filter(
+                    Q(job_Position__iexact="Team Lead")
+                    | Q(job_Position__iexact="Team Member")
+                )
+            )
+
+            admins = []
+
+        # SELECTED PARTICIPANTS
         elif mode == "selected":
+
             try:
-                ids = set(int(value) for value in request.POST.getlist("participants"))
+                tokens = set(
+                    map(
+                        int,
+                        request.POST.getlist("participants")
+                    )
+                )
+
             except (ValueError, TypeError):
                 return fail("Choose valid participants.")
-            participants = eligible.filter(pk__in=ids)
-            if not ids or participants.count() != len(ids):
-                return fail("Choose valid Team Leads or Team Members.")
+
+            employee_ids = {
+                value for value in tokens if value > 0
+            }
+
+            auth_ids = {
+                -value for value in tokens if value < 0
+            }
+
+            participants = list(
+                eligible.filter(pk__in=employee_ids)
+            )
+
+            admins = list(
+                auth_users.filter(pk__in=auth_ids)
+            )
+
+            if (
+                0 in tokens
+                or len(participants) != len(employee_ids)
+                or len(admins) != len(auth_ids)
+            ):
+                return fail(
+                    "A selected participant is unavailable."
+                )
+
         else:
             return fail("Invalid participant selection.")
-        participants = list(participants)
-        if not participants:
-            return fail("Select at least one participant.")
 
+        if not participants and not admins:
+            return fail("Select at least one participant.")
         scheduled = timezone.make_aware(
             datetime.combine(meeting_date, meeting_time),
             timezone.get_current_timezone(),
@@ -15860,7 +15961,11 @@ def admin_google_meet(request):
                     meeting_id = int(request.POST.get("meeting_id", ""))
                 except (ValueError, TypeError):
                     return fail("Invalid meeting ID.")
-                meeting = meetings.select_for_update().filter(pk=meeting_id).first()
+                meeting = meetings.select_for_update().filter(
+                    pk=meeting_id,
+                    is_admin_meeting=True,
+                    is_master_admin_meeting=False
+                ).first()                
                 if meeting is None:
                     return fail("Meeting no longer exists.")
                 if meeting.is_master_admin_meeting:
@@ -15881,37 +15986,41 @@ def admin_google_meet(request):
             meeting.time = meeting_time
             meeting.meeting_link = link
             meeting.save()
+
             meeting.participants.set(participants)
+
+            meeting.auth_participants.set(admins)
+
+            prefix = f"master-meeting:{meeting.pk}:"
+
+            keys = {
+                f"{prefix}employee:{u.pk}"
+                for u in participants
+            } | {
+                f"{prefix}auth:{u.pk}"
+                for u in admins
+            }
+
+            for model in [
+                TeamLeadNotification,
+                AccountsNotification,
+                AdminNotification
+            ]:
+                model.objects.filter(
+                    event_key__startswith=prefix
+                ).exclude(
+                    event_key__in=keys
+                ).update(is_archived=True)
+
+            _master_meet_notify(
+                meeting,
+                edited=(action == "edit_meeting")
+            )
+
             _queue_google_meet_windows_push(
                 meeting.pk,
-                edited=(action == "edit_meeting"),
+                edited=(action == "edit_meeting")
             )
-            
-            # Windows notifications for invited Team Leads.
-            teamlead_participants = [
-                person for person in participants
-                if (person.job_Position or "").strip().lower()
-                == "team lead"
-            ]
-
-            notification_title = (
-                "Google Meet Updated"
-                if action == "edit_meeting"
-                else "New Google Meet Scheduled"
-            )
-
-            for person in teamlead_participants:
-                TeamLeadNotification.objects.create(
-                    recipient=person,
-                    kind="meeting",
-                    title=notification_title,
-                    message=(
-                        f"{purpose}\n"
-                        f"Date: {meeting_date:%d %b %Y}\n"
-                        f"Time: {meeting_time:%I:%M %p}"
-                    ),
-                    url=reverse("teamlead_google_meet"),
-                )
 
 
             
@@ -15922,17 +16031,81 @@ def admin_google_meet(request):
         return redirect("admin_google_meet")
 
     now = timezone.now()
-    meeting_list = list(meetings.prefetch_related("participants"))
+
+    meeting_list = list(
+        meetings.prefetch_related(
+            "participants",
+            "auth_participants"
+        )
+    )
+
     def priority(meeting):
+
         start = meeting.scheduled_datetime
-        ended = start + timedelta(hours=1) <= now
-        return (1 if ended else 0, -start.timestamp(), -meeting.pk)
+
+        if start + timedelta(hours=1) <= now:
+            return (2, -start.timestamp(), -meeting.pk)
+
+        return (
+            0 if start <= now else 1,
+            start.timestamp(),
+            -meeting.pk
+        )
+
     meeting_list.sort(key=priority)
-    response = render(request, "admin_panel/admin_google_meet.html", {
-        "meetings": meeting_list,
-        "team_members": eligible,
-        "departments": Department.objects.order_by("name"),
-    })
+
+    for meeting in meeting_list:
+
+        employees = list(meeting.participants.all())
+        admins = list(meeting.auth_participants.all())
+
+        meeting.participant_ids = ",".join(
+            [str(u.pk) for u in employees]
+            + [str(-u.pk) for u in admins]
+        )
+
+        meeting.participant_names = ", ".join(
+            [u.name for u in employees]
+            + [
+                (u.get_full_name() or u.username) + " (Admin)"
+                for u in admins
+            ]
+        )
+
+        meeting.participant_total = (
+            len(employees) + len(admins)
+        )
+
+        meeting.admin_can_edit = (
+            meeting.is_admin_meeting
+            and not meeting.is_master_admin_meeting
+        )
+
+    people = list(eligible) + [
+
+        SimpleNamespace(
+            pk=-u.pk,
+            id=-u.pk,
+            name=(u.get_full_name() or u.username) + " (Admin)",
+            department=None,
+            branch=None,
+            job_Position="Admin",
+            designation="Admin"
+        )
+
+        for u in auth_users
+
+    ]
+
+    response = render(
+        request,
+        "admin_panel/admin_google_meet.html",
+        {
+            "meetings": meeting_list,
+            "team_members": people,
+            "departments": Department.objects.order_by("name"),
+        }
+    )    
 
     if request.GET.get("format") == "json":
         return JsonResponse({"ok": True, "html": response.content.decode(response.charset)})
