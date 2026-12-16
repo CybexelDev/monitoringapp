@@ -17,10 +17,25 @@
 
         <a href="{% url 'hr_usermanagement' %}" class="sidebar-item {% if active_route == 'hr_usermanagement' %}active{% endif %}">
             <span class="sidebar-icon"><i data-lucide="users" aria-hidden="true"></i></span><span>User Management</span></a>
+<a href="{% url 'hr_announcements' %}"
+   id="hrAnnouncementLink"
+   class="sidebar-item {% if active_route == 'hr_announcements' %}active{% endif %}">
 
-        <a href="{% url 'hr_announcements' %}" class="sidebar-item {% if active_route == 'hr_announcements' %}active{% endif %}">
-            <span class="sidebar-icon"><i data-lucide="megaphone" aria-hidden="true"></i></span><span>Announcements</span></a>
+    <span class="sidebar-icon hr-announcement-icon">
 
+        <i data-lucide="megaphone"
+           aria-hidden="true"></i>
+
+        <span id="hrAnnouncementDot"
+              class="hr-announcement-dot"
+              aria-label="Unread announcements"
+              hidden></span>
+
+    </span>
+
+    <span>Announcements</span>
+
+</a>
         <a href="{% url 'hr_reports' %}" class="sidebar-item {% if active_route == 'hr_reports' %}active{% endif %}">
             <span class="sidebar-icon"><i data-lucide="chart-no-axes-combined" aria-hidden="true"></i></span><span>Reports</span></a>
         
@@ -76,25 +91,26 @@
         <a href="{% url 'hr_reminders' %}" class="sidebar-item {% if active_route == 'hr_reminders' %}active{% endif %}">
             <span class="sidebar-icon"><i data-lucide="calendar-clock" aria-hidden="true"></i></span><span>Reminders</span></a>
 
-            <!-- Notifications -->
 <a href="{% url 'hr_notifications' %}"
+   id="hrNotificationLink"
+   data-feed="{% url 'hr_notifications' %}?format=json&amp;counts=1"
    class="sidebar-item {% if active_route == 'hr_notifications' %}active{% endif %}">
 
     <span class="sidebar-icon sidebar-notification-icon">
-        <i data-lucide="bell" aria-hidden="true"></i>
 
-        {% if hr_unread_count %}
-            <span class="sidebar-notification-badge">
-                {% if hr_unread_count > 99 %}
-                    99+
-                {% else %}
-                    {{ hr_unread_count }}
-                {% endif %}
-            </span>
-        {% endif %}
+        <i data-lucide="bell"
+           aria-hidden="true"></i>
+
+        <span id="hrNotificationBadge"
+              class="sidebar-notification-badge"
+              aria-live="polite"
+              aria-atomic="true"
+              {% if not hr_unread_count %}hidden{% endif %}>{% if hr_unread_count > 99 %}99+{% else %}{{ hr_unread_count|default:0 }}{% endif %}</span>
+
     </span>
 
     <span>Notifications</span>
+
 </a>
 
         <a href="{% url 'hr_profile' %}" class="sidebar-item {% if active_route == 'hr_profile' %}active{% endif %}">
@@ -181,6 +197,29 @@ body.admin-workspace #sidebar .sidebar-item > span:last-child { min-width: 0; ov
 }
 
 #sidebar .sidebar-notification-badge[hidden] {
+    display: none !important;
+}
+/* HR ANNOUNCEMENT RED DOT */
+
+#sidebar .hr-announcement-icon {
+    position: relative;
+    overflow: visible;
+}
+
+#sidebar .hr-announcement-dot {
+    position: absolute;
+    top: -2px;
+    right: -4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ef4444;
+    z-index: 10;
+    pointer-events: none;
+}
+
+#sidebar .hr-announcement-dot[hidden],
+#sidebar #hrNotificationBadge[hidden] {
     display: none !important;
 }
 </style>
@@ -306,5 +345,157 @@ body.admin-workspace #sidebar .sidebar-item > span:last-child { min-width: 0; ov
         startHRChatBadge();
     }
 
+})();
+</script>
+<script>
+(() => {
+    'use strict';
+
+    function initializeHRSidebarCounts() {
+
+        if (window.hrSidebarCountsReady) return;
+
+        const link = document.getElementById(
+            'hrNotificationLink'
+        );
+
+        const badge = document.getElementById(
+            'hrNotificationBadge'
+        );
+
+        const dot = document.getElementById(
+            'hrAnnouncementDot'
+        );
+
+        if (!link || !badge || !dot) return;
+
+        window.hrSidebarCountsReady = true;
+
+        let pending = false;
+
+        function updateCounts(data) {
+
+            const announcementCount = Number(
+                data.announcement_unread_count
+            );
+
+            const notificationCount = Number(
+                data.unread_count
+            );
+
+            if (
+                Number.isInteger(announcementCount)
+                && announcementCount >= 0
+            ) {
+                dot.hidden = announcementCount === 0;
+            }
+
+            if (
+                Number.isInteger(notificationCount)
+                && notificationCount >= 0
+            ) {
+
+                badge.hidden = notificationCount === 0;
+
+                badge.textContent = notificationCount > 99
+                    ? '99+'
+                    : String(notificationCount);
+
+                badge.setAttribute(
+                    'aria-label',
+                    notificationCount + ' unread notifications'
+                );
+            }
+        }
+
+        async function refreshCounts() {
+
+            if (pending || document.hidden) return;
+
+            pending = true;
+
+            const controller = new AbortController();
+
+            const timeout = setTimeout(
+                () => controller.abort(),
+                12000
+            );
+
+            try {
+
+                const response = await fetch(
+                    link.dataset.feed,
+                    {
+                        credentials: 'same-origin',
+                        cache: 'no-store',
+                        signal: controller.signal,
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    }
+                );
+
+                if (!response.ok || response.redirected) {
+                    return;
+                }
+
+                const data = await response.json();
+
+                if (data.ok) {
+                    updateCounts(data);
+                }
+
+            } catch (error) {
+
+                console.warn(
+                    'HR sidebar count error:',
+                    error
+                );
+
+            } finally {
+
+                clearTimeout(timeout);
+                pending = false;
+
+            }
+        }
+
+        refreshCounts();
+
+        setInterval(refreshCounts, 15000);
+
+        window.addEventListener(
+            'focus', refreshCounts
+        );
+
+        window.addEventListener(
+            'online', refreshCounts
+        );
+
+        window.addEventListener(
+            'hr-notifications-refresh',
+            refreshCounts
+        );
+
+        document.addEventListener(
+            'visibilitychange',
+            () => {
+                if (!document.hidden) {
+                    refreshCounts();
+                }
+            }
+        );
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener(
+            'DOMContentLoaded',
+            initializeHRSidebarCounts,
+            { once: true }
+        );
+    } else {
+        initializeHRSidebarCounts();
+    }
 })();
 </script>

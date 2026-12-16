@@ -33,78 +33,232 @@
   <p class="wp-feedback" id="windowsPushStatus" role="status" aria-live="polite"></p>
 </div>
 
+
 <script>
-(function () {
+(() => {
+    'use strict';
+
     function initializeWindowsPushCard() {
-        const component = document.getElementById('windowsPushComponent');
-        if (!component || component.dataset.initialized === 'true') return;
+
+        const component = document.getElementById(
+            'windowsPushComponent'
+        );
+
+        if (
+            !component ||
+            component.dataset.initialized === 'true'
+        ) return;
+
         component.dataset.initialized = 'true';
 
         const portal = component.dataset.portal;
-        const button = component.querySelector('#enableWindowsPush');
-        const subtitle = component.querySelector('#windowsPushSubtitle');
-        const label = component.querySelector('#windowsPushLabel');
-        const feedback = component.querySelector('#windowsPushStatus');
-        const indicator = component.querySelector('#windowsPushIndicator');
-        const push = window.CybexelWindowsPush;
-        let busy = false;
 
-        function update(state, detail, errorMessage) {
+        const button = component.querySelector(
+            '#enableWindowsPush'
+        );
+
+        const subtitle = component.querySelector(
+            '#windowsPushSubtitle'
+        );
+
+        const label = component.querySelector(
+            '#windowsPushLabel'
+        );
+
+        const feedback = component.querySelector(
+            '#windowsPushStatus'
+        );
+
+        const indicator = component.querySelector(
+            '#windowsPushIndicator'
+        );
+
+        let busy = false;
+        let checking = false;
+
+        function update(state, detail, message = '') {
+
             component.dataset.state = state;
+
             subtitle.textContent = detail;
-            label.textContent = state === 'enabled' ? 'Active' : state === 'checking' ? 'Checking' : state === 'disabled' ? 'Off' : 'Unavailable';
-            indicator.style.display = state === 'disabled' ? 'none' : 'inline-flex';
-            button.disabled = busy;
-            feedback.textContent = errorMessage || '';
+
+            label.textContent =
+                state === 'enabled' ? 'Active' :
+                state === 'checking' ? 'Checking' :
+                state === 'disabled' ? 'Off' :
+                'Unavailable';
+
+            indicator.style.display =
+                state === 'disabled'
+                ? 'none'
+                : 'inline-flex';
+
+            feedback.textContent = message;
+
+            button.disabled = busy || checking;
         }
 
         async function refreshStatus() {
+
+            if (busy || checking) return;
+
+            const push = window.CybexelWindowsPush;
+
             if (!push) {
-                update('unavailable', 'Push script is unavailable.', '');
+
+                update(
+                    'unavailable',
+                    'Push service unavailable.'
+                );
+
                 return;
             }
-            update('checking', 'Checking status...', '');
+
+            checking = true;
+            button.disabled = true;
+
             try {
+
                 const result = await push.status(portal);
+
                 if (!result.supported) {
-                    update('unavailable', 'Not supported in this browser.', '');
+
+                    update(
+                        'unavailable',
+                        'Not supported in this browser.'
+                    );
+
                 } else if (result.enabled) {
-                    update('enabled', 'Notifications enabled', '');
+
+                    update(
+                        'enabled',
+                        'Notifications enabled'
+                    );
+
+                } else if (result.permission === 'denied') {
+
+                    update(
+                        'unavailable',
+                        'Notifications blocked',
+                        'Allow notifications in browser site settings.'
+                    );
+
                 } else {
-                    update('disabled', 'Notifications turned off', result.permission === 'denied' ? 'Allow notifications in Chrome site settings.' : '');
+
+                    update(
+                        'disabled',
+                        'Notifications turned off'
+                    );
+
                 }
+
             } catch (error) {
-                update('unavailable', 'Unable to check notifications.', error.message || 'Please refresh the page.');
+
+                update(
+                    'unavailable',
+                    'Unable to verify notification status.',
+                    error.message || 'Status will be checked again.'
+                );
+
+            } finally {
+
+                checking = false;
+                button.disabled = busy;
+
             }
         }
 
-        button.addEventListener('click', async function () {
-            if (busy || !push) return;
+        button.addEventListener('click', async () => {
+
+            const push = window.CybexelWindowsPush;
+
+            if (busy || checking || !push) return;
+
             busy = true;
             button.disabled = true;
             button.textContent = 'Wait...';
             feedback.textContent = '';
+
+            let errorMessage = '';
+
             try {
+
                 await push.enable(portal);
-                await refreshStatus();
+
             } catch (error) {
-                update('disabled', 'Notifications turned off', error.message || 'Could not enable notifications.');
+
+                errorMessage = error.message
+                    || 'Could not enable notifications.';
+
             } finally {
+
                 busy = false;
                 button.textContent = 'Enable';
-                button.disabled = false;
+
+                await refreshStatus();
+
+                if (errorMessage &&
+                    component.dataset.state !== 'enabled') {
+
+                    feedback.textContent = errorMessage;
+
+                }
             }
         });
 
-        // refreshStatus();
-        window.addEventListener('cybexel-push-changed', refreshStatus);
+        // Check the existing subscription on page load.
         refreshStatus();
+
+        // Recheck when returning to the page.
+        window.addEventListener(
+            'focus', refreshStatus
+        );
+
+        window.addEventListener(
+            'pageshow', refreshStatus
+        );
+
+        window.addEventListener(
+            'online', refreshStatus
+        );
+
+        window.addEventListener(
+            'cybexel-push-changed',
+            refreshStatus
+        );
+
+        document.addEventListener(
+            'visibilitychange',
+            () => {
+
+                if (!document.hidden) {
+                    refreshStatus();
+                }
+            }
+        );
+
+        // Recover from temporary network errors.
+        setInterval(() => {
+
+            if (!document.hidden) {
+                refreshStatus();
+            }
+
+        }, 30000);
     }
 
     if (document.readyState === 'complete') {
+
         initializeWindowsPushCard();
+
     } else {
-        window.addEventListener('load', initializeWindowsPushCard, { once: true });
+
+        window.addEventListener(
+            'load',
+            initializeWindowsPushCard,
+            { once: true }
+        );
+
     }
 })();
 </script>
