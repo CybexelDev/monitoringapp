@@ -15657,6 +15657,21 @@ def master_admin_google_meet(request):
             employees, admins = list(eligible), list(auth_users)
         elif mode == "leads":
             employees, admins = list(eligible.filter(job_Position__iexact="Team Lead")), []
+        elif mode == "hr":
+
+            employees = list(
+                eligible.annotate(
+                    meeting_role=Lower(Trim("job_Position"))
+                ).filter(
+                    meeting_role__in=[
+                        "hr",
+                        "hr_team",
+                        "hr team"
+                    ]
+                )
+            )
+
+            admins = []
         elif mode == "department":
             try:
                 department = int(request.POST.get("department_id", ""))
