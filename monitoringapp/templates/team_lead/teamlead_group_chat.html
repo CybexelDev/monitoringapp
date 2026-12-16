@@ -20,6 +20,466 @@
     @view-transition{navigation:auto;}
     ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal;}
   </style>
+  <style>
+/* TEAM LEAD GROUP CHAT - RESPONSIVE */
+
+@media (max-width: 1199px) {
+
+    body.chat-page .lead-chat-layout {
+        position: fixed !important;
+        inset: 0 0 auto 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: var(--lead-chat-height, 100dvh) !important;
+        margin: 0 !important;
+        padding: 68px 12px 12px !important;
+        overflow: hidden;
+        box-sizing: border-box;
+        z-index: 1;
+    }
+
+    body.chat-page .lead-chat-layout > .dashboard-box {
+        position: relative !important;
+        inset: auto !important;
+        width: 100% !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        min-width: 0;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+    }
+
+    #memberChatPage,
+    #memberChatPage .chat-main,
+    #memberChatPage .chat-shell {
+        width: 100%;
+        height: 100% !important;
+        min-width: 0;
+        min-height: 0;
+    }
+
+    #memberChatPage .chat-shell {
+        grid-template-columns: minmax(230px, 30%) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        max-height: none;
+        border-radius: 22px;
+    }
+
+    #memberChatPage .group-conversation {
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        min-height: 0;
+    }
+
+    #memberChatPage .chat-list-scroll,
+    #memberChatPage .group-messages {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    #memberChatPage .chat-conversation-header {
+        padding: 16px 14px 24px;
+        gap: 10px;
+        flex-shrink: 0;
+    }
+
+    #memberChatPage .conversation-user,
+    #memberChatPage .conversation-user > div {
+        min-width: 0;
+    }
+
+    #memberChatPage .chat-composer {
+        display: flex;
+        align-items: center;
+        flex-shrink: 0;
+        padding: 12px;
+        gap: 10px;
+    }
+
+    #memberChatPage #message-input {
+        flex: 1;
+        width: 0;
+        min-width: 0;
+        min-height: 44px;
+    }
+
+    #memberChatPage .send-button {
+        min-height: 44px;
+        flex-shrink: 0;
+    }
+
+    #memberChatPage .group-settings {
+        max-width: calc(100% - 24px);
+        max-height: min(45dvh, 460px);
+        overflow-y: auto;
+    }
+
+    #memberChatPage .message-bubble {
+        max-width: 82%;
+        overflow-wrap: anywhere;
+    }
+}
+
+
+/* MOBILE */
+
+@media (max-width: 768px) {
+
+    body.chat-page .lead-chat-layout {
+        padding: 64px 8px 8px !important;
+    }
+
+    #memberChatPage .chat-shell {
+        grid-template-columns: minmax(0, 1fr);
+        border-radius: 18px;
+        position: relative;
+    }
+
+    #memberChatPage.member-chat-has-room .chat-conversation {
+        display: flex !important;
+        width: 100%;
+        height: 100%;
+    }
+
+    #memberChatPage.member-chat-has-room:not(.show-contacts)
+    .chat-list-panel {
+        display: none !important;
+    }
+
+    /* Contacts Drawer */
+
+    #memberChatPage.member-chat-has-room.show-contacts
+    .chat-list-panel {
+        display: flex !important;
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: min(320px, 90%);
+        height: 100%;
+        z-index: 42;
+        background: linear-gradient(180deg, #251c32, #141019);
+    }
+
+    #memberChatPage.member-chat-has-room.show-contacts
+    #memberContactsBackdrop {
+        display: block;
+        position: absolute;
+        inset: 0;
+        z-index: 41;
+        background: rgba(8, 5, 13, .38);
+    }
+
+    #memberChatPage.member-chat-has-room #memberCloseContacts {
+        display: grid;
+        place-items: center;
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        width: 36px;
+        height: 36px;
+    }
+
+    #memberChatPage.member-chat-has-room .chat-list-header {
+        padding-top: 55px;
+    }
+
+    #memberChatPage .lead-contact-search #memberChatSearch {
+        min-height: 44px;
+        height: 44px;
+        max-height: 44px;
+        font-size: 16px;
+    }
+
+    /* Group Header */
+
+    #memberChatPage .chat-conversation-header {
+        padding: 12px 10px 24px;
+        gap: 7px;
+        flex-wrap: nowrap;
+    }
+
+    #memberChatPage #memberChatBack {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 40px;
+        flex: 0 0 36px;
+    }
+
+    #memberChatPage .conversation-user {
+        flex: 1;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    #memberChatPage .group-main-icon {
+        width: 36px;
+        height: 36px;
+        flex: 0 0 36px;
+    }
+
+    #memberChatPage .conversation-name {
+        font-size: 13px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    #memberChatPage .conversation-sub {
+        font-size: 10px;
+    }
+
+    #memberChatConnection {
+        left: 54px;
+        bottom: 6px;
+    }
+
+    #memberChatPage #manageGroupButton,
+    #memberChatMenuButton {
+        width: 36px;
+        height: 40px;
+        min-width: 36px;
+        flex-shrink: 0;
+        padding: 7px;
+    }
+
+    #memberChatPage #manageGroupButton span {
+        display: none;
+    }
+
+    #memberChatMenu {
+        width: min(200px, calc(100vw - 40px));
+        max-height: 50dvh;
+        overflow-y: auto;
+    }
+
+    #memberChatMenu button {
+        min-height: 42px;
+    }
+
+    /* Group Messages */
+
+    #memberChatPage .group-messages {
+        padding: 12px 10px;
+        min-height: 0;
+    }
+
+    #memberChatPage .message-row {
+        min-width: 0;
+        max-width: 100%;
+        gap: 6px;
+    }
+
+    #memberChatPage .message-bubble {
+        max-width: 80%;
+        padding: 10px 12px;
+        font-size: 13px;
+        line-height: 1.6;
+    }
+
+    #memberChatPage .message-text {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    #memberChatPage .sender-name {
+        font-size: 10px;
+        overflow-wrap: anywhere;
+    }
+
+    #memberChatPage .message-time {
+        font-size: 9px;
+    }
+
+    /* Message Search */
+
+    #memberChatPage .member-message-tools {
+        padding: 8px 10px;
+        gap: 6px;
+    }
+
+    #memberMessageSearch {
+        width: 0;
+        min-width: 0;
+        flex: 1;
+        font-size: 16px;
+    }
+
+    /* Message Input */
+
+    #memberChatPage .chat-composer {
+        min-height: 64px;
+        padding: 10px;
+        padding-bottom: max(10px, env(safe-area-inset-bottom));
+        gap: 8px;
+    }
+
+    #memberChatPage #message-input {
+        flex: 1;
+        width: 0;
+        min-width: 0;
+        height: 44px;
+        font-size: 16px;
+    }
+
+    #memberChatPage .send-button {
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        flex: 0 0 44px;
+        padding: 0;
+    }
+
+    #memberChatPage .send-button span {
+        display: none;
+    }
+
+    /* Group Settings */
+
+    #memberChatPage #groupSettings {
+        width: calc(100% - 16px);
+        max-width: calc(100% - 16px);
+        max-height: min(45dvh, 400px);
+        padding: 14px;
+        overflow-y: auto;
+        box-sizing: border-box;
+    }
+
+    #memberChatPage .group-settings-heading {
+        gap: 10px;
+    }
+
+    #memberChatPage .group-settings-heading h3 {
+        font-size: 17px;
+    }
+
+    #memberChatPage .group-member-row {
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 12px 0;
+    }
+
+    #memberChatPage .member-group-person {
+        min-width: 0;
+        flex: 1;
+    }
+
+    #memberChatPage .member-group-name {
+        overflow-wrap: anywhere;
+    }
+
+    /* Make Admin / Remove Member */
+
+    #memberChatPage .member-group-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+        padding-left: 0;
+        gap: 6px;
+    }
+
+    #memberChatPage .member-group-actions form {
+        min-width: 0;
+    }
+
+    #memberChatPage .member-group-actions button {
+        width: 100%;
+        min-height: 40px;
+        white-space: normal;
+        font-size: 11px;
+    }
+
+    /* Add Member */
+
+    #memberChatPage .add-member-form {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    #memberChatPage .add-member-form select {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        font-size: 16px;
+    }
+
+    #memberChatPage .add-member-form button {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    /* Create Group Popup */
+
+    #groupModal {
+        padding: 10px;
+    }
+
+    #groupModal .chat-modal-card {
+        width: 100%;
+        max-width: 100%;
+        max-height: calc(var(--lead-chat-height, 100dvh) - 20px);
+        padding: 16px;
+        border-radius: 16px;
+        overflow-y: auto;
+    }
+
+    #groupModal .chat-modal-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    #groupModal .chat-modal-actions button {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        padding: 8px;
+        font-size: 12px;
+    }
+
+    /* Edit / Delete / Confirmation Popup */
+
+    .member-action-dialog {
+        width: calc(100vw - 24px);
+        max-width: 430px;
+        max-height: calc(var(--lead-chat-height, 100dvh) - 24px);
+        padding: 16px;
+        border-radius: 16px;
+        overflow-y: auto;
+    }
+
+    .member-action-dialog textarea {
+        font-size: 16px;
+    }
+
+    .member-action-dialog footer button {
+        min-height: 44px;
+    }
+}
+
+@container member-chat (max-width: 660px) {
+
+    #memberChatPage .chat-shell {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 360px) {
+
+    #memberChatPage .chat-conversation-header {
+        gap: 5px;
+    }
+
+    #memberChatPage .member-group-actions {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+</style>
   <link rel="stylesheet" href="{% static 'css/admin_chat.css' %}"><style>
 /* Shared Member base owns the application sidebar; Lead chat CSS owns the chat panels. */
 #memberChatPage{min-width:0;height:100%;}
@@ -200,7 +660,6 @@
 </style>
 </head>
 <body class="chat-page">
-  <button class="menu-toggle mobile-menu-button lead-chat-menu" type="button" aria-label="Open navigation"><i data-lucide="menu"></i></button>
   {% include 'components/teamlead_sidebar.html' %}
   <div class="lead-chat-layout"><div class="dashboard-box"><div id="memberChatPage" data-meta-url="{% url 'chat_meta' %}" data-read-url="{% url 'chat_mark_read' %}" class="member-chat-has-room" data-mode="group" data-user-id="{{ current_user.id }}" data-current-name="{{ current_user.name }}" data-socket-path="/ws/chat/group/{{ group.id }}/"><main class="chat-main">
 
@@ -1315,7 +1774,7 @@ async function chatRequest(url,options={}) {
 (() => {
  const root=document.getElementById('memberChatPage');if(!root)return;
  let pending=null,paused=false,generation=0;
- const viewport=()=>{if(innerWidth<=768)document.documentElement.style.setProperty('--lead-chat-height',`${window.visualViewport?.height||innerHeight}px`);else document.documentElement.style.removeProperty('--lead-chat-height');};
+ const viewport=()=>{if(innerWidth<=1199)document.documentElement.style.setProperty('--lead-chat-height',`${window.visualViewport?.height||innerHeight}px`);else document.documentElement.style.removeProperty('--lead-chat-height');};
  window.visualViewport?.addEventListener('resize',viewport);window.addEventListener('resize',viewport);viewport();
  async function syncContacts(){
   if(paused||document.hidden||pending||!root.isConnected||document.querySelector('dialog[open]')||!document.getElementById('groupModal')?.classList.contains('hidden'))return;

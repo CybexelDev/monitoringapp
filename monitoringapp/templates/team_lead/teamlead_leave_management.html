@@ -368,10 +368,365 @@ body { min-height:100vh; color:#fff; background:radial-gradient(circle at 15% 10
 }
 
 </style>
+<style>
+/* ==========================================
+   TEAM LEAD MY LEAVE - RESPONSIVE FIX
+========================================== */
+
+body.tl-leave-page .leave-form,
+body.tl-leave-page .leave-card,
+body.tl-leave-page .dashboard-content {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+body.tl-leave-page .leave-grid {
+    grid-template-columns:
+        repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+}
+
+body.tl-leave-page .grid2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* TABLET & IPAD */
+
+@media (max-width: 1199px) {
+
+    /* Sidebar */
+    body.tl-leave-page .glass-sidebar {
+        position: fixed;
+        top: 10px;
+        left: 10px;
+        bottom: 10px;
+        width: 250px;
+        max-width: calc(100vw - 20px);
+        padding-top: 58px;
+        transform: translateX(-120%) !important;
+        visibility: hidden;
+        transition: transform .3s ease;
+        z-index: 1000;
+    }
+
+    body.tl-leave-page .glass-sidebar.open {
+        transform: translateX(0) !important;
+        visibility: visible;
+    }
+
+    body.tl-leave-page .sidebar-nav {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    body.tl-leave-page .sidebar-profile,
+    body.tl-leave-page .sidebar-bottom {
+        flex-shrink: 0;
+    }
+
+    /* Hamburger */
+    body.tl-leave-page .mobile-menu-button {
+        display: flex !important;
+        position: fixed;
+        top: 20px;
+        left: 20px;
+        width: 42px;
+        height: 42px;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid rgba(255,255,255,.10);
+        border-radius: 13px;
+        background: rgba(25,20,32,.95);
+        color: #fff;
+        cursor: pointer;
+        z-index: 1100;
+    }
+
+    /* Main area */
+    body.tl-leave-page .main-area {
+        position: fixed;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100dvh;
+        margin: 0 !important;
+        padding: 12px;
+        box-sizing: border-box;
+        overflow: hidden;
+    }
+
+    body.tl-leave-page .dashboard-box {
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        padding: 14px;
+        box-sizing: border-box;
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Header */
+    body.tl-leave-page .dashboard-header {
+        min-height: auto;
+        padding: 58px 24px 24px;
+    }
+
+    body.tl-leave-page .dashboard-header-content {
+        flex-wrap: wrap;
+        gap: 14px;
+    }
+
+    body.tl-leave-page .dashboard-header-content > div {
+        min-width: 0;
+    }
+
+    body.tl-leave-page .dashboard-header h1 {
+        font-size: clamp(26px, 4vw, 38px);
+        line-height: 1.15;
+        letter-spacing: -1px;
+    }
+
+    body.tl-leave-page .dashboard-content {
+        padding: 22px 0;
+    }
+
+    /* Request leave form */
+    body.tl-leave-page .leave-form {
+        width: 100%;
+        max-width: 640px;
+        margin: 0 auto;
+    }
+
+    /* My Leaves */
+    body.tl-leave-page .leave-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+    }
+
+    /* Calendar alignment */
+    body.tl-leave-page .report-date-picker {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        flex: none;
+    }
+
+    body.tl-leave-page #toField .custom-calendar {
+        left: auto;
+        right: 0;
+    }
+}
+
+
+/* ==========================================
+   MOBILE RESPONSIVE
+========================================== */
+
+@media (max-width: 768px) {
+
+    body.tl-leave-page .main-area {
+        padding: 8px;
+    }
+
+    body.tl-leave-page .dashboard-box {
+        padding: 10px;
+        border-radius: 20px;
+    }
+
+    body.tl-leave-page .mobile-menu-button {
+        top: 18px;
+        left: 18px;
+    }
+
+    body.tl-leave-page .dashboard-header {
+        padding: 56px 16px 20px;
+        border-radius: 18px;
+    }
+
+    body.tl-leave-page .dashboard-header-content {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    body.tl-leave-page .dashboard-header h1 {
+        font-size: clamp(24px, 6vw, 32px);
+    }
+
+    body.tl-leave-page .dashboard-eyebrow {
+        font-size: 9px;
+        letter-spacing: 1.5px;
+    }
+
+    body.tl-leave-page .dashboard-header p {
+        font-size: 12px;
+        line-height: 1.6;
+        margin-top: 10px;
+    }
+
+    body.tl-leave-page .system-status {
+        max-width: 100%;
+        padding: 9px 12px;
+        font-size: 11px;
+        overflow-wrap: anywhere;
+    }
+
+    /* Request Leave / My Leaves tabs */
+    body.tl-leave-page .report-role-tabs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        padding: 5px;
+        margin-bottom: 16px;
+    }
+
+    body.tl-leave-page .report-role-tab {
+        min-width: 0;
+        min-height: 44px;
+        padding: 8px 6px;
+        font-size: 11px;
+        flex-wrap: wrap;
+        gap: 5px;
+        text-align: center;
+    }
+
+    body.tl-leave-page .report-role-tab svg {
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
+    }
+
+    body.tl-leave-page .tab-count {
+        font-size: 9px;
+        padding: 3px 6px;
+    }
+
+    /* Leave form */
+    body.tl-leave-page .leave-form {
+        width: 100%;
+        max-width: 100%;
+        padding: 16px;
+        border-radius: 16px;
+    }
+
+    body.tl-leave-page .field {
+        margin-bottom: 14px;
+    }
+
+    /* Full Day / Half Day */
+    body.tl-leave-page .seg {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    body.tl-leave-page .seg span {
+        min-height: 44px;
+        font-size: 12px;
+    }
+
+    /* From / To date */
+    body.tl-leave-page .grid2 {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+    }
+
+    body.tl-leave-page .report-date-picker .custom-date-input {
+        width: 100%;
+        min-height: 44px;
+        padding: 0 12px;
+        font-size: 13px;
+    }
+
+    /* Calendar stays inside form */
+    body.tl-leave-page .report-date-picker .custom-calendar,
+    body.tl-leave-page #toField .custom-calendar {
+        position: relative;
+        top: auto;
+        left: auto;
+        right: auto;
+        transform: none;
+        width: 100%;
+        max-width: 100%;
+        margin-top: 8px;
+        padding: 10px;
+    }
+
+    body.tl-leave-page
+    .report-date-picker.open .custom-calendar {
+        animation: teamReportCalendarIn .16s ease-out;
+    }
+
+    body.tl-leave-page .calendar-days,
+    body.tl-leave-page .calendar-weekdays {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 3px;
+    }
+
+    body.tl-leave-page .calendar-day {
+        min-width: 0;
+        min-height: 30px;
+        padding: 0;
+    }
+
+    /* Reason */
+    body.tl-leave-page .field textarea {
+        width: 100%;
+        min-height: 120px;
+        font-size: 16px;
+    }
+
+    /* Send to HR */
+    body.tl-leave-page .leave-form .glass-button {
+        width: 100%;
+        min-height: 44px;
+        font-size: 13px;
+        flex: none;
+    }
+
+    /* My Leaves cards */
+    body.tl-leave-page .leave-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    body.tl-leave-page .leave-card {
+        padding: 15px;
+        border-radius: 16px;
+    }
+
+    body.tl-leave-page .leave-when {
+        font-size: 13px;
+        overflow-wrap: anywhere;
+    }
+
+    body.tl-leave-page .leave-card-top {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    body.tl-leave-page .leave-reason {
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 360px) {
+
+    body.tl-leave-page .leave-form {
+        padding: 12px;
+    }
+
+    body.tl-leave-page .report-role-tab {
+        font-size: 10px;
+    }
+
+    body.tl-leave-page .calendar-day {
+        font-size: 10px;
+    }
+}
+</style>
 </head>
 
-<body class="tl-reports-page">
-
+<body class="tl-reports-page tl-leave-page">
 <button class="menu-toggle mobile-menu-button" type="button" aria-label="Open menu">☰</button>
 
     {% include "components/teamlead_sidebar.html" %}

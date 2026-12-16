@@ -2364,10 +2364,496 @@ html.note-delete-open,body.note-delete-open,.note-delete-open .dashboard-box {ov
     width: 14px !important;
     height: 14px !important;
 }
+/* ==========================================
+   TEAM LEAD NOTEPAD - RESPONSIVE FIX
+========================================== */
+
+body.tl-notepad-page :is(
+    .main-area,
+    .dashboard-box,
+    .notepad-page,
+    .notepad-editor-card,
+    .saved-notes-section,
+    .saved-note,
+    .notepad-field
+) {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+/* TABLET & IPAD */
+
+@media (max-width: 1199px) {
+
+    /* Remove old sidebar space */
+
+    body.tl-notepad-page main.main-area {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 100dvh !important;
+        margin: 0 !important;
+        padding: 68px 12px 12px !important;
+        overflow: hidden;
+    }
+
+    body.tl-notepad-page .dashboard-box {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 100%;
+        margin: 0 !important;
+        padding: 14px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        border-radius: 22px;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Header */
+
+    .tl-notepad-page .notepad-hero {
+        min-height: auto;
+        padding: 26px 24px;
+        margin-bottom: 20px;
+    }
+
+    .tl-notepad-page .notepad-hero-content {
+        flex-wrap: wrap;
+        gap: 14px;
+    }
+
+    .tl-notepad-page .notepad-hero-content > div {
+        min-width: 0;
+    }
+
+    .tl-notepad-page .notepad-hero h1 {
+        font-size: clamp(26px, 4vw, 38px);
+        line-height: 1.2;
+        letter-spacing: -1px;
+    }
+
+    /* Editor */
+
+    .tl-notepad-page .notepad-editor-card {
+        width: 100%;
+        max-width: 100%;
+        padding: 22px;
+        margin-bottom: 22px;
+    }
+
+    .tl-notepad-page .notepad-form-header-left > div {
+        min-width: 0;
+    }
+
+    .tl-notepad-page .notepad-input,
+    .tl-notepad-page .notepad-textarea {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .tl-notepad-page .notepad-textarea {
+        min-height: 220px;
+    }
+
+    /* Saved notes header */
+
+    .tl-notepad-page .notepad-toolbar {
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    /* Search and sort */
+
+    .tl-notepad-page .note-search-tools {
+        display: grid;
+        grid-template-columns:
+            minmax(0, 2fr)
+            minmax(0, 1.2fr)
+            auto
+            auto;
+        align-items: center;
+        gap: 10px;
+        padding: 16px 16px 0;
+    }
+
+    .tl-notepad-page .note-search-tools > * {
+        min-width: 0;
+        max-width: 100%;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .tl-notepad-page .note-search-tools input,
+    .tl-notepad-page .note-search-tools .notepad-new-button,
+    .tl-notepad-page .tl-note-select-button {
+        min-height: 44px;
+        height: 44px;
+    }
+
+    /* Saved notes */
+
+    .tl-notepad-page .saved-notes-section .notes-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+        padding: 16px !important;
+    }
+
+    .tl-notepad-page .saved-note-content {
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    .tl-notepad-page .saved-note-title {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
+
+/* ==========================================
+   MOBILE RESPONSIVE
+========================================== */
+
+@media (max-width: 768px) {
+
+    body.tl-notepad-page main.main-area {
+        padding: 64px 8px 8px !important;
+    }
+
+    body.tl-notepad-page .dashboard-box {
+        padding: 10px;
+        border-radius: 18px;
+    }
+
+    /* Header */
+
+    .tl-notepad-page .notepad-hero {
+        padding: 22px 16px;
+        border-radius: 18px;
+        margin-bottom: 16px;
+    }
+
+    .tl-notepad-page .notepad-hero-content {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .tl-notepad-page .notepad-hero h1 {
+        font-size: clamp(24px, 6vw, 32px);
+    }
+
+    .tl-notepad-page .notepad-eyebrow {
+        font-size: 9px;
+        letter-spacing: 1.5px;
+        margin-bottom: 10px;
+    }
+
+    .tl-notepad-page .notepad-hero p {
+        margin-top: 10px;
+        font-size: 12px;
+        line-height: 1.6;
+    }
+
+    .tl-notepad-page .notepad-status {
+        padding: 8px 12px;
+        font-size: 11px;
+    }
+
+    /* Create New Note */
+
+    .tl-notepad-page .notepad-editor-card {
+        padding: 15px;
+        border-radius: 16px;
+    }
+
+    .tl-notepad-page .notepad-form-header {
+        gap: 10px;
+        padding-bottom: 14px;
+        margin-bottom: 16px;
+    }
+
+    .tl-notepad-page .notepad-form-header-left {
+        gap: 10px;
+        align-items: flex-start;
+    }
+
+    .tl-notepad-page .notepad-form-icon {
+        width: 38px;
+        height: 38px;
+        flex: 0 0 38px;
+    }
+
+    .tl-notepad-page .notepad-form-header h3 {
+        font-size: 15px;
+    }
+
+    .tl-notepad-page .notepad-form-header p {
+        font-size: 11px;
+        line-height: 1.6;
+    }
+
+    .tl-notepad-page .notepad-field {
+        margin-bottom: 15px;
+    }
+
+    .tl-notepad-page .notepad-input,
+    .tl-notepad-page .notepad-textarea {
+        font-size: 16px;
+    }
+
+    .tl-notepad-page .notepad-input {
+        min-height: 44px;
+    }
+
+    .tl-notepad-page .notepad-textarea {
+        min-height: 200px;
+        padding: 12px;
+    }
+
+    /* Word count & save status */
+
+    .tl-notepad-page .note-editor-status {
+        flex-wrap: wrap;
+        gap: 6px;
+        font-size: 10px;
+    }
+
+    /* Copy Text / Download TXT */
+
+    .tl-notepad-page .note-editor-tools {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .tl-notepad-page .note-editor-tools button {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        padding: 8px;
+        font-size: 11px;
+    }
+
+    .tl-notepad-page #noteToolFeedback {
+        grid-column: 1 / -1;
+    }
+
+    /* New Note / Save Note */
+
+    .tl-notepad-page .notepad-submit-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .tl-notepad-page .notepad-submit-row > * {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        padding: 8px;
+        font-size: 12px;
+    }
+
+    /* Saved notes toolbar */
+
+    .tl-notepad-page .notepad-toolbar {
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .tl-notepad-page .notepad-toolbar h2 {
+        font-size: 18px;
+    }
+
+    .tl-notepad-page .notepad-toolbar p {
+        font-size: 12px;
+        line-height: 1.6;
+    }
+
+    .tl-notepad-page .note-count {
+        width: 100%;
+        min-height: 42px;
+    }
+
+    /* Search, dropdown and buttons */
+
+    .tl-notepad-page .note-search-tools {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        padding: 12px 12px 0;
+    }
+
+    .tl-notepad-page .note-search-tools input,
+    .tl-notepad-page .note-search-tools .tl-note-select,
+    .tl-notepad-page .note-search-tools > select {
+        grid-column: 1 / -1;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .tl-notepad-page .note-search-tools input,
+    .tl-notepad-page .tl-note-select-button {
+        font-size: 16px;
+    }
+
+    .tl-notepad-page .note-search-tools .notepad-new-button {
+        font-size: 12px;
+        padding: 8px;
+    }
+
+    /* Saved notes list */
+
+    .tl-notepad-page .saved-notes-section .notes-grid {
+        padding: 12px !important;
+        max-height: none;
+        overflow: visible;
+    }
+
+    .tl-notepad-page .saved-notes-section .saved-note {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+        min-height: 0;
+        padding: 14px;
+    }
+
+    .tl-notepad-page .saved-note-main {
+        align-items: flex-start;
+    }
+
+    .tl-notepad-page .saved-note-title {
+        font-size: 13px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .tl-notepad-page .saved-notes-section .note-preview {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    /* View / Edit / Delete actions */
+
+    .tl-notepad-page .saved-notes-section .saved-note-actions {
+        width: 100%;
+        justify-content: flex-end;
+        border-left: 0;
+        border-top: 1px solid rgba(255,255,255,.08);
+        padding: 10px 0 0;
+        gap: 8px;
+    }
+
+    .tl-notepad-page .saved-notes-section .saved-note-actions button {
+        width: 44px !important;
+        height: 44px !important;
+        min-width: 44px;
+        min-height: 44px;
+        flex: 0 0 44px;
+    }
+
+    /* View / Edit popups */
+
+    body.tl-notepad-page #noteEditDialog,
+    body.tl-notepad-page #noteViewDialog {
+        width: calc(100vw - 24px);
+        max-width: calc(100vw - 24px);
+        max-height: calc(100dvh - 24px);
+        padding: 16px;
+        border-radius: 16px;
+        overflow-y: auto;
+    }
+
+    #noteEditForm input:not([type="hidden"]),
+    #noteEditForm textarea {
+        font-size: 16px;
+    }
+
+    .tl-notepad-page .note-edit-actions {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .tl-notepad-page .note-edit-actions button {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        padding: 8px;
+        font-size: 12px;
+    }
+
+    .tl-notepad-page .note-edit-actions button:only-child {
+        grid-column: 1 / -1;
+    }
+
+    /* Delete popup */
+
+    .tl-notepad-page .note-delete-overlay {
+        padding: 12px;
+    }
+
+    .tl-notepad-page .note-delete-box {
+        width: 100%;
+        padding: 18px;
+        max-height: calc(100dvh - 24px);
+    }
+
+    .tl-notepad-page .note-delete-box h3 {
+        font-size: 18px;
+    }
+
+    .tl-notepad-page .note-delete-box p {
+        font-size: 14px;
+    }
+
+    .tl-notepad-page .note-delete-buttons {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .tl-notepad-page .note-delete-buttons button {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        padding: 8px;
+    }
+
+    /* Pagination */
+
+    .tl-notepad-page .notepad-pagination {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .tl-notepad-page .pagination-button {
+        min-height: 44px;
+    }
+}
+
+
+/* SMALL MOBILE */
+
+@media (max-width: 360px) {
+
+    .tl-notepad-page .notepad-editor-card {
+        padding: 12px;
+    }
+
+    .tl-notepad-page .notepad-submit-row,
+    .tl-notepad-page .note-editor-tools,
+    .tl-notepad-page .note-delete-buttons {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
 </style>
 </head>
 
-<body>
+<body class="tl-notepad-page">
 
     <!-- =========================================================
          SIDEBAR
@@ -2375,21 +2861,7 @@ html.note-delete-open,body.note-delete-open,.note-delete-open .dashboard-box {ov
 
   {% include "components/teamlead_sidebar.html" %}
 
-    <!-- =========================================================
-         MOBILE MENU
-    ========================================================== -->
 
-    <button
-        type="button"
-        id="mobileMenuButton"
-        class="mobile-menu-button"
-        aria-label="Open navigation"
-    >
-
-        <i data-lucide="menu">
-</i>
-
-    </button>
 
     <!-- =========================================================
          MAIN AREA

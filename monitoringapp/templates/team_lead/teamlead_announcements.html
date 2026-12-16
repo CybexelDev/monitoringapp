@@ -2297,6 +2297,450 @@ body.tl-announcements-page .announcement-tab-count {
 
 }
 </style>
+<style>
+/* =============================================
+   TEAM LEAD ANNOUNCEMENTS - RESPONSIVE FIX
+============================================= */
+
+@media (max-width: 1199px) {
+
+    /* Sidebar */
+    body.tl-announcements-page .glass-sidebar {
+        position: fixed;
+        top: 10px;
+        left: 10px;
+        bottom: 10px;
+        width: 250px;
+        max-width: calc(100vw - 20px);
+        transform: translateX(-120%) !important;
+        transition: transform 0.3s ease;
+        z-index: 1000;
+    }
+
+    body.tl-announcements-page .glass-sidebar.open {
+        transform: translateX(0) !important;
+    }
+
+    /* Hamburger menu */
+    body.tl-announcements-page .mobile-menu-button {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        position: fixed;
+        top: 22px;
+        left: 22px;
+        width: 42px;
+        height: 42px;
+        z-index: 1100;
+    }
+
+    /* Main content */
+    body.tl-announcements-page .main-area {
+        position: fixed;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100dvh;
+        margin: 0 !important;
+        padding: 12px;
+        overflow: hidden;
+        box-sizing: border-box;
+    }
+
+    body.tl-announcements-page .dashboard-box {
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        padding: 14px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        box-sizing: border-box;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Header */
+    body.tl-announcements-page .dashboard-header {
+        min-height: auto;
+        padding: 58px 22px 24px;
+    }
+
+    body.tl-announcements-page .dashboard-header-content {
+        flex-wrap: wrap;
+        gap: 14px;
+        min-width: 0;
+    }
+
+    body.tl-announcements-page .dashboard-header-content > div {
+        min-width: 0;
+    }
+
+    body.tl-announcements-page .dashboard-header h1 {
+        font-size: clamp(26px, 4vw, 38px);
+        line-height: 1.15;
+        letter-spacing: -1px;
+    }
+
+    body.tl-announcements-page .dashboard-content {
+        padding: 20px 0;
+        min-width: 0;
+    }
+
+    /* Announcement tabs */
+    body.tl-announcements-page .announcement-tabs {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+        width: 100%;
+    }
+
+    body.tl-announcements-page .announcement-tab {
+        min-width: 0;
+        min-height: 48px;
+        width: 100%;
+        padding: 10px 8px;
+        font-size: 12px;
+        gap: 7px;
+    }
+
+    /* Create announcement */
+    body.tl-announcements-page .create-card {
+        width: 100%;
+        min-width: 0;
+        padding: 18px;
+    }
+
+    body.tl-announcements-page .announcement-textarea {
+        width: 100%;
+        max-width: 100%;
+        min-height: 110px;
+    }
+
+    body.tl-announcements-page .form-bottom {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    body.tl-announcements-page .send-area {
+        flex-wrap: wrap;
+        min-width: 0;
+    }
+
+    /* Recipients */
+    body.tl-announcements-page .members-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    /* Announcement history */
+    body.tl-announcements-page .history-card,
+    body.tl-announcements-page .announcement-body {
+        width: 100%;
+        min-width: 0;
+    }
+
+    body.tl-announcements-page .announcement-message {
+        overflow-wrap: anywhere;
+        line-height: 1.7;
+    }
+
+    /* Popup modals */
+    body.tl-announcements-page .seen-modal {
+        padding: 14px;
+    }
+
+    body.tl-announcements-page .seen-modal-card {
+        width: min(100%, 430px);
+        max-height: calc(100dvh - 28px);
+    }
+
+    body.tl-announcements-page .seen-modal-body {
+        min-height: 0;
+        overflow-y: auto;
+    }
+}
+
+
+/* =============================================
+   MOBILE AND SMALL TABLETS
+============================================= */
+
+@media (max-width: 768px) {
+
+    body.tl-announcements-page .main-area {
+        padding: 8px;
+    }
+
+    body.tl-announcements-page .dashboard-box {
+        padding: 10px;
+        border-radius: 20px;
+    }
+
+    body.tl-announcements-page .mobile-menu-button {
+        top: 18px;
+        left: 18px;
+    }
+
+    body.tl-announcements-page .dashboard-header {
+        padding: 56px 16px 20px;
+        border-radius: 18px;
+    }
+
+    body.tl-announcements-page .dashboard-header-content {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    body.tl-announcements-page .dashboard-header h1 {
+        font-size: clamp(22px, 6vw, 32px);
+    }
+
+    body.tl-announcements-page .dashboard-eyebrow {
+        font-size: 9px;
+        letter-spacing: 1.5px;
+    }
+
+    body.tl-announcements-page .dashboard-header p {
+        font-size: 12px;
+        line-height: 1.6;
+        margin-top: 10px;
+    }
+
+    /* Four tabs - two per row */
+    body.tl-announcements-page .announcement-tabs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        padding: 6px;
+        margin-bottom: 18px;
+    }
+
+    body.tl-announcements-page .announcement-tab {
+        min-height: 46px;
+        font-size: 11px;
+        padding: 8px 5px;
+        gap: 6px;
+    }
+
+    body.tl-announcements-page .announcement-tab > span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    body.tl-announcements-page .announcement-tab svg {
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
+    }
+
+    body.tl-announcements-page .announcement-tab-count {
+        flex-shrink: 0;
+        min-width: 20px;
+        height: 22px;
+        padding: 0 5px;
+        font-size: 10px;
+    }
+
+    /* Section headings */
+    body.tl-announcements-page .section-title-block {
+        min-width: 0;
+        flex-shrink: 1;
+    }
+
+    body.tl-announcements-page .section-heading h2 {
+        font-size: 17px;
+        overflow-wrap: anywhere;
+    }
+
+    body.tl-announcements-page .heading-line {
+        display: none;
+    }
+
+    /* Create form */
+    body.tl-announcements-page .create-card {
+        padding: 14px;
+        border-radius: 16px;
+    }
+
+    body.tl-announcements-page .announcement-textarea,
+    body.tl-announcements-page .announcement-edit-textarea {
+        font-size: 16px !important;
+        min-height: 110px;
+    }
+
+    body.tl-announcements-page .form-bottom {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    body.tl-announcements-page .send-area {
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    /* Entire team & specific members */
+    body.tl-announcements-page .send-options {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+        gap: 8px;
+    }
+
+    body.tl-announcements-page .send-option {
+        width: 100%;
+        min-width: 0;
+        min-height: 42px;
+        padding: 8px;
+        font-size: 10px;
+    }
+
+    body.tl-announcements-page .send-option input {
+        flex-shrink: 0;
+    }
+
+    body.tl-announcements-page .post-button {
+        width: 100%;
+        min-height: 44px;
+        font-size: 12px;
+    }
+
+    /* Team members selection */
+    body.tl-announcements-page .members-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    body.tl-announcements-page .member-option {
+        min-height: 44px;
+    }
+
+    /* History */
+    body.tl-announcements-page .announcement-item {
+        padding: 14px 12px;
+        gap: 10px;
+    }
+
+    body.tl-announcements-page .announcement-title-row {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    body.tl-announcements-page .announcement-title {
+        flex: 1 1 120px;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        font-size: 13px;
+    }
+
+    body.tl-announcements-page .announcement-message {
+        font-size: 12px;
+    }
+
+    body.tl-announcements-page .announcement-actions {
+        gap: 6px;
+        flex-shrink: 0;
+    }
+
+    body.tl-announcements-page .announcement-action {
+        width: 36px !important;
+        height: 36px !important;
+        flex: 0 0 36px !important;
+    }
+
+    /* Edit buttons */
+    body.tl-announcements-page .edit-actions {
+        flex-wrap: wrap;
+        justify-content: stretch !important;
+    }
+
+    body.tl-announcements-page .edit-actions > button {
+        flex: 1;
+        min-height: 42px;
+    }
+
+    /* Seen status */
+    body.tl-announcements-page .seen-status-wrapper {
+        width: 100%;
+        flex: 0 0 100%;
+        margin-left: 0;
+    }
+
+    body.tl-announcements-page
+    .announcement-footer .seen-status-wrapper {
+        width: 100%;
+        flex: 0 0 100%;
+        margin-left: 0;
+    }
+
+    body.tl-announcements-page .seen-member-name {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    /* Delete confirmation */
+    body.tl-announcements-page .delete-confirm-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    body.tl-announcements-page .delete-confirm-actions button {
+        width: 100%;
+        min-height: 44px;
+    }
+}
+
+
+/* =============================================
+   SMALL MOBILE
+============================================= */
+
+@media (max-width: 480px) {
+
+    body.tl-announcements-page .members-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body.tl-announcements-page .announcement-tab {
+        font-size: 10px;
+        gap: 4px;
+    }
+
+    body.tl-announcements-page .announcement-icon {
+        width: 32px;
+        height: 32px;
+        min-width: 32px;
+    }
+
+    body.tl-announcements-page .announcement-actions {
+        margin-left: auto;
+    }
+
+    body.tl-announcements-page .seen-modal-header {
+        padding: 14px;
+    }
+
+    body.tl-announcements-page .seen-modal-body {
+        padding: 12px;
+    }
+}
+
+@media (max-width: 360px) {
+
+    body.tl-announcements-page .send-options {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body.tl-announcements-page .announcement-tab {
+        flex-wrap: wrap;
+    }
+
+    body.tl-announcements-page .delete-confirm-actions {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+</style>
 </head>
 
 

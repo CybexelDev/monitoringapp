@@ -1329,11 +1329,534 @@ body .repository-card[hidden],body .resource-tab-empty[hidden] {display:none!imp
 body .resource-tab-empty {grid-column:1/-1;text-align:center;padding:32px 16px;color:#b7adc8;font-size:13px;}
 @media(max-width:600px) {body .resource-tabs {gap:4px;padding:5px;} body .resource-tab {flex-direction:column;gap:6px;padding:9px 5px;font-size:11px;} body .resource-tab svg {width:16px;height:16px;} body .resource-tab-count {min-width:22px;height:22px;border-radius:7px;}}
 
+/* ==========================================
+   TEAM LEAD KNOWLEDGE REPOSITORY - RESPONSIVE
+========================================== */
+
+body.tl-repository-page :is(
+    .main-area,
+    .dashboard-box,
+    .dashboard-content,
+    .repository-page,
+    .repository-form-card,
+    .repository-grid,
+    .repository-card,
+    .repository-field
+) {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+/* ==========================================
+   TABLET & IPAD
+========================================== */
+
+@media (max-width: 1199px) {
+
+    /* Remove old sidebar space */
+
+    body.tl-repository-page main.main-area {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 100dvh !important;
+        margin: 0 !important;
+        padding: 68px 12px 12px !important;
+        overflow: hidden;
+    }
+
+    body.tl-repository-page .dashboard-box {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 100%;
+        margin: 0 !important;
+        padding: 14px;
+        border-radius: 22px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Header */
+
+    .tl-repository-page .dashboard-header {
+        min-height: auto;
+        padding: 26px 24px;
+    }
+
+    .tl-repository-page .dashboard-header-content {
+        flex-wrap: wrap;
+        gap: 14px;
+        min-width: 0;
+    }
+
+    .tl-repository-page .dashboard-header-content > div {
+        min-width: 0;
+    }
+
+    .tl-repository-page .dashboard-header h1 {
+        font-size: clamp(26px, 3.8vw, 38px);
+        line-height: 1.2;
+        letter-spacing: -1px;
+        overflow-wrap: anywhere;
+    }
+
+    .tl-repository-page .repository-hero {
+        margin-bottom: 16px;
+    }
+
+    .tl-repository-page .dashboard-content {
+        padding: 16px 0;
+    }
+
+    /* Add Resource form */
+
+    .tl-repository-page .repository-form-card {
+        width: 100%;
+        max-width: 100%;
+        padding: 22px;
+        margin-bottom: 24px;
+    }
+
+    .tl-repository-page .repository-form-header > div {
+        min-width: 0;
+    }
+
+    .tl-repository-page :is(
+        .repository-input,
+        .repository-textarea,
+        .repository-file
+    ) {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    /* Team Leads / Team Members / Admin tabs */
+
+    .tl-repository-page .resource-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
+        gap: 6px;
+        box-sizing: border-box;
+    }
+
+    .tl-repository-page .resource-tab {
+        width: 100%;
+        min-width: 0;
+        min-height: 48px;
+        padding: 10px 8px;
+        white-space: normal;
+        text-align: center;
+    }
+
+    /* Resource cards */
+
+    .tl-repository-page .repository-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        width: 100%;
+    }
+
+    .tl-repository-page .repository-card {
+        width: 100%;
+        min-width: 0;
+        padding: 18px;
+    }
+
+    .tl-repository-page .repository-card-content {
+        min-width: 0;
+        padding-right: 40px;
+    }
+
+    .tl-repository-page .repository-meta {
+        overflow-wrap: anywhere;
+    }
+
+    /* View / Delete popups */
+
+    .tl-repository-page .repository-modal,
+    .tl-repository-page .repository-delete-overlay {
+        padding: 12px;
+        box-sizing: border-box;
+    }
+
+    .tl-repository-page .repository-modal-card {
+        width: min(760px, 100%);
+        max-height: calc(100dvh - 24px);
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    .tl-repository-page .repository-delete-box {
+        max-width: 100%;
+        max-height: calc(100dvh - 24px);
+        overflow-y: auto;
+        box-sizing: border-box;
+    }
+}
+
+
+/* ==========================================
+   MOBILE RESPONSIVE
+========================================== */
+
+@media (max-width: 768px) {
+
+    body.tl-repository-page main.main-area {
+        padding: 64px 8px 8px !important;
+    }
+
+    body.tl-repository-page .dashboard-box {
+        padding: 10px;
+        border-radius: 18px;
+    }
+
+    /* Header */
+
+    .tl-repository-page .dashboard-header {
+        padding: 22px 16px;
+        border-radius: 18px;
+    }
+
+    .tl-repository-page .dashboard-header-content {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .tl-repository-page .dashboard-header h1 {
+        font-size: clamp(22px, 5.5vw, 32px);
+        line-height: 1.2;
+    }
+
+    .tl-repository-page .dashboard-eyebrow {
+        font-size: 9px;
+        letter-spacing: 1.5px;
+        margin-bottom: 10px;
+    }
+
+    .tl-repository-page .dashboard-header p {
+        font-size: 12px;
+        line-height: 1.6;
+        margin-top: 10px;
+    }
+
+    .tl-repository-page .system-status {
+        padding: 8px 12px;
+        font-size: 11px;
+    }
+
+    .tl-repository-page .dashboard-content {
+        padding: 12px 0;
+    }
+
+    /* Section headings */
+
+    .tl-repository-page .repository-section-heading {
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+
+    .tl-repository-page .repository-section-heading h2 {
+        font-size: 17px;
+    }
+
+    .tl-repository-page .heading-line {
+        display: none;
+    }
+
+    /* Resource form */
+
+    .tl-repository-page .repository-form-card {
+        padding: 15px;
+        border-radius: 16px;
+        margin-bottom: 20px;
+    }
+
+    .tl-repository-page .repository-form-header {
+        align-items: flex-start;
+        gap: 10px;
+        margin-bottom: 16px;
+        padding-bottom: 14px;
+    }
+
+    .tl-repository-page .repository-form-icon {
+        width: 38px;
+        height: 38px;
+        flex: 0 0 38px;
+        border-radius: 11px;
+    }
+
+    .tl-repository-page .repository-form-header h2 {
+        font-size: 16px;
+    }
+
+    .tl-repository-page .repository-form-header p {
+        font-size: 11px;
+        line-height: 1.6;
+    }
+
+    .tl-repository-page .repository-field {
+        margin-bottom: 14px;
+    }
+
+    .tl-repository-page .repository-field label {
+        font-size: 10px;
+        letter-spacing: 1px;
+    }
+
+    .tl-repository-page .repository-input,
+    .tl-repository-page .repository-textarea,
+    .tl-repository-page #repository-file {
+        font-size: 16px;
+    }
+
+    .tl-repository-page .repository-input {
+        min-height: 44px;
+    }
+
+    .tl-repository-page .repository-textarea {
+        min-height: 110px;
+    }
+
+    /* File upload */
+
+    .tl-repository-page #repository-file.repository-file {
+        width: 100%;
+        max-width: 100%;
+        min-height: 46px;
+        font-size: 14px;
+    }
+
+    .tl-repository-page #repository-file::file-selector-button {
+        margin-right: 8px;
+        padding: 6px 10px;
+        font-size: 12px;
+    }
+
+    .tl-repository-page .repository-submit {
+        width: 100%;
+        min-height: 44px;
+        font-size: 12px;
+    }
+
+    /* Resource tabs */
+
+    .tl-repository-page .resource-tabs {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px;
+        padding: 5px;
+        margin-bottom: 14px;
+    }
+
+    .tl-repository-page .resource-tab {
+        flex-direction: column;
+        justify-content: center;
+        gap: 6px;
+        min-height: 80px;
+        padding: 8px 4px;
+        font-size: 11px;
+    }
+
+    .tl-repository-page .resource-tab > span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .tl-repository-page .resource-tab svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .tl-repository-page .resource-tab-count {
+        min-width: 22px;
+        height: 22px;
+        font-size: 10px;
+    }
+
+    /* Resource cards */
+
+    .tl-repository-page .repository-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+
+        /* Prevent double scrolling */
+        max-height: none;
+        overflow: visible;
+    }
+
+    .tl-repository-page .repository-card {
+        padding: 16px;
+        border-radius: 16px;
+    }
+
+    .tl-repository-page .repository-card h3 {
+        font-size: 15px;
+        line-height: 1.5;
+    }
+
+    .tl-repository-page .repository-description {
+        font-size: 12px;
+        line-height: 1.7;
+    }
+
+    .tl-repository-page .repository-card-content {
+        padding-right: 40px;
+    }
+
+    .tl-repository-page .repository-delete {
+        top: 12px;
+        right: 12px;
+        width: 40px;
+        height: 40px;
+    }
+
+    .tl-repository-page .repository-view-button {
+        min-height: 44px;
+        margin-top: 8px;
+        font-size: 12px;
+    }
+
+    .tl-repository-page .repository-meta {
+        margin-top: 8px;
+        font-size: 11px;
+    }
+
+    /* View More popup */
+
+    .tl-repository-page .repository-modal-card {
+        width: 100%;
+        padding: 16px;
+        border-radius: 16px;
+        max-height: calc(100dvh - 24px);
+    }
+
+    .tl-repository-page .repository-modal-header {
+        gap: 10px;
+        padding-bottom: 14px;
+        margin-bottom: 16px;
+    }
+
+    .tl-repository-page .repository-modal-title-wrap {
+        gap: 10px;
+    }
+
+    .tl-repository-page .repository-modal-title-wrap > div {
+        min-width: 0;
+    }
+
+    .tl-repository-page .repository-modal-icon {
+        width: 38px;
+        height: 38px;
+        flex: 0 0 38px;
+    }
+
+    .tl-repository-page .repository-modal-card h2 {
+        font-size: 18px;
+        line-height: 1.4;
+    }
+
+    .tl-repository-page .repository-modal-subtitle {
+        font-size: 9px;
+        letter-spacing: 1px;
+    }
+
+    .tl-repository-page .repository-modal-description {
+        padding: 14px;
+        margin-bottom: 16px;
+    }
+
+    /* Download File / Reference Link */
+
+    .tl-repository-page .repository-modal-actions {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+        margin-bottom: 16px;
+    }
+
+    .tl-repository-page .repository-modal-action {
+        min-width: 0;
+        min-height: 56px;
+        padding: 8px 12px;
+    }
+
+    .tl-repository-page .repository-modal-action-content {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .tl-repository-page .repository-modal-meta {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .tl-repository-page .repository-close {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    /* Delete confirmation popup */
+
+    .tl-repository-page .repository-delete-box {
+        width: 100%;
+        padding: 18px;
+        border-radius: 16px;
+    }
+
+    .tl-repository-page .repository-delete-box h3 {
+        font-size: 18px;
+    }
+
+    .tl-repository-page .repository-delete-box p {
+        font-size: 14px;
+    }
+
+    .tl-repository-page .repository-delete-buttons {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .tl-repository-page .repository-delete-buttons button {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        padding: 8px;
+        font-size: 12px;
+    }
+}
+
+
+/* SMALL MOBILE */
+
+@media (max-width: 360px) {
+
+    .tl-repository-page .repository-form-card {
+        padding: 12px;
+    }
+
+    .tl-repository-page .resource-tab {
+        font-size: 10px;
+    }
+
+    .tl-repository-page .repository-modal-title-wrap {
+        flex-wrap: wrap;
+    }
+
+    .tl-repository-page .repository-delete-buttons {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
 </style>
+
 </head>
 
 
-<body>
+<body class="tl-repository-page">
   {% include "components/teamlead_sidebar.html" %}
 
 

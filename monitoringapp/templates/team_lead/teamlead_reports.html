@@ -2164,6 +2164,221 @@ body.tl-reports-page .table-wrapper {
     overflow: auto;
 }
 
+@media (max-width: 768px) {
+
+    /* Report toolbar */
+    body.tl-reports-page .report-toolbar {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding: 12px;
+    }
+
+    /* All Reports & Daily Excel */
+    body.tl-reports-page .report-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+        gap: 8px;
+        align-items: center;
+    }
+
+    /* Fix oversized buttons */
+    body.tl-reports-page .report-toolbar .glass-button {
+        flex: none;
+        width: 100%;
+        height: 42px;
+        min-height: 42px;
+        max-height: 42px;
+        min-width: 0;
+        padding: 0 8px;
+        font-size: 11px;
+        box-sizing: border-box;
+        white-space: nowrap;
+    }
+
+    /* Monthly Excel form */
+    body.tl-reports-page .monthly-export-form {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-column: 1 / -1;
+        flex: none;
+        width: 100%;
+        min-width: 0;
+        gap: 8px;
+        align-items: center;
+    }
+
+    /* Fix calendar empty space */
+    body.tl-reports-page .report-date-picker {
+        flex: none;
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        height: 42px;
+        min-height: 42px;
+    }
+
+    body.tl-reports-page .report-date-picker .custom-date-input {
+        width: 100%;
+        height: 42px;
+        min-height: 42px;
+        padding: 0 9px;
+        gap: 5px;
+        font-size: 11px !important;
+    }
+
+    /* Filter and Reset */
+    body.tl-reports-page .filter-area {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+        gap: 8px;
+        align-items: center;
+    }
+
+    body.tl-reports-page .filter-area .report-date-picker {
+        grid-column: 1 / -1;
+    }
+
+    /* Calendar popup */
+    body.tl-reports-page .report-date-picker .custom-calendar {
+        left: 0;
+        right: auto;
+        transform: none;
+        width: min(280px, calc(100vw - 84px));
+        max-width: none;
+    }
+
+    body.tl-reports-page .report-date-picker.open .custom-calendar {
+        animation: teamReportCalendarIn .16s ease-out;
+    }
+
+    /* Reduce unwanted spacing */
+    body.tl-reports-page .dashboard-content {
+        padding: 16px 0;
+    }
+
+    body.tl-reports-page .report-role-tabs {
+        margin-bottom: 12px;
+        gap: 6px;
+    }
+
+    body.tl-reports-page .report-role-tab {
+        min-height: 42px;
+        padding: 8px 5px;
+        font-size: 11px;
+    }
+
+    /* Prevent menu icon overlapping header text */
+    body.tl-reports-page .dashboard-header {
+        padding-top: 44px;
+    }
+
+    /* Table horizontal scroll */
+    body.tl-reports-page .table-wrapper {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+</style>
+<style>
+/* TABLET & MOBILE RESPONSIVE */
+
+@media (max-width: 1199px) {
+
+    body.tl-reports-page .glass-sidebar {
+        position: fixed;
+        top: 10px;
+        left: 10px;
+        bottom: 10px;
+        width: 250px;
+        max-width: calc(100vw - 20px);
+        transform: translateX(-120%);
+        transition: transform 0.3s ease;
+        z-index: 1000;
+    }
+
+    body.tl-reports-page .glass-sidebar.open {
+        transform: translateX(0);
+    }
+
+    body.tl-reports-page .mobile-menu-button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        top: 22px;
+        left: 22px;
+        z-index: 1100;
+    }
+
+    body.tl-reports-page .main-area {
+        left: 0;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        width: 100%;
+        height: 100dvh;
+        padding: 12px;
+    }
+
+    body.tl-reports-page .dashboard-box {
+        width: 100%;
+        height: 100%;
+        padding: 12px;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    body.tl-reports-page .dashboard-header {
+        padding-top: 55px;
+        min-height: auto;
+    }
+
+    body.tl-reports-page .report-toolbar {
+        width: 100%;
+        align-items: stretch;
+    }
+
+    body.tl-reports-page .table-wrapper {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+    }
+}
+
+/* TABLET TOOLBAR ALIGNMENT */
+
+@media (min-width: 769px) and (max-width: 1199px) {
+
+    body.tl-reports-page .report-actions {
+        display: grid;
+        grid-template-columns:
+            1fr 1fr 2.5fr;
+        gap: 10px;
+    }
+
+    body.tl-reports-page .monthly-export-form {
+        grid-column: auto;
+        grid-template-columns: 1.3fr 1fr;
+    }
+
+    body.tl-reports-page .filter-area {
+        grid-template-columns: 2fr 1fr 1fr;
+        gap: 10px;
+    }
+
+    body.tl-reports-page .filter-area .report-date-picker {
+        grid-column: auto;
+    }
+
+    body.tl-reports-page .dashboard-header h1 {
+        font-size: 36px;
+    }
+}
 </style>
 </head>
 

@@ -2816,14 +2816,615 @@
     border-radius: 12px;
     font-size: 13px;
 }
+/* ==========================================
+   TEAM LEAD PROJECT ASSIGNING - RESPONSIVE
+========================================== */
+
+body.tl-project-page :is(
+    .main-area,
+    .dashboard-box,
+    .dashboard-content,
+    .project-card,
+    .project-field,
+    .project-grid
+) {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+/* DESKTOP */
+
+@media (min-width: 1200px) {
+
+    body.tl-project-page .main-area {
+        left: 290px;
+        right: 0;
+        width: auto;
+    }
+}
+
+/* ==========================================
+   TABLET & IPAD
+========================================== */
+
+@media (max-width: 1199px) {
+
+    body.tl-project-page .main-area {
+        position: fixed;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100dvh;
+        margin: 0 !important;
+        padding: 68px 12px 12px !important;
+        box-sizing: border-box;
+        overflow: hidden;
+    }
+
+    body.tl-project-page .dashboard-box {
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        padding: 14px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        border-radius: 22px;
+    }
+
+    /* Header */
+
+    body.tl-project-page .dashboard-header {
+        min-height: auto;
+        padding: 26px 24px;
+    }
+
+    body.tl-project-page .dashboard-header-content {
+        flex-wrap: wrap;
+        gap: 14px;
+    }
+
+    body.tl-project-page .dashboard-header-content > div {
+        min-width: 0;
+    }
+
+    body.tl-project-page .dashboard-header h1 {
+        font-size: clamp(26px, 4vw, 38px);
+        line-height: 1.2;
+        letter-spacing: -1px;
+        overflow-wrap: anywhere;
+    }
+
+    body.tl-project-page .dashboard-content {
+        padding: 18px 0;
+    }
+
+    body.tl-project-page .project-hero {
+        margin-bottom: 12px;
+    }
+
+    /* Assign New Project form */
+
+    .project-form-card {
+        width: 100%;
+        max-width: 100%;
+        padding: 22px;
+        margin-bottom: 22px;
+    }
+
+    .project-form-card .project-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+    }
+
+    .project-form-card .project-field.full {
+        grid-column: 1 / -1;
+    }
+
+    .project-field :is(
+        .project-input,
+        .project-select:not(.tl-project-native),
+        .project-textarea,
+        .project-file,
+        .custom-date-input,
+        .tl-project-select-button
+    ) {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    /* Assigned projects toolbar */
+
+    .project-toolbar {
+        flex-direction: row;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .project-toolbar-copy {
+        flex: 1 1 200px;
+        min-width: 0;
+    }
+
+    #tlProjectCount {
+        flex: 0 0 auto;
+        width: auto;
+        min-height: 40px;
+    }
+
+    /* Table horizontal scroll */
+
+    .project-table-card,
+    .project-table-scroll {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    .project-table-scroll {
+        overflow: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+    }
+
+    .project-table {
+        min-width: 820px;
+    }
+
+    /* Modals */
+
+    .project-modal {
+        padding: 12px;
+        box-sizing: border-box;
+    }
+
+    .project-modal-panel {
+        max-width: 100%;
+        max-height: calc(100dvh - 24px);
+    }
+
+    .project-modal-body {
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+}
+
+
+/* ==========================================
+   MOBILE RESPONSIVE
+========================================== */
+
+@media (max-width: 768px) {
+
+    body.tl-project-page .main-area {
+        padding: 64px 8px 8px !important;
+    }
+
+    body.tl-project-page .dashboard-box {
+        padding: 10px;
+        border-radius: 18px;
+    }
+
+    body.tl-project-page .dashboard-header {
+        padding: 22px 16px;
+        border-radius: 18px;
+    }
+
+    body.tl-project-page .dashboard-header-content {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    body.tl-project-page .dashboard-header h1 {
+        font-size: clamp(24px, 6vw, 32px);
+    }
+
+    body.tl-project-page .dashboard-eyebrow {
+        font-size: 9px;
+        letter-spacing: 1.5px;
+        margin-bottom: 10px;
+    }
+
+    body.tl-project-page .dashboard-header p {
+        font-size: 12px;
+        line-height: 1.6;
+        margin-top: 10px;
+    }
+
+    body.tl-project-page .system-status {
+        padding: 8px 12px;
+        font-size: 11px;
+    }
+
+    body.tl-project-page .dashboard-content {
+        padding: 12px 0;
+    }
+
+    /* Project form */
+
+    .project-form-card {
+        padding: 15px;
+        border-radius: 16px;
+    }
+
+    .project-form-header {
+        margin-bottom: 18px;
+        padding-bottom: 15px;
+        gap: 10px;
+    }
+
+    .project-form-header-left {
+        align-items: flex-start;
+        flex-wrap: nowrap;
+        gap: 10px;
+    }
+
+    .project-form-icon {
+        width: 38px;
+        height: 38px;
+        flex: 0 0 38px;
+    }
+
+    .project-form-header h3 {
+        font-size: 15px;
+    }
+
+    .project-form-header p {
+        font-size: 11px;
+        line-height: 1.6;
+    }
+
+    /* Single column form */
+
+    .project-form-card .project-grid,
+    .project-modal .project-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .project-field.full,
+    .project-form-card .project-field.full {
+        grid-column: 1 / -1;
+    }
+
+    .project-field label {
+        font-size: 12px;
+        flex-wrap: wrap;
+    }
+
+    .project-field :is(
+        .project-input,
+        .project-select:not(.tl-project-native),
+        .project-file,
+        .custom-date-input,
+        .tl-project-select-button,
+        .project-textarea
+    ) {
+        font-size: 16px;
+        min-height: 44px;
+    }
+
+    .project-field .project-textarea {
+        min-height: 100px;
+    }
+
+    .project-field .project-file {
+        height: auto;
+        padding: 8px;
+    }
+
+    /* Custom dropdown */
+
+    .tl-project-select {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .tl-project-options {
+        max-width: calc(100vw - 24px);
+    }
+
+    .tl-project-option {
+        min-height: 44px;
+    }
+
+    /* Responsive calendar */
+
+    .project-field .custom-date-picker {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .project-field .custom-calendar {
+        position: relative;
+        top: auto;
+        left: auto;
+        right: auto;
+        transform: none;
+        width: min(310px, 100%);
+        max-width: 100%;
+        margin-top: 8px;
+        padding: 10px;
+        box-sizing: border-box;
+    }
+
+    .custom-date-picker.open .custom-calendar {
+        animation: calendarIn .16s ease-out;
+    }
+
+    .calendar-weekdays,
+    .calendar-days {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 3px;
+    }
+
+    .calendar-day {
+        min-width: 0;
+        min-height: 30px;
+        padding: 0;
+    }
+
+    /* Assign project button */
+
+    .project-submit-row {
+        width: 100%;
+        justify-content: stretch;
+        flex-wrap: wrap;
+    }
+
+    .project-submit {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    /* Assigned projects */
+
+    .project-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .project-toolbar-copy {
+        flex: none;
+    }
+
+    .project-toolbar-copy h2 {
+        font-size: 18px;
+    }
+
+    .project-toolbar-copy p {
+        font-size: 12px;
+        line-height: 1.6;
+    }
+
+    #tlProjectCount {
+        width: 100%;
+        flex: none;
+    }
+
+    .project-table-card {
+        border-radius: 15px;
+    }
+
+    .project-table th,
+    .project-table td {
+        padding: 12px 10px;
+        font-size: 11px;
+    }
+
+    /* View, Edit and Delete action buttons */
+
+    .project-actions {
+        gap: 7px;
+        flex-wrap: nowrap;
+    }
+
+    .project-actions .project-action {
+        width: 40px;
+        min-width: 40px;
+        height: 40px;
+        min-height: 40px;
+        flex: 0 0 40px;
+    }
+
+    .project-action svg {
+        width: 17px;
+        height: 17px;
+    }
+
+    /* View & Edit modal */
+
+    .project-modal {
+        padding: 10px;
+    }
+
+    body.tl-project-page .project-modal .project-modal-panel {
+        width: 100%;
+        max-width: 100%;
+        max-height: calc(100dvh - 20px);
+        border-radius: 16px;
+    }
+
+    .project-modal-header,
+    .project-modal-body {
+        padding: 15px;
+    }
+
+    .project-modal-header h3 {
+        font-size: 16px;
+        overflow-wrap: anywhere;
+    }
+
+    .project-modal-close {
+        flex-shrink: 0;
+    }
+
+    .project-view-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .project-view-item.full {
+        grid-column: 1 / -1;
+    }
+
+    .project-view-summary {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 14px;
+    }
+
+    .project-view-summary h4 {
+        font-size: 16px;
+    }
+
+    .project-view-close-btn {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    /* Delete confirmation */
+
+    .project-delete-panel {
+        width: 100%;
+        max-height: calc(100dvh - 20px);
+        overflow-y: auto;
+    }
+
+    .project-delete-header {
+        padding: 16px;
+        gap: 10px;
+    }
+
+    .project-delete-icon {
+        width: 42px;
+        height: 42px;
+        flex: 0 0 42px;
+        border-radius: 12px;
+    }
+
+    .project-delete-icon svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    .project-delete-heading h3 {
+        font-size: 17px;
+    }
+
+    .project-delete-heading p {
+        font-size: 11px;
+    }
+
+    .project-delete-eyebrow {
+        font-size: 9px;
+        letter-spacing: 1px;
+    }
+
+    .project-delete-panel .project-modal-close {
+        width: 36px;
+        height: 36px;
+        flex: 0 0 36px;
+    }
+
+    .project-delete-body {
+        padding: 20px 16px;
+        min-height: auto;
+    }
+
+    .project-delete-footer {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding: 16px;
+        gap: 8px;
+    }
+
+    .project-delete-cancel,
+    .project-delete-confirm {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        padding: 8px;
+        font-size: 12px;
+    }
+
+    /* Toast feedback */
+
+    #tlProjectFeedback {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        width: auto;
+        max-width: none;
+        box-sizing: border-box;
+    }
+}
+
+/* Small mobile */
+
+@media (max-width: 360px) {
+
+    .project-form-card {
+        padding: 12px;
+    }
+
+    .project-delete-header {
+        flex-wrap: wrap;
+    }
+
+    .project-delete-footer {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .calendar-day {
+        font-size: 10px;
+    }
+}
+@media (max-width: 1199px) {
+
+    body.tl-project-page main.main-area {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 100dvh !important;
+
+        margin: 0 !important;
+        padding: 68px 12px 12px !important;
+        box-sizing: border-box;
+    }
+
+    body.tl-project-page .dashboard-box {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        min-width: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+}
+
+@media (max-width: 768px) {
+    body.tl-project-page main.main-area {
+        padding: 64px 8px 8px !important;
+    }
+}
 </style>
 
 
 </head>
 
-<body>
-
-<button class="menu-toggle mobile-menu-button" type="button" aria-label="Open menu">☰</button>
+<body class="tl-project-page">
 
 <!-- =========================================================
      SIDEBAR — SAME TEAM LEAD THEME AS REPORTS
@@ -4194,38 +4795,6 @@
 
     </div>
 
-    <!-- <div id="projectDeleteModal" class="project-modal"
-     aria-hidden="true" role="dialog" aria-modal="true"
-     aria-labelledby="projectDeleteTitle">
-
-    <div class="project-modal-panel project-delete-panel">
-        <div class="project-modal-header">
-            <h3 id="projectDeleteTitle">Delete project?</h3>
-            <button type="button" class="project-modal-close"
-                    onclick="closeProjectModal('projectDeleteModal')"
-                    aria-label="Close">
-                <i data-lucide="x"></i>
-            </button>
-        </div>
-
-        <div class="project-modal-body">
-         <p class="project-delete-text">
-    Are you sure you want to delete
-    <strong id="projectDeleteName"></strong>?
-    This action cannot be undone.
-</p>
-            <div class="project-delete-actions">
-                <button type="button" class="project-delete-cancel"
-                        onclick="closeProjectModal('projectDeleteModal')">
-                    Cancel
-                </button>
-                <a id="confirmProjectDelete" class="project-delete-confirm" href="#">
-                    <i data-lucide="trash-2"></i> Delete Project
-                </a>
-            </div>
-        </div>
-    </div>
-</div> -->
 
 <div id="projectDeleteModal"
      class="project-modal"
@@ -4307,28 +4876,6 @@
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
-
-    const sidebar = document.getElementById("sidebar");
-    const menuButtons = document.querySelectorAll(".menu-toggle");
-
-    menuButtons.forEach(function (button) {
-        button.addEventListener("click", function () {
-            if (sidebar) sidebar.classList.toggle("open");
-        });
-    });
-
-    document.addEventListener("click", function (event) {
-
-        if (
-            window.innerWidth <= 900 &&
-            sidebar && sidebar.classList.contains("open") &&
-            !sidebar.contains(event.target) &&
-            !event.target.closest(".menu-toggle")
-        ) {
-            sidebar.classList.remove("open");
-        }
-
-    });
 
     document.addEventListener("keydown", function (event) {
 

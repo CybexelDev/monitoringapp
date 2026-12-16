@@ -3735,20 +3735,587 @@
         right: 16px;
     }
 }
+/* ==========================================
+   TEAM LEAD GOOGLE MEET - RESPONSIVE FIX
+========================================== */
+
+body.tl-meet-page :is(
+    .main-area,
+    .dashboard-box,
+    .dashboard-content,
+    .meet-hero,
+    .meet-panel,
+    .meeting-form-group,
+    .meeting-table-wrap
+) {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+/* ==========================================
+   TABLET & IPAD
+========================================== */
+
+@media (max-width: 1199px) {
+
+    /* Remove old sidebar spacing */
+
+    body.tl-meet-page main.main-area {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 100dvh !important;
+        margin: 0 !important;
+        padding: 68px 12px 12px !important;
+        overflow: hidden;
+        z-index: 1;
+    }
+
+    body.tl-meet-page .dashboard-box {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 100%;
+        margin: 0 !important;
+        padding: 14px;
+        border-radius: 22px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Sidebar layer alignment */
+
+    body.tl-meet-page #sidebar {
+        z-index: 1000 !important;
+    }
+
+    body.tl-meet-page #sidebarOverlay {
+        z-index: 999 !important;
+    }
+
+    body.tl-meet-page #mobileMenuButton {
+        z-index: 1100 !important;
+        pointer-events: auto;
+    }
+
+    /* Header */
+
+    .tl-meet-page .dashboard-header {
+        min-height: auto;
+        padding: 26px 24px;
+    }
+
+    .tl-meet-page .dashboard-header-content {
+        flex-wrap: wrap;
+        gap: 14px;
+        min-width: 0;
+    }
+
+    .tl-meet-page .dashboard-header-content > div {
+        min-width: 0;
+    }
+
+    .tl-meet-page .dashboard-header h1 {
+        font-size: clamp(26px, 4vw, 38px);
+        line-height: 1.2;
+        letter-spacing: -1px;
+    }
+
+    .tl-meet-page .dashboard-content {
+        padding: 18px 0;
+    }
+
+    /* Google Meet card */
+
+    .tl-meet-page .meet-hero {
+        width: 100%;
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+
+    .tl-meet-page .meet-hero-left,
+    .tl-meet-page .meet-hero-left > div {
+        min-width: 0;
+    }
+
+    .tl-meet-page .meet-hero-content {
+        flex-wrap: wrap;
+        gap: 14px;
+    }
+
+    .tl-meet-page .create-meeting-btn {
+        min-height: 44px;
+        flex-shrink: 0;
+    }
+
+    /* Scheduled Meetings */
+
+    .tl-meet-page .meet-panel {
+        width: 100%;
+        max-width: 100%;
+        padding: 18px;
+    }
+
+    .tl-meet-page #tlMeetResults {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .tl-meet-page .meeting-table-wrap {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        overflow: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .tl-meet-page .meeting-table {
+        width: 100%;
+        min-width: 1100px;
+    }
+
+    /* Create / Edit / View modal */
+
+    .tl-meet-page .meeting-modal,
+    .tl-meet-page .view-meeting-modal {
+        padding: 12px;
+        box-sizing: border-box;
+    }
+
+    .tl-meet-page #meetingModal .meeting-modal-box,
+    .tl-meet-page #viewMeetingModal .view-meeting-card {
+        max-width: calc(100vw - 24px);
+        max-height: calc(100dvh - 24px);
+    }
+
+    .tl-meet-page .meeting-form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+    }
+
+    .tl-meet-page .meeting-input-wrap,
+    .tl-meet-page .meet-date-picker,
+    .tl-meet-page .meeting-time-field {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .tl-meet-page .meeting-time-popover {
+        max-height: calc(100dvh - 16px);
+        overflow-y: auto;
+    }
+}
+
+
+/* ==========================================
+   MOBILE RESPONSIVE
+========================================== */
+
+@media (max-width: 768px) {
+
+    body.tl-meet-page main.main-area {
+        padding: 64px 8px 8px !important;
+    }
+
+    body.tl-meet-page .dashboard-box {
+        padding: 10px;
+        border-radius: 18px;
+    }
+
+    /* Header */
+
+    .tl-meet-page .dashboard-header {
+        padding: 22px 16px;
+        border-radius: 18px;
+    }
+
+    .tl-meet-page .dashboard-header-content {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .tl-meet-page .dashboard-header h1 {
+        font-size: clamp(24px, 6vw, 32px);
+    }
+
+    .tl-meet-page .dashboard-eyebrow {
+        font-size: 9px;
+        letter-spacing: 1.5px;
+        margin-bottom: 10px;
+    }
+
+    .tl-meet-page .dashboard-header p {
+        font-size: 12px;
+        line-height: 1.6;
+        margin-top: 10px;
+    }
+
+    .tl-meet-page .system-status {
+        padding: 8px 12px;
+        font-size: 11px;
+    }
+
+    .tl-meet-page .dashboard-content {
+        padding: 16px 0;
+    }
+
+    .tl-meet-page .section-heading h2 {
+        font-size: 17px;
+    }
+
+    /* Google Meet card */
+
+    .tl-meet-page .meet-hero {
+        padding: 15px;
+        border-radius: 16px;
+    }
+
+    .tl-meet-page .meet-hero-content {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 16px;
+    }
+
+    .tl-meet-page .meet-hero-left {
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .tl-meet-page .meet-icon-box {
+        width: 44px;
+        height: 44px;
+        flex: 0 0 44px;
+        border-radius: 12px;
+    }
+
+    .tl-meet-page .meet-icon-box svg {
+        width: 22px;
+        height: 22px;
+    }
+
+    .tl-meet-page .meet-hero h3 {
+        font-size: 16px;
+    }
+
+    .tl-meet-page .meet-hero p {
+        font-size: 12px;
+        line-height: 1.6;
+    }
+
+    .tl-meet-page .create-meeting-btn {
+        width: 100%;
+        min-height: 44px;
+        font-size: 12px;
+    }
+
+    /* Meeting list */
+
+    .tl-meet-page .meet-panel {
+        padding: 12px;
+        border-radius: 16px;
+    }
+
+    .tl-meet-page .meet-panel-header {
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 14px;
+    }
+
+    .tl-meet-page .meet-panel-header h2 {
+        font-size: 16px;
+    }
+
+    .tl-meet-page .meeting-table-wrap {
+        max-height: none;
+        overflow-x: auto;
+        overflow-y: hidden;
+    }
+
+    .tl-meet-page .meeting-table th,
+    .tl-meet-page .meeting-table td {
+        padding: 12px 10px;
+        white-space: nowrap;
+    }
+
+    .tl-meet-page .meeting-actions {
+        flex-wrap: nowrap;
+        gap: 8px;
+    }
+
+    /* View / Edit buttons */
+
+    .tl-meet-page .meeting-actions :is(
+        .edit-meeting-btn,
+        .view-meeting-btn,
+        .delete-meeting-btn
+    ) {
+        width: 44px !important;
+        min-width: 44px !important;
+        max-width: 44px !important;
+
+        height: 44px !important;
+        min-height: 44px !important;
+        max-height: 44px !important;
+
+        flex: 0 0 44px !important;
+    }
+
+    .tl-meet-page .meeting-join-btn {
+        min-height: 44px;
+    }
+
+    /* Empty state */
+
+    .tl-meet-page .meeting-empty {
+        padding: 35px 12px;
+    }
+
+    /* Create / Edit Meeting Modal */
+
+    .tl-meet-page .meeting-modal,
+    .tl-meet-page .view-meeting-modal {
+        padding: 10px;
+    }
+
+    .tl-meet-page #meetingModal .meeting-modal-box,
+    .tl-meet-page #viewMeetingModal .view-meeting-card {
+        width: 100%;
+        max-width: 100%;
+        max-height: calc(100dvh - 20px);
+        border-radius: 16px;
+    }
+
+    .tl-meet-page .meeting-modal-header {
+        padding: 16px;
+        gap: 10px;
+    }
+
+    .tl-meet-page .meeting-modal-title {
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .tl-meet-page .meeting-modal-title > div {
+        min-width: 0;
+    }
+
+    .tl-meet-page .meeting-modal-icon {
+        width: 38px;
+        height: 38px;
+        flex: 0 0 38px;
+    }
+
+    .tl-meet-page .meeting-modal-header h2 {
+        font-size: 17px;
+    }
+
+    .tl-meet-page .meeting-modal-header p {
+        font-size: 11px;
+        line-height: 1.5;
+    }
+
+    .tl-meet-page .meeting-modal-close,
+    .tl-meet-page .view-meeting-close {
+        width: 40px;
+        height: 40px;
+        flex-shrink: 0;
+    }
+
+    .tl-meet-page #createMeetingForm {
+        padding: 16px;
+    }
+
+    /* Form fields - single column */
+
+    .tl-meet-page .meeting-form-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .tl-meet-page .meeting-form-group.full-width {
+        grid-column: 1 / -1;
+    }
+
+    .tl-meet-page #meetingModal .meeting-input-wrap input,
+    .tl-meet-page .meet-date-input,
+    .tl-meet-page .meeting-time-trigger {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        font-size: 16px;
+    }
+
+    .tl-meet-page .meet-date-input span {
+        font-size: 14px;
+    }
+
+    /* Responsive date picker */
+
+    .tl-meet-page .meet-date-picker .meet-custom-calendar {
+        position: relative;
+        top: auto;
+        left: auto;
+        right: auto;
+        transform: none;
+        width: min(300px, 100%);
+        max-width: 100%;
+        margin-top: 8px;
+        padding: 10px;
+        box-sizing: border-box;
+    }
+
+    .tl-meet-page .meet-date-picker.open .meet-custom-calendar {
+        animation: meetCalendarIn .16s ease-out;
+    }
+
+    .tl-meet-page .meet-calendar-weekdays,
+    .tl-meet-page .meet-calendar-days {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 3px;
+    }
+
+    .tl-meet-page .meet-calendar-day {
+        min-width: 0;
+        min-height: 30px;
+        padding: 0;
+    }
+
+    /* Participants selection */
+
+    .tl-meet-page .participant-selection {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    .tl-meet-page .participant-option {
+        min-height: 54px;
+        padding: 12px;
+    }
+
+    .tl-meet-page .participant-option-content {
+        min-width: 0;
+    }
+
+    .tl-meet-page .participant-option-content strong {
+        font-size: 12px;
+    }
+
+    .tl-meet-page .participant-option-content small {
+        font-size: 11px;
+        line-height: 1.5;
+    }
+
+    .tl-meet-page .team-member-item {
+        min-height: 48px;
+        padding: 10px;
+    }
+
+    .tl-meet-page .member-info {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .tl-meet-page .member-info strong {
+        font-size: 12px;
+    }
+
+    .tl-meet-page .team-member-list {
+        max-height: 200px;
+    }
+
+    /* Cancel / Create Meeting buttons */
+
+    .tl-meet-page .meeting-modal-footer {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 18px;
+        padding-top: 14px;
+    }
+
+    .tl-meet-page .meeting-cancel-btn,
+    .tl-meet-page .meeting-submit-btn {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        padding: 8px;
+        font-size: 12px;
+    }
+
+    /* View Meeting Modal */
+
+    .tl-meet-page .view-meeting-header,
+    .tl-meet-page .view-meeting-body {
+        padding: 16px;
+    }
+
+    .tl-meet-page .view-meeting-title-wrap {
+        min-width: 0;
+        gap: 10px;
+    }
+
+    .tl-meet-page .view-meeting-header h3 {
+        font-size: 16px;
+    }
+
+    .tl-meet-page .view-field-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+    }
+
+    .tl-meet-page #viewMeetingModal .view-field input,
+    .tl-meet-page #viewMeetingModal .view-field textarea {
+        width: 100%;
+        min-width: 0;
+        font-size: 16px;
+    }
+
+    .tl-meet-page .view-meeting-footer {
+        padding: 0 16px 16px;
+    }
+
+    .tl-meet-page .view-meeting-close-btn {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    /* Toast notification */
+
+    body.tl-meet-page #toastContainer {
+        left: 12px !important;
+        right: 12px !important;
+        bottom: 12px !important;
+        width: auto !important;
+        max-width: none !important;
+    }
+}
+
+
+/* SMALL MOBILE */
+
+@media (max-width: 360px) {
+
+    .tl-meet-page .meet-panel {
+        padding: 9px;
+    }
+
+    .tl-meet-page #createMeetingForm {
+        padding: 12px;
+    }
+
+    .tl-meet-page .meeting-modal-footer {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
 </style>
 </head>
 
 
-<body>
+<body class="tl-meet-page">
 
-    <!-- MOBILE MENU -->
-    <button
-        class="menu-toggle mobile-menu-button"
-        type="button"
-        aria-label="Open menu"
-    >
-        ☰
-    </button>
+
 
 
     <!-- =========================================================
@@ -4734,33 +5301,6 @@
     <script>
         document.addEventListener("DOMContentLoaded", function () {
 
-            /* =====================================================
-               MOBILE SIDEBAR
-            ===================================================== */
-
-            const sidebar = document.getElementById("sidebar");
-
-            document
-                .querySelectorAll(".menu-toggle")
-                .forEach(function (button) {
-                    button.addEventListener("click", function () {
-                        if (sidebar) {
-                            sidebar.classList.toggle("open");
-                        }
-                    });
-                });
-
-            document.addEventListener("click", function (event) {
-                if (
-                    window.innerWidth <= 900 &&
-                    sidebar &&
-                    sidebar.classList.contains("open") &&
-                    !sidebar.contains(event.target) &&
-                    !event.target.closest(".menu-toggle")
-                ) {
-                    sidebar.classList.remove("open");
-                }
-            });
 
             /* =====================================================
                CREATE MEETING MODAL

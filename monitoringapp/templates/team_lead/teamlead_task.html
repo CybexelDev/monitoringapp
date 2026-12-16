@@ -2234,23 +2234,628 @@ select.status-select option {
     .task-delete-dialog-actions button:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
 </style>
 
+<style>
+/* ==========================================
+   TEAM LEAD MY TASKS - RESPONSIVE FIX
+========================================== */
+
+body.tl-tasks-page :is(
+    .main-area,
+    .dashboard-box,
+    .task-page,
+    .task-content,
+    .task-summary-card,
+    .task-action-card,
+    .task-list-card,
+    .task-item,
+    .task-main
+) {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+/* ==========================================
+   TABLET & IPAD
+========================================== */
+
+@media (max-width: 1199px) {
+
+    /* Remove old sidebar space */
+
+    body.tl-tasks-page main.main-area {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 100dvh !important;
+        margin: 0 !important;
+        padding: 68px 12px 12px !important;
+        overflow: hidden;
+    }
+
+    body.tl-tasks-page .dashboard-box {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 100%;
+        margin: 0 !important;
+        padding: 14px;
+        border-radius: 22px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .tl-tasks-page .task-page {
+        width: 100%;
+        max-width: 100%;
+        padding: 0 0 20px;
+    }
+
+    /* Header */
+
+    .tl-tasks-page .task-hero {
+        min-height: auto;
+        padding: 26px 24px;
+        margin-bottom: 20px;
+    }
+
+    .tl-tasks-page .task-hero-content {
+        flex-wrap: wrap;
+        gap: 14px;
+    }
+
+    .tl-tasks-page .task-hero-content > div {
+        min-width: 0;
+    }
+
+    .tl-tasks-page .task-hero h1 {
+        font-size: clamp(26px, 4vw, 38px);
+        line-height: 1.2;
+        letter-spacing: -1px;
+    }
+
+    /* Summary Cards */
+
+    .tl-tasks-page .task-summary-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 20px;
+    }
+
+    .tl-tasks-page .task-summary-card {
+        padding: 18px;
+        min-width: 0;
+    }
+
+    /* Task Management */
+
+    .tl-tasks-page .task-action-card,
+    .tl-tasks-page .task-list-card {
+        width: 100%;
+        max-width: 100%;
+        padding: 20px;
+    }
+
+    .tl-tasks-page .task-action-buttons {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .tl-tasks-page .task-action-button {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .tl-tasks-page .task-action-button-content {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    /* Task List */
+
+    .tl-tasks-page .task-item {
+        min-width: 0;
+        gap: 14px;
+        padding: 16px;
+    }
+
+    .tl-tasks-page .task-main {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .tl-tasks-page .assigned-member-line {
+        flex-wrap: wrap;
+        overflow-wrap: anywhere;
+    }
+
+    /* Modals */
+
+    .tl-tasks-page .task-modal {
+        padding: 12px;
+    }
+
+    .tl-tasks-page .task-modal .task-modal-box {
+        width: min(560px, 100%);
+        max-width: 100%;
+        max-height: calc(100dvh - 24px);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .tl-tasks-page .task-modal-box > form {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .tl-tasks-page .task-modal-body {
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    .tl-tasks-page .task-modal-header,
+    .tl-tasks-page .task-modal-footer {
+        flex-shrink: 0;
+    }
+}
+
+
+/* ==========================================
+   MOBILE RESPONSIVE
+========================================== */
+
+@media (max-width: 768px) {
+
+    body.tl-tasks-page main.main-area {
+        padding: 64px 8px 8px !important;
+    }
+
+    body.tl-tasks-page .dashboard-box {
+        padding: 10px;
+        border-radius: 18px;
+    }
+
+    /* Header */
+
+    .tl-tasks-page .task-hero {
+        padding: 22px 16px;
+        border-radius: 18px;
+        margin-bottom: 16px;
+    }
+
+    .tl-tasks-page .task-hero-content {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .tl-tasks-page .task-hero h1 {
+        font-size: clamp(24px, 6vw, 32px);
+    }
+
+    .tl-tasks-page .task-eyebrow {
+        font-size: 9px;
+        letter-spacing: 1.5px;
+        margin-bottom: 10px;
+    }
+
+    .tl-tasks-page .task-hero p {
+        margin-top: 10px;
+        font-size: 12px;
+        line-height: 1.6;
+    }
+
+    .tl-tasks-page .system-status {
+        padding: 8px 12px;
+        font-size: 11px;
+    }
+
+    /* Summary Cards */
+
+    .tl-tasks-page .task-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 16px;
+    }
+
+    .tl-tasks-page .task-summary-card {
+        padding: 15px;
+        border-radius: 16px;
+    }
+
+    .tl-tasks-page .task-summary-card:last-child {
+        grid-column: 1 / -1;
+    }
+
+    .tl-tasks-page .summary-label {
+        font-size: 10px;
+        letter-spacing: .5px;
+    }
+
+    .tl-tasks-page .summary-number {
+        font-size: 25px;
+        margin-top: 6px;
+    }
+
+    .tl-tasks-page .summary-description {
+        font-size: 11px;
+        line-height: 1.5;
+    }
+
+    /* Task Management */
+
+    .tl-tasks-page .task-action-card,
+    .tl-tasks-page .task-list-card {
+        padding: 14px;
+        border-radius: 16px;
+    }
+
+    .tl-tasks-page .task-action-header {
+        margin-bottom: 14px;
+    }
+
+    .tl-tasks-page .task-action-header h3 {
+        font-size: 16px;
+    }
+
+    /* My Task / Assign Task */
+
+    .tl-tasks-page .task-action-buttons {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .tl-tasks-page .task-action-button {
+        min-height: 68px;
+        padding: 12px;
+        gap: 10px;
+    }
+
+    .tl-tasks-page .task-action-button-icon {
+        width: 38px;
+        height: 38px;
+        flex: 0 0 38px;
+        border-radius: 11px;
+    }
+
+    .tl-tasks-page .task-action-button-content strong {
+        font-size: 13px;
+    }
+
+    .tl-tasks-page .task-action-button-content small {
+        font-size: 11px;
+        line-height: 1.5;
+    }
+
+    /* Task List Header */
+
+    .tl-tasks-page .task-list-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        margin-bottom: 14px;
+    }
+
+    .tl-tasks-page .task-list-heading {
+        min-width: 0;
+        gap: 10px;
+    }
+
+    .tl-tasks-page .task-list-heading h2 {
+        font-size: 16px;
+    }
+
+    .tl-tasks-page .task-list-heading p {
+        font-size: 11px;
+        line-height: 1.6;
+    }
+
+    .tl-tasks-page .task-count {
+        text-align: center;
+        width: 100%;
+        padding: 10px;
+    }
+
+    /* My Tasks / Assigned Tasks Tabs */
+
+    .tl-tasks-page .task-filter-tabs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px;
+        padding: 5px;
+        margin-bottom: 14px;
+    }
+
+    .tl-tasks-page .task-filter-tab {
+        width: 100%;
+        min-width: 0;
+        min-height: 46px;
+        padding: 8px 4px;
+        gap: 5px;
+        font-size: 11px;
+        flex-wrap: wrap;
+        text-align: center;
+    }
+
+    .tl-tasks-page .task-filter-tab svg {
+        flex-shrink: 0;
+        width: 14px;
+        height: 14px;
+    }
+
+    .tl-tasks-page .task-filter-tab strong {
+        display: inline-flex;
+        flex-shrink: 0;
+        font-size: 9px;
+    }
+
+    /* Remove double scrolling on mobile */
+
+    .tl-tasks-page .task-tab-content {
+        max-height: none;
+        overflow: visible;
+    }
+
+    /* Task cards */
+
+    .tl-tasks-page .task-item {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 14px;
+        padding: 14px;
+        border-radius: 14px;
+    }
+
+    .tl-tasks-page .task-main {
+        width: 100%;
+        flex: none;
+    }
+
+    .tl-tasks-page .task-item-title {
+        font-size: 14px;
+        line-height: 1.5;
+    }
+
+    .tl-tasks-page .task-item-description {
+        font-size: 12px;
+        line-height: 1.7;
+    }
+
+    /* Status Dropdown + Delete Button */
+
+    .tl-tasks-page .task-item .task-actions {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        flex: none !important;
+        width: 100% !important;
+        max-width: 100%;
+        gap: 8px;
+        padding-top: 12px;
+        border-top: 1px solid rgba(255,255,255,.07);
+    }
+
+    .tl-tasks-page .task-item .task-actions > form {
+        min-width: 0;
+        margin: 0;
+    }
+
+    .tl-tasks-page .task-actions > form:only-child {
+        grid-column: 1 / -1;
+    }
+
+    .tl-tasks-page .task-item .status-select-wrap {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .tl-tasks-page .tl-task-select {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .tl-tasks-page .task-item .tl-task-select-button,
+    .tl-tasks-page select.status-select:not(.tl-task-native) {
+        width: 100%;
+        min-width: 0;
+        height: 44px;
+        min-height: 44px;
+        font-size: 14px;
+    }
+
+    .tl-tasks-page .task-item .delete-task-button {
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0;
+    }
+
+    /* Empty Task State */
+
+    .tl-tasks-page .empty-task-state {
+        padding: 30px 12px;
+    }
+
+    .tl-tasks-page .empty-text {
+        font-size: 11px;
+        line-height: 1.6;
+    }
+
+    /* My Task / Assign Task Modals */
+
+    .tl-tasks-page .task-modal {
+        padding: 10px;
+    }
+
+    .tl-tasks-page .task-modal .task-modal-box {
+        width: 100%;
+        max-width: 100%;
+        max-height: calc(100dvh - 20px);
+        border-radius: 16px;
+    }
+
+    .tl-tasks-page .task-modal-header,
+    .tl-tasks-page .task-modal-body,
+    .tl-tasks-page .task-modal-footer {
+        padding: 14px;
+    }
+
+    .tl-tasks-page .task-modal-title-wrap {
+        min-width: 0;
+        gap: 10px;
+    }
+
+    .tl-tasks-page .task-modal-icon {
+        width: 36px;
+        height: 36px;
+        flex: 0 0 36px;
+    }
+
+    .tl-tasks-page .task-modal-header h3 {
+        font-size: 15px;
+        line-height: 1.4;
+    }
+
+    .tl-tasks-page .task-modal-close {
+        width: 40px;
+        height: 40px;
+        flex-shrink: 0;
+    }
+
+    .tl-tasks-page .task-modal-field {
+        min-width: 0;
+        margin-bottom: 14px;
+    }
+
+    .tl-tasks-page .task-modal-input:not(.tl-task-native),
+    .tl-tasks-page .task-modal-textarea,
+    .tl-tasks-page .task-modal .tl-task-select-button {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        font-size: 16px;
+    }
+
+    .tl-tasks-page .task-modal-textarea {
+        min-height: 100px;
+    }
+
+    .tl-tasks-page .task-modal-footer {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .tl-tasks-page .task-modal-cancel,
+    .tl-tasks-page .task-modal-submit {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        padding: 8px;
+        font-size: 12px;
+    }
+
+    /* Dropdown Options */
+
+    .tl-tasks-page .tl-task-options {
+        max-width: calc(100vw - 24px);
+    }
+
+    .tl-tasks-page .tl-task-option {
+        min-height: 44px;
+    }
+
+    /* Delete Confirmation */
+
+    body.tl-tasks-page #taskDeleteDialog {
+        width: min(420px, calc(100% - 24px));
+        max-height: calc(100dvh - 24px);
+        padding: 18px;
+        border-radius: 16px;
+        overflow-y: auto;
+    }
+
+    .tl-tasks-page .task-delete-dialog h2 {
+        font-size: 18px;
+    }
+
+    .tl-tasks-page .task-delete-dialog p {
+        font-size: 14px;
+        overflow-wrap: anywhere;
+    }
+
+    .tl-tasks-page .task-delete-dialog-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .tl-tasks-page .task-delete-dialog-actions button {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        padding: 8px;
+        font-size: 12px;
+    }
+
+    /* Toast Notification */
+
+    body.tl-tasks-page #toastContainer {
+        left: 12px !important;
+        right: 12px !important;
+        bottom: 12px !important;
+        width: auto !important;
+        max-width: none !important;
+    }
+}
+
+
+/* ==========================================
+   SMALL MOBILE
+========================================== */
+
+@media (max-width: 480px) {
+
+    .tl-tasks-page .task-summary-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .tl-tasks-page .task-summary-card:last-child {
+        grid-column: auto;
+    }
+
+    .tl-tasks-page .task-summary-card {
+        padding: 14px;
+    }
+}
+
+@media (max-width: 360px) {
+
+    .tl-tasks-page .task-action-card,
+    .tl-tasks-page .task-list-card {
+        padding: 10px;
+    }
+
+    .tl-tasks-page .task-filter-tab {
+        font-size: 10px;
+    }
+
+    .tl-tasks-page .task-modal-footer,
+    .tl-tasks-page .task-delete-dialog-actions {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+</style>
+
 </head>
 
 
-<body>
-
-    <!-- =========================================================
-         MOBILE MENU BUTTON
-    ========================================================= -->
-
-    <button
-        class="mobile-menu-button"
-        id="mobileMenuButton"
-        type="button"
-        aria-label="Open menu"
-    >
-        <i data-lucide="menu"></i>
-    </button>
+<body class="tl-tasks-page">
 
 
     <!-- =========================================================
@@ -3383,7 +3988,49 @@ select.status-select option {
 
 </style>
 
+<style>
+@media (max-width: 1199px) {
 
+    body.tl-tasks-page #sidebar {
+        z-index: 1000 !important;
+    }
+
+    body.tl-tasks-page #sidebar:not(.open) {
+        visibility: hidden;
+        transform: translateX(-115%) !important;
+    }
+
+    body.tl-tasks-page #sidebar.open {
+        visibility: visible;
+        transform: translateX(0) !important;
+    }
+
+    body.tl-tasks-page #sidebarOverlay {
+        z-index: 999 !important;
+    }
+
+    body.tl-tasks-page #sidebarOverlay:not(.open) {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+    }
+
+    body.tl-tasks-page #sidebarOverlay.open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+    }
+
+    body.tl-tasks-page #mobileMenuButton {
+        z-index: 1100 !important;
+        pointer-events: auto !important;
+    }
+
+    body.tl-tasks-page main.main-area {
+        z-index: 1;
+    }
+}
+</style>
 <script>
 
 let lastTaskModalTrigger = null;
@@ -4234,90 +4881,19 @@ function showTaskTab(type) {
          TASK NOTIFICATION SCRIPT
     ========================================================= -->
 
-    
-
-
-    <!-- =========================================================
-         MOBILE SIDEBAR SCRIPT
-    ========================================================= -->
-
     <script>
-
-        document.addEventListener(
-            "DOMContentLoaded",
-            function () {
-
-                if (window.lucide) {
-
-    window.lucide.createIcons({
-        attrs: {
-            "stroke-width": "1.8"
+    document.addEventListener("DOMContentLoaded", function () {
+        if (window.lucide) {
+            window.lucide.createIcons({
+                attrs: {
+                    "stroke-width": "1.8"
+                }
+            });
         }
     });
-
-}
-
-
-                const sidebar =
-                    document.getElementById(
-                        "sidebar"
-                    );
-
-                const menuButton =
-                    document.getElementById(
-                        "mobileMenuButton"
-                    );
+</script>
 
 
-                if (
-                    sidebar &&
-                    menuButton
-                ) {
-
-                    menuButton.addEventListener(
-                        "click",
-                        function () {
-
-                            sidebar.classList.toggle(
-                                "open"
-                            );
-
-                        }
-                    );
-
-
-                    document.addEventListener(
-                        "click",
-                        function (event) {
-
-                            if (
-                                window.innerWidth <= 768 &&
-                                sidebar.classList.contains(
-                                    "open"
-                                ) &&
-                                !sidebar.contains(
-                                    event.target
-                                ) &&
-                                !menuButton.contains(
-                                    event.target
-                                )
-                            ) {
-
-                                sidebar.classList.remove(
-                                    "open"
-                                );
-
-                            }
-
-                        }
-                    );
-
-                }
-
-            }
-        );
-
-    </script>
     <script>
 window.addEventListener("load", function () {
 

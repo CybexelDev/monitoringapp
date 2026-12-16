@@ -389,7 +389,7 @@ html { background: #08070b; color-scheme: dark; }
 
    ========================================================= */
 
-@media (max-width: 768px) {
+@media (max-width: 1199px) {
 
     /* Hamburger */
 
@@ -635,7 +635,7 @@ html { background: #08070b; color-scheme: dark; }
 
    ========================================================= */
 
-@media (max-width: 768px) and (orientation: landscape) {
+@media (max-width: 1199px) and (orientation: landscape) {
 
     .glass-sidebar {
 
@@ -780,7 +780,31 @@ html { background: #08070b; color-scheme: dark; }
     text-overflow: ellipsis;
 }
 
+@media (max-width: 1199px) {
 
+    #mobileMenuButton {
+        display: flex !important;
+        z-index: 1100;
+    }
+
+    #sidebar {
+        min-height: 0;
+        padding-top: 55px;
+        visibility: hidden;
+        transform: translateX(-115%) !important;
+    }
+
+    #sidebar.open {
+        visibility: visible;
+        transform: translateX(0) !important;
+    }
+
+    #sidebarOverlay.open {
+        visibility: visible;
+        opacity: 1;
+        pointer-events: auto;
+    }
+}
 </style>
 
 <!-- =========================================================
@@ -1365,7 +1389,7 @@ html { background: #08070b; color-scheme: dark; }
 
             function () {
 
-                if (window.innerWidth <= 768) {
+                if (window.innerWidth <= 1199) {
 
                     closeSidebar();
 
@@ -1393,7 +1417,7 @@ html { background: #08070b; color-scheme: dark; }
 
                 event.key === "Escape" &&
 
-                window.innerWidth <= 768 &&
+                window.innerWidth <= 1199 &&
 
                 sidebar.classList.contains("open")
 
@@ -1419,7 +1443,7 @@ html { background: #08070b; color-scheme: dark; }
 
         function () {
 
-            if (window.innerWidth > 768) {
+            if (window.innerWidth > 1199) {
 
                 sidebar.classList.remove("open");
 
@@ -1577,7 +1601,7 @@ html { background: #08070b; color-scheme: dark; }
 
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1199px) {
 
     .glass-sidebar { max-width: min(82vw, 300px); }
 
@@ -1696,7 +1720,7 @@ html { background: #08070b; color-scheme: dark; }
     display: none !important;
 }
 #sidebar .sidebar-nav{min-height:0;overflow-y:auto;overscroll-behavior:contain;}
-@media (max-width: 768px) {
+@media (max-width: 1199px) {
     #sidebar {
         max-height: 100dvh;
     }

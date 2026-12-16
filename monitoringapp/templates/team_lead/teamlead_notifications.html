@@ -347,9 +347,469 @@ html, body { height: 100%; overflow: hidden; }
     .notification-table-scroll { max-height: 52vh; }
 }
 
+/* ==========================================
+   TEAM LEAD NOTIFICATIONS - RESPONSIVE FIX
+========================================== */
+
+body.tl-notifications-page :is(
+    .notification-main,
+    .notification-shell,
+    .notification-header,
+    .notification-toolbar,
+    .notification-table-scroll,
+    .notification-content
+) {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+
+/* ==========================================
+   TABLET & IPAD
+========================================== */
+
+@media (max-width: 1199px) {
+
+    /* Remove old sidebar spacing */
+
+    body.tl-notifications-page main.notification-main {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 100dvh !important;
+        margin: 0 !important;
+        padding: 68px 12px 12px !important;
+        overflow: hidden;
+        box-sizing: border-box;
+        z-index: 1;
+    }
+
+    .tl-notifications-page .notification-shell {
+        width: 100%;
+        max-width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 14px;
+        border-radius: 22px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Header */
+
+    .tl-notifications-page .notification-header {
+        min-height: auto;
+        padding: 26px 24px;
+        margin-bottom: 20px;
+    }
+
+    .tl-notifications-page .notification-header-inner {
+        flex-wrap: wrap;
+        gap: 14px;
+        min-width: 0;
+    }
+
+    .tl-notifications-page .notification-header-inner > div {
+        min-width: 0;
+    }
+
+    .tl-notifications-page .notification-header h1 {
+        font-size: clamp(26px, 4vw, 38px);
+        line-height: 1.2;
+        letter-spacing: -1px;
+        overflow-wrap: anywhere;
+    }
+
+    .tl-notifications-page .notification-header-actions {
+        flex-wrap: wrap;
+        gap: 10px;
+        max-width: 100%;
+    }
+
+    .tl-notifications-page .notification-clear {
+        min-height: 44px;
+    }
+
+    /* Search and category dropdown */
+
+    .tl-notifications-page .notification-toolbar {
+        display: grid;
+        grid-template-columns:
+            minmax(0, 1fr)
+            minmax(180px, 240px);
+        gap: 10px;
+    }
+
+    .tl-notifications-page .notification-search,
+    .tl-notifications-page .notification-category {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .tl-notifications-page .notification-search input {
+        min-width: 0;
+        height: 44px;
+    }
+
+    .tl-notifications-page .notification-category summary {
+        height: 44px;
+        min-height: 44px;
+    }
+
+    /* Notification table */
+
+    .tl-notifications-page #notificationLiveResults {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .tl-notifications-page .notification-table-scroll {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        overflow: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .tl-notifications-page .notification-table {
+        width: 100%;
+        min-width: 660px;
+    }
+
+    .tl-notifications-page .notification-table td,
+    .tl-notifications-page .notification-table th {
+        padding: 14px 12px;
+    }
+}
+
+
+/* ==========================================
+   MOBILE RESPONSIVE
+========================================== */
+
+@media (max-width: 768px) {
+
+    body.tl-notifications-page main.notification-main {
+        padding: 64px 8px 8px !important;
+    }
+
+    .tl-notifications-page .notification-shell {
+        padding: 10px;
+        border-radius: 18px;
+    }
+
+    /* Header */
+
+    .tl-notifications-page .notification-header {
+        padding: 22px 16px;
+        border-radius: 18px;
+        margin-bottom: 16px;
+    }
+
+    .tl-notifications-page .notification-header-inner {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 16px;
+    }
+
+    .tl-notifications-page .notification-header h1 {
+        font-size: clamp(22px, 6vw, 32px);
+        line-height: 1.2;
+    }
+
+    .tl-notifications-page .notification-eyebrow {
+        font-size: 9px;
+        letter-spacing: 1.5px;
+        margin-bottom: 10px;
+    }
+
+    .tl-notifications-page .notification-header p {
+        font-size: 12px;
+        line-height: 1.6;
+        margin-top: 10px;
+    }
+
+    /* Unread count / Mark all as read */
+
+    .tl-notifications-page .notification-header-actions {
+        display: grid;
+        grid-template-columns:
+            minmax(0, 1fr)
+            minmax(0, 1.5fr);
+        width: 100%;
+        gap: 8px;
+    }
+
+    .tl-notifications-page .notification-header-actions > * {
+        min-width: 0;
+    }
+
+    .tl-notifications-page .notification-unread-count,
+    .tl-notifications-page .notification-clear {
+        width: 100%;
+        min-height: 44px;
+        justify-content: center;
+        padding: 8px;
+        font-size: 11px;
+        text-align: center;
+    }
+
+    .tl-notifications-page .notification-header-actions
+    > :only-child {
+        grid-column: 1 / -1;
+    }
+
+    /* Search and dropdown */
+
+    .tl-notifications-page .notification-toolbar {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+        margin-bottom: 14px;
+    }
+
+    .tl-notifications-page .notification-search,
+    .tl-notifications-page .notification-category {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .tl-notifications-page .notification-search input {
+        height: 44px;
+        font-size: 16px;
+    }
+
+    .tl-notifications-page .notification-search svg {
+        flex-shrink: 0;
+    }
+
+    .tl-notifications-page #categoryDropdown summary {
+        width: 100%;
+        min-height: 44px;
+        font-size: 14px;
+    }
+
+    .tl-notifications-page #categoryDropdown .category-menu {
+        left: 0;
+        right: 0;
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .tl-notifications-page #categoryDropdown
+    .category-menu button {
+        min-height: 44px;
+    }
+
+    /* Inbox / Unread / Archived tabs */
+
+    .tl-notifications-page .notification-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
+        gap: 4px;
+        padding: 5px;
+        margin-bottom: 14px;
+    }
+
+    .tl-notifications-page .notification-tab {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        padding: 8px 4px;
+        font-size: 11px;
+        overflow-wrap: anywhere;
+    }
+
+    .tl-notifications-page .notification-tab span {
+        margin-left: 3px;
+        font-size: 10px;
+    }
+
+    /* ======================================
+       MOBILE NOTIFICATION CARDS
+    ====================================== */
+
+    .tl-notifications-page .notification-table-scroll {
+        max-height: none;
+        overflow: visible;
+        background: transparent;
+        border: none;
+    }
+
+    .tl-notifications-page .notification-table {
+        display: block;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .tl-notifications-page .notification-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .tl-notifications-page .notification-table tbody {
+        display: grid;
+        gap: 10px;
+    }
+
+    .tl-notifications-page .notification-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 12px;
+        padding: 14px;
+        border: 1px solid rgba(255,255,255,.08);
+        border-radius: 14px;
+        background: rgba(20,18,28,.85);
+    }
+
+    .tl-notifications-page .notification-row.unread {
+        background: rgba(139,92,246,.075);
+        border-color: rgba(139,92,246,.22);
+    }
+
+    .tl-notifications-page .notification-row[hidden] {
+        display: none !important;
+    }
+
+    .tl-notifications-page .notification-table td {
+        display: block;
+        min-width: 0;
+        width: auto;
+        padding: 0;
+        border: none;
+    }
+
+    /* Notification message */
+
+    .tl-notifications-page .notification-row td:first-child {
+        grid-column: 1 / -1;
+    }
+
+    .tl-notifications-page .notification-detail {
+        align-items: flex-start;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .tl-notifications-page .notification-icon {
+        width: 36px;
+        height: 36px;
+        flex: 0 0 36px;
+    }
+
+    .tl-notifications-page .notification-content {
+        max-width: 100%;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .tl-notifications-page .notification-content strong {
+        font-size: 13px;
+        line-height: 1.5;
+    }
+
+    .tl-notifications-page .notification-content p {
+        font-size: 12px;
+        line-height: 1.7;
+    }
+
+    /* Received date and status */
+
+    .tl-notifications-page .notification-date {
+        font-size: 11px;
+        white-space: normal;
+    }
+
+    .tl-notifications-page .notification-status {
+        min-height: 28px;
+        font-size: 10px;
+    }
+
+    /* View / Mark read / Archive */
+
+    .tl-notifications-page .notification-row
+    td.notification-action {
+        grid-column: 1 / -1;
+        width: 100%;
+        padding-top: 12px;
+        border-top: 1px solid rgba(255,255,255,.08);
+    }
+
+    .tl-notifications-page .notification-actions {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 44px 44px;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .tl-notifications-page .notification-actions form {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .tl-notifications-page .notification-open {
+        width: 100%;
+        min-height: 44px;
+        font-size: 12px;
+    }
+
+    .tl-notifications-page .notification-icon-button {
+        width: 44px;
+        height: 44px;
+    }
+
+    /* Empty state */
+
+    .tl-notifications-page .notification-empty {
+        padding: 35px 12px;
+    }
+
+    .tl-notifications-page .notification-footer {
+        font-size: 11px;
+        line-height: 1.5;
+    }
+
+    /* Toast feedback */
+
+    body.tl-notifications-page #notificationFeedback {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        width: auto;
+        max-width: none;
+    }
+}
+
+
+/* SMALL MOBILE */
+
+@media (max-width: 360px) {
+
+    .tl-notifications-page .notification-header {
+        padding: 18px 12px;
+    }
+
+    .tl-notifications-page .notification-tab {
+        font-size: 10px;
+    }
+
+    .tl-notifications-page .notification-row {
+        padding: 12px;
+    }
+
+    .tl-notifications-page .notification-header-actions {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
 </style>
 </head>
-<body>
+<body class="tl-notifications-page">
     {% include 'components/teamlead_sidebar.html' %}
     <main class="notification-main">
         <section class="notification-shell" aria-labelledby="notificationHeading">

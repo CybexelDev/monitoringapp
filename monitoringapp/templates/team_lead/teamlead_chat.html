@@ -19,7 +19,205 @@
     @media(max-width:768px){.lead-chat-layout{margin-left:0;padding:54px 10px 10px;height:100dvh;}.lead-chat-menu{display:flex;}}
     @view-transition{navigation:auto;}
     ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal;}
+  
   </style>
+  <style>
+/* TEAM LEAD CHAT LIST - RESPONSIVE */
+
+@media (max-width: 1199px) {
+
+    body.chat-page .lead-chat-layout {
+        position: fixed !important;
+        inset: 0 0 auto 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: var(--lead-chat-height, 100dvh) !important;
+        margin: 0 !important;
+        padding: 68px 12px 12px !important;
+        overflow: hidden;
+        box-sizing: border-box;
+        z-index: 1;
+    }
+
+    body.chat-page .lead-chat-layout > .dashboard-box {
+        position: relative !important;
+        inset: auto !important;
+        width: 100% !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        min-width: 0;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+    }
+
+    #memberChatPage,
+    #memberChatPage .chat-main,
+    #memberChatPage .chat-shell {
+        width: 100%;
+        height: 100% !important;
+        min-height: 0;
+        min-width: 0;
+    }
+
+    #memberChatPage .chat-shell {
+        grid-template-columns: minmax(230px, 30%) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        max-height: none;
+        border-radius: 22px;
+    }
+
+    #memberChatPage .chat-list-panel {
+        min-height: 0;
+        min-width: 0;
+        height: 100%;
+    }
+
+    #memberChatPage .chat-list-scroll {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    #memberChatPage .chat-list-header {
+        padding: 18px 16px;
+    }
+
+    #memberChatPage .lead-contact-search {
+        padding: 12px;
+    }
+
+    #memberChatPage .lead-contact-search #memberChatSearch {
+        width: 100%;
+        height: 44px;
+        min-height: 44px;
+        max-height: 44px;
+    }
+}
+
+
+/* MOBILE */
+
+@media (max-width: 768px) {
+
+    body.chat-page .lead-chat-layout {
+        padding: 64px 8px 8px !important;
+    }
+
+    #memberChatPage .chat-shell {
+        grid-template-columns: minmax(0, 1fr);
+        border-radius: 18px;
+    }
+
+    #memberChatPage .chat-list-panel {
+        display: flex !important;
+        flex-direction: column;
+        width: 100%;
+        height: 100%;
+    }
+
+    #memberChatPage .chat-conversation {
+        display: none !important;
+    }
+
+    #memberChatPage .chat-list-header {
+        padding: 18px 14px;
+    }
+
+    #memberChatPage .chat-list-header h2 {
+        font-size: 24px;
+    }
+
+    #memberChatPage .lead-contact-search #memberChatSearch {
+        font-size: 16px;
+    }
+
+    #memberChatPage .chat-user-row,
+    #memberChatPage .chat-group-row {
+        min-height: 60px;
+        padding: 12px 10px;
+        gap: 10px;
+    }
+
+    #memberChatPage .chat-user-info {
+        min-width: 0;
+    }
+
+    #memberChatPage .chat-user-name,
+    #memberChatPage .chat-group-name {
+        font-size: 13px;
+    }
+
+    #memberChatPage .chat-user-sub {
+        font-size: 11px;
+    }
+
+    #memberChatPage .chat-icon-button {
+        width: 44px;
+        height: 44px;
+    }
+
+    #memberChatPage .chat-section {
+        min-width: 0;
+    }
+
+    /* Create Group Popup */
+
+    #groupModal {
+        padding: 10px;
+    }
+
+    #groupModal .chat-modal-card {
+        width: 100%;
+        max-width: 100%;
+        max-height: calc(var(--lead-chat-height, 100dvh) - 20px);
+        padding: 16px;
+        border-radius: 16px;
+        overflow-y: auto;
+    }
+
+    #groupModal .chat-modal-header h2 {
+        font-size: 18px;
+    }
+
+    #groupModal #group-name {
+        width: 100%;
+        min-height: 44px;
+        font-size: 16px;
+    }
+
+    #groupModal .member-checkbox-list {
+        max-height: 180px;
+        overflow-y: auto;
+    }
+
+    #groupModal .chat-modal-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    #groupModal .chat-modal-actions button {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        padding: 8px;
+        font-size: 12px;
+    }
+}
+
+@container member-chat (max-width: 660px) {
+
+    #memberChatPage .chat-shell {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #memberChatPage .chat-conversation {
+        display: none !important;
+    }
+}
+</style>
   <link rel="stylesheet" href="{% static 'css/admin_chat.css' %}"><style>
         /* Team Lead chat refinements. Existing admin_chat.css remains the theme. */
         .chat-shell { min-width: 0; }
@@ -244,7 +442,6 @@
 </style>
 </head>
 <body class="chat-page">
-  <button class="menu-toggle mobile-menu-button lead-chat-menu" type="button" aria-label="Open navigation"><i data-lucide="menu"></i></button>
   {% include 'components/teamlead_sidebar.html' %}
   <div class="lead-chat-layout"><div class="dashboard-box"><div id="memberChatPage" data-meta-url="{% url 'chat_meta' %}" data-read-url="{% url 'chat_mark_read' %}" class="" data-mode="list" data-user-id="{{ current_user.id }}" data-current-name="{{ current_user.name }}" data-socket-path=""><main class="chat-main">
 
@@ -1299,7 +1496,7 @@ async function chatRequest(url,options={}) {
 (() => {
  const root=document.getElementById('memberChatPage');if(!root)return;
  let pending=null,paused=false,generation=0;
- const viewport=()=>{if(innerWidth<=768)document.documentElement.style.setProperty('--lead-chat-height',`${window.visualViewport?.height||innerHeight}px`);else document.documentElement.style.removeProperty('--lead-chat-height');};
+ const viewport=()=>{if(innerWidth<=1199)document.documentElement.style.setProperty('--lead-chat-height',`${window.visualViewport?.height||innerHeight}px`);else document.documentElement.style.removeProperty('--lead-chat-height');};
  window.visualViewport?.addEventListener('resize',viewport);window.addEventListener('resize',viewport);viewport();
  async function syncContacts(){
   if(paused||document.hidden||pending||!root.isConnected||document.querySelector('dialog[open]')||!document.getElementById('groupModal')?.classList.contains('hidden'))return;

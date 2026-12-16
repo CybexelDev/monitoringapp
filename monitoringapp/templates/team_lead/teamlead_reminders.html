@@ -1314,9 +1314,545 @@ body.modal-open .reminder-main{overflow:hidden}
     }
 }
 
+/* ==========================================
+   TEAM LEAD REMINDERS - RESPONSIVE FIX
+========================================== */
+
+body.tl-reminders-page :is(
+    .reminder-main,
+    .reminder-shell,
+    .reminder-layout,
+    .reminder-panel,
+    .reminder-stat,
+    .reminder-card
+) {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+/* ==========================================
+   TABLET & IPAD
+========================================== */
+
+@media (max-width: 1199px) {
+
+    /* Remove old sidebar spacing */
+
+    body.tl-reminders-page main.reminder-main {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 100dvh !important;
+        margin: 0 !important;
+        padding: 68px 12px 12px !important;
+        overflow: hidden;
+        box-sizing: border-box;
+        z-index: 1;
+    }
+
+    body.tl-reminders-page .reminder-shell {
+        width: 100%;
+        max-width: 100%;
+        height: 100%;
+        margin: 0;
+        padding: 14px;
+        border-radius: 22px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* Header */
+
+    .tl-reminders-page .reminder-hero {
+        min-height: auto;
+        padding: 26px 24px;
+    }
+
+    .tl-reminders-page .reminder-hero-content {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .tl-reminders-page .reminder-main .reminder-hero h1 {
+        font-size: clamp(26px, 4vw, 38px);
+        line-height: 1.2;
+        letter-spacing: -1px;
+    }
+
+    .tl-reminders-page #newReminder {
+        min-height: 44px;
+    }
+
+    /* Summary cards */
+
+    .tl-reminders-page .reminder-stats {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+
+    .tl-reminders-page .reminder-stat {
+        min-height: 115px;
+        padding: 18px !important;
+    }
+
+    /* Calendar and reminders */
+
+    .tl-reminders-page .reminder-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .tl-reminders-page .reminder-panel {
+        width: 100%;
+        max-width: 100%;
+        padding: 18px !important;
+    }
+
+    .tl-reminders-page .calendar-grid {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 7px;
+    }
+
+    .tl-reminders-page .reminder-main .day {
+        min-width: 0;
+        min-height: 60px;
+    }
+
+    .tl-reminders-page .reminder-list {
+        max-height: 440px;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    /* Dialogs */
+
+    body.tl-reminders-page .reminder-dialog {
+        max-height: calc(100dvh - 24px);
+        margin: auto;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    .tl-reminders-page .datetime-buttons {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .tl-reminders-page .picker-trigger {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .tl-reminders-page .picker-panel {
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+}
+
+
+/* ==========================================
+   SMALL TABLETS
+========================================== */
+
+@media (max-width: 900px) {
+
+    .tl-reminders-page .reminder-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+
+/* ==========================================
+   MOBILE RESPONSIVE
+========================================== */
+
+@media (max-width: 768px) {
+
+    body.tl-reminders-page main.reminder-main {
+        padding: 64px 8px 8px !important;
+    }
+
+    body.tl-reminders-page .reminder-shell {
+        padding: 10px;
+        border-radius: 18px;
+    }
+
+    /* Header */
+
+    .tl-reminders-page .reminder-hero {
+        padding: 22px 16px;
+        border-radius: 18px;
+    }
+
+    .tl-reminders-page .reminder-hero-content {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 16px;
+    }
+
+    .tl-reminders-page .reminder-main .reminder-hero h1 {
+        font-size: clamp(24px, 6vw, 32px);
+    }
+
+    .tl-reminders-page .reminder-hero .eyebrow {
+        font-size: 9px;
+        letter-spacing: 1.5px;
+        margin-bottom: 10px;
+    }
+
+    .tl-reminders-page .reminder-main .reminder-hero p {
+        font-size: 12px;
+        line-height: 1.6;
+        margin-top: 10px;
+    }
+
+    .tl-reminders-page #newReminder {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    /* Monthly overview */
+
+    .tl-reminders-page .reminder-overview-heading {
+        margin: 20px 0 14px;
+        gap: 8px;
+    }
+
+    .tl-reminders-page .reminder-main 
+    .reminder-overview-heading h2 {
+        font-size: 18px;
+    }
+
+    .tl-reminders-page .overview-line {
+        display: none;
+    }
+
+    /* Summary cards - two per row */
+
+    .tl-reminders-page .reminder-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 18px;
+    }
+
+    .tl-reminders-page .reminder-stat {
+        min-height: 100px;
+        padding: 14px !important;
+        border-radius: 15px !important;
+    }
+
+    .tl-reminders-page .reminder-stat span {
+        font-size: 9px !important;
+        letter-spacing: .5px;
+        margin-bottom: 12px !important;
+        overflow-wrap: anywhere;
+    }
+
+    .tl-reminders-page .reminder-stat strong {
+        font-size: 25px;
+    }
+
+    /* Calendar panel */
+
+    .tl-reminders-page .reminder-layout {
+        gap: 12px;
+    }
+
+    .tl-reminders-page .reminder-panel {
+        padding: 13px !important;
+        border-radius: 16px !important;
+    }
+
+    .tl-reminders-page .calendar-heading {
+        gap: 10px;
+    }
+
+    .tl-reminders-page .calendar-heading h2 {
+        font-size: 15px;
+    }
+
+    .tl-reminders-page .calendar-controls {
+        flex-wrap: nowrap;
+        gap: 5px;
+    }
+
+    .tl-reminders-page .calendar-controls .reminder-btn {
+        min-height: 38px;
+        padding: 0 9px;
+        font-size: 11px;
+    }
+
+    .tl-reminders-page .calendar-grid {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 4px;
+        margin-top: 14px;
+    }
+
+    .tl-reminders-page .reminder-main .weekday {
+        font-size: 10px;
+        padding: 6px 0;
+    }
+
+    .tl-reminders-page .reminder-main .day {
+        min-height: 44px;
+        min-width: 0;
+        font-size: 12px;
+        padding: 3px;
+        border-radius: 8px;
+    }
+
+    .tl-reminders-page .reminder-main .day .dot {
+        margin-top: 4px;
+    }
+
+    .tl-reminders-page .calendar-legend {
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 14px;
+    }
+
+    /* Reminder filter */
+
+    .tl-reminders-page .reminder-filter {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px;
+    }
+
+    .tl-reminders-page .reminder-filter button {
+        min-width: 0;
+        min-height: 42px;
+        padding: 6px 3px;
+        font-size: 11px;
+    }
+
+    /* Search */
+
+    .tl-reminders-page .reminder-search {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    .tl-reminders-page .reminder-search input {
+        width: 100%;
+        min-width: 0;
+        font-size: 16px;
+        height: 44px;
+    }
+
+    .tl-reminders-page .reminder-search svg {
+        flex-shrink: 0;
+    }
+
+    /* Selected day / Full month */
+
+    .tl-reminders-page .reminder-scope {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .tl-reminders-page .reminder-scope button {
+        min-height: 42px;
+        font-size: 11px;
+    }
+
+    /* Prevent double scrolling on mobile */
+
+    .tl-reminders-page .reminder-list {
+        max-height: none;
+        overflow: visible;
+        padding-right: 0;
+    }
+
+    /* Reminder cards */
+
+    .tl-reminders-page .reminder-card {
+        padding: 14px;
+        border-radius: 12px;
+    }
+
+    .tl-reminders-page .reminder-card-actions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    .tl-reminders-page .reminder-card-actions form {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .tl-reminders-page .reminder-card-actions .reminder-btn {
+        width: 100%;
+        min-width: 0;
+        min-height: 42px;
+        padding: 5px;
+        font-size: 11px;
+    }
+
+    .tl-reminders-page .reminder-main .empty {
+        padding: 35px 10px;
+    }
+
+    /* Add / Edit / Delete dialog */
+
+    body.tl-reminders-page #editDialog,
+    body.tl-reminders-page #deleteDialog {
+        width: calc(100vw - 20px);
+        max-width: 100%;
+        max-height: calc(100dvh - 20px);
+        padding: 16px;
+        border-radius: 16px;
+    }
+
+    body.tl-reminders-page #deleteDialog {
+        max-width: 420px;
+    }
+
+    .tl-reminders-page #editDialog .dialog-header h2 {
+        font-size: 17px;
+    }
+
+    .tl-reminders-page .dialog-header .reminder-btn {
+        min-width: 40px;
+        min-height: 40px;
+        flex-shrink: 0;
+    }
+
+    .tl-reminders-page #editDialog .reminder-field input,
+    .tl-reminders-page #editDialog .reminder-field textarea {
+        font-size: 16px;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    /* Date & Time picker */
+
+    .tl-reminders-page .datetime-buttons {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .tl-reminders-page .picker-trigger {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        padding: 0 10px;
+    }
+
+    .tl-reminders-page .picker-trigger span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .tl-reminders-page .picker-trigger svg {
+        flex-shrink: 0;
+    }
+
+    .tl-reminders-page .picker-panel {
+        width: 100%;
+        max-width: 100%;
+        padding: 10px;
+    }
+
+    .tl-reminders-page .picker-calendar {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 3px;
+    }
+
+    .tl-reminders-page .picker-date {
+        min-width: 0;
+        padding: 0;
+    }
+
+    .tl-reminders-page .time-editor {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+    }
+
+    /* Remind me dropdown - prevent clipping */
+
+    body.tl-reminders-page #editDialog
+    #reminderPresetPicker .reminder-select-menu {
+        position: relative;
+        inset: auto;
+        width: 100%;
+        max-height: 240px;
+        margin-top: 7px;
+    }
+
+    /* Dialog footer */
+
+    body.tl-reminders-page #editDialog .dialog-footer,
+    body.tl-reminders-page #deleteDialog .dialog-footer {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .tl-reminders-page .dialog-footer .reminder-btn {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        padding: 8px;
+        font-size: 12px;
+    }
+
+    /* Toast */
+
+    body.tl-reminders-page #toastContainer {
+        left: 12px !important;
+        right: 12px !important;
+        bottom: 12px !important;
+        width: auto !important;
+        max-width: none !important;
+    }
+}
+
+
+/* ==========================================
+   SMALL MOBILE
+========================================== */
+
+@media (max-width: 420px) {
+
+    .tl-reminders-page .reminder-panel {
+        padding: 10px !important;
+    }
+
+    .tl-reminders-page .calendar-grid {
+        gap: 3px;
+    }
+
+    .tl-reminders-page .reminder-main .day {
+        min-height: 40px;
+        font-size: 11px;
+    }
+
+    .tl-reminders-page .datetime-buttons {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .tl-reminders-page .time-period {
+        margin-left: 0;
+    }
+}
+
+/* Keep background locked while dialog is open */
+
+body.tl-reminders-page.modal-open .reminder-shell {
+    overflow: hidden;
+}
+
 </style>
 </head>
-<body>
+<body class="tl-reminders-page">
     {% include 'components/teamlead_sidebar.html' %}
     <main class="reminder-main">
         <div class="reminder-shell">

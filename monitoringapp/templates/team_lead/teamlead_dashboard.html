@@ -4668,7 +4668,266 @@ body.tl-dashboard-page .report-modal-content,body.tl-dashboard-page .team-edit-m
     }
 }
 </style>
+<style>
+/* ==========================================
+   TEAM LEAD DASHBOARD - RESPONSIVE FIX
+========================================== */
 
+@media (max-width: 1199px) {
+
+    /* Sidebar */
+    body.tl-dashboard-page .glass-sidebar {
+        position: fixed;
+        top: 10px;
+        left: 10px;
+        bottom: 10px;
+        width: 250px;
+        max-width: calc(100vw - 20px);
+        transform: translateX(-120%) !important;
+        transition: transform 0.3s ease;
+        z-index: 1000;
+    }
+
+    body.tl-dashboard-page .glass-sidebar.open {
+        transform: translateX(0) !important;
+    }
+
+    /* Hamburger menu */
+    body.tl-dashboard-page .mobile-menu-button {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        position: fixed;
+        top: 22px;
+        left: 22px;
+        width: 42px;
+        height: 42px;
+        z-index: 1100;
+    }
+
+    /* Full-width main content */
+    body.tl-dashboard-page .main-area {
+        position: fixed;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100dvh;
+        margin: 0 !important;
+        padding: 12px;
+        box-sizing: border-box;
+        overflow: hidden;
+    }
+
+    body.tl-dashboard-page .dashboard-box {
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        padding: 14px;
+        box-sizing: border-box;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    /* Dashboard header */
+    body.tl-dashboard-page .dashboard-header {
+        min-height: auto;
+        padding: 58px 20px 24px;
+    }
+
+    body.tl-dashboard-page .dashboard-header h1 {
+        font-size: clamp(26px, 4vw, 38px);
+        line-height: 1.15;
+        letter-spacing: -1px;
+    }
+
+    body.tl-dashboard-page .dashboard-header-content {
+        flex-wrap: wrap;
+        gap: 14px;
+    }
+
+    body.tl-dashboard-page .dashboard-content {
+        padding: 22px 0;
+        min-width: 0;
+    }
+
+    /* Statistics cards */
+    body.tl-dashboard-page .tl-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 14px;
+        margin-bottom: 20px;
+    }
+
+    body.tl-dashboard-page .tl-stat-card {
+        min-height: 120px;
+        padding: 18px !important;
+    }
+
+    /* Dashboard panels */
+    body.tl-dashboard-page .tl-panel {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        padding: 18px !important;
+    }
+
+    /* Report schedule */
+    body.tl-dashboard-page .current-report-windows {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    body.tl-dashboard-page .current-report-card {
+        min-width: 0;
+        padding: 16px;
+    }
+
+    body.tl-dashboard-page .current-report-card-top {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    body.tl-dashboard-page .report-current-time {
+        font-size: clamp(17px, 2.3vw, 24px);
+        line-height: 1.4;
+    }
+
+    /* Morning and evening submission */
+    body.tl-dashboard-page .tl-report-submission-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+    }
+
+    /* Tables */
+    body.tl-dashboard-page :is(
+        .team-members-table-wrap,
+        .submitted-reports-scroll,
+        .table-wrapper,
+        .overflow-x-auto
+    ) {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+/* ==========================================
+   MOBILE RESPONSIVE
+========================================== */
+
+@media (max-width: 768px) {
+
+    body.tl-dashboard-page .main-area {
+        padding: 8px;
+    }
+
+    body.tl-dashboard-page .dashboard-box {
+        padding: 10px;
+        border-radius: 20px;
+    }
+
+    body.tl-dashboard-page .dashboard-header {
+        padding: 55px 16px 20px;
+    }
+
+    body.tl-dashboard-page .dashboard-header-content {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    body.tl-dashboard-page .dashboard-header h1 {
+        font-size: clamp(24px, 6vw, 32px);
+    }
+
+    body.tl-dashboard-page .dashboard-header p {
+        font-size: 12px;
+        line-height: 1.6;
+        margin-top: 12px;
+    }
+
+    body.tl-dashboard-page .dashboard-eyebrow {
+        font-size: 9px;
+        letter-spacing: 1.5px;
+    }
+
+    body.tl-dashboard-page .mobile-menu-button {
+        top: 18px;
+        left: 18px;
+    }
+
+    body.tl-dashboard-page .tl-stats-grid {
+        gap: 10px;
+    }
+
+    body.tl-dashboard-page .tl-stat-card {
+        min-height: 110px;
+        padding: 15px !important;
+    }
+
+    body.tl-dashboard-page .tl-stat-label {
+        font-size: 10px !important;
+        letter-spacing: 0.8px;
+        margin-bottom: 12px !important;
+    }
+
+    body.tl-dashboard-page .tl-panel {
+        padding: 15px !important;
+        border-radius: 16px !important;
+    }
+
+    body.tl-dashboard-page .report-schedule-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    body.tl-dashboard-page .report-edit-btn {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    body.tl-dashboard-page .current-report-windows,
+    body.tl-dashboard-page .tl-report-submission-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body.tl-dashboard-page .employee-filter-controls {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body.tl-dashboard-page .employee-filter-field {
+        width: 100%;
+        grid-column: auto;
+    }
+
+    body.tl-dashboard-page textarea {
+        width: 100%;
+        max-width: 100%;
+        font-size: 16px;
+    }
+
+    body.tl-dashboard-page .report-entry-submit {
+        width: 100%;
+        min-height: 44px;
+    }
+}
+
+/* Small mobile */
+@media (max-width: 480px) {
+
+    body.tl-dashboard-page .tl-stats-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    body.tl-dashboard-page .tl-stat-card {
+        min-height: 100px;
+    }
+
+    body.tl-dashboard-page .tl-panel {
+        padding: 12px !important;
+    }
+}
+</style>
 <script>
 (function () {
     function positionDashboardToast() {
@@ -5140,7 +5399,7 @@ body.tl-dashboard-page .report-modal-content,body.tl-dashboard-page .team-edit-m
                             aria-label="Edit {{ day_data.date|date:'d M Y' }}"
                             aria-expanded="false"
                             aria-controls="schedule-edit-{{ day_data.date|date:'Y-m-d' }}"
-                            onclick="toggleScheduleEdit('{{ day_data.date|date:'Y-m-d' }}', this)">
+                            onclick="toggleScheduleEdit('{{ day_data.date|date:'Y-m-d'}}', this)">
                         ✎
                     </button>
                 </div>
@@ -5771,7 +6030,7 @@ body.tl-dashboard-page .report-modal-content,body.tl-dashboard-page .team-edit-m
           });
       });
       document.addEventListener("click", function (event) {
-          if (window.innerWidth <= 768 && sidebar?.classList.contains("open") && !sidebar.contains(event.target) && !event.target.closest(".menu-toggle")) {
+          if (window.innerWidth <= 1199 && sidebar?.classList.contains("open") && !sidebar.contains(event.target) && !event.target.closest(".menu-toggle")) {
               sidebar.classList.remove("open");
           }
       });
