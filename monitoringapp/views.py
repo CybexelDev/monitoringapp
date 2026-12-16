@@ -465,29 +465,77 @@ def _announcement_inbox(user):
         | Q(announcement__created_by__job_Position__iexact="Team Lead")
     ).select_related("announcement", "announcement__created_by", "announcement__admin_created_by")
 
+def _teamlead_received_announcements(user):
 
-
+    return AnnouncementRecipient.objects.filter(
+        recipient=user,
+        announcement__is_active=True
+    ).annotate(
+        sender_role=Lower(
+            Trim("announcement__created_by__job_Position")
+        )
+    ).filter(
+        Q(announcement__is_admin_announcement=True)
+        | Q(announcement__is_master_admin_announcement=True)
+        | Q(
+            sender_role__in=["hr", "hr_team", "hr team"],
+            announcement__is_admin_announcement=False,
+            announcement__is_master_admin_announcement=False
+        )
+    ).select_related(
+        "announcement",
+        "announcement__created_by",
+        "announcement__created_by__branch",
+        "announcement__admin_created_by"
+    )
 
 @never_cache
 @require_POST
 def teamlead_admin_announcement_seen(request, pk):
-    user = _announcement_role_user(request, "team_lead")
+
+    user = _announcement_role_user(
+        request, "team_lead"
+    )
+
     if user is None:
-        return JsonResponse({"ok": False, "message": "Please sign in again."}, status=403)
-    rows = _announcement_inbox(user).filter(announcement__is_admin_announcement=True)
-    row = get_object_or_404(rows, announcement_id=pk)
-    first_seen = rows.filter(pk=row.pk, read_at__isnull=True).update(read_at=timezone.now())
-    if first_seen:
-        from .admin_notification_events import admin_announcement_was_seen
-        admin_announcement_was_seen(row.announcement, user)
-    unread_count = rows.filter(read_at__isnull=True).count()
+        return JsonResponse({
+            "ok": False,
+            "message": "Please sign in again."
+        }, status=403)
+
+    rows = _teamlead_received_announcements(user)
+
+    row = get_object_or_404(
+        rows,
+        announcement_id=pk
+    )
+
+    first_seen = rows.filter(
+        pk=row.pk,
+        read_at__isnull=True
+    ).update(
+        read_at=timezone.now()
+    )
+
+    if first_seen and (
+        row.announcement.is_admin_announcement
+        or row.announcement.is_master_admin_announcement
+    ):
+        from .admin_notification_events import (
+            admin_announcement_was_seen
+        )
+
+        admin_announcement_was_seen(
+            row.announcement,
+            user
+        )
 
     return JsonResponse({
         "ok": True,
-        "unread_count": unread_count,
+        "unread_count": rows.filter(
+            read_at__isnull=True
+        ).count(),
     })
-
-
 
 
 
@@ -4451,8 +4499,9 @@ def teamlead_announcements(request):
     # 📢 SEPARATE ANNOUNCEMENT INBOXES + UNREAD COUNTS
     # =========================================================
 
-    announcement_inbox = _announcement_inbox(team_lead)
-
+    announcement_inbox = _teamlead_received_announcements(
+        team_lead
+    )
     # Admin and Master Admin announcements are intentionally separate.
     admin_received = announcement_inbox.filter(
         announcement__is_admin_announcement=True,
@@ -4470,7 +4519,15 @@ def teamlead_announcements(request):
     master_admin_announcement_unread_count = master_admin_received.filter(
         read_at__isnull=True
     ).count()
+    hr_received = announcement_inbox.filter(
+        sender_role__in=["hr", "hr_team", "hr team"],
+        announcement__is_admin_announcement=False,
+        announcement__is_master_admin_announcement=False
+    ).order_by("-announcement__created_at", "-pk")
 
+    hr_announcement_unread_count = hr_received.filter(
+        read_at__isnull=True
+    ).count()
 
     response = render(
         request,
@@ -4489,6 +4546,8 @@ def teamlead_announcements(request):
             "master_admin_received": master_admin_received,
             "admin_announcement_unread_count": admin_announcement_unread_count,
             "master_admin_announcement_unread_count": master_admin_announcement_unread_count,
+            "hr_received": hr_received,
+"hr_announcement_unread_count": hr_announcement_unread_count,
         }
     )
 
@@ -17674,6 +17733,17 @@ def _hr_recipient_base(scope):
         qs = qs.filter(branch=scope["branch"])
     return qs.order_by("name", "pk")
 
+def _hr_received_announcement_rows(hr):
+
+    return AnnouncementRecipient.objects.filter(
+        recipient=hr,
+        announcement__is_active=True
+    ).exclude(
+        announcement__created_by=hr
+    ).filter(
+        Q(announcement__is_master_admin_announcement=True)
+        | Q(announcement__is_admin_announcement=True)
+    )   
 
 @never_cache
 @require_http_methods(["GET", "POST", "DELETE"])
@@ -17761,26 +17831,11 @@ def hr_announcements(request):
     # HR RECEIVED ANNOUNCEMENTS
     # =====================================================
 
-    received = AnnouncementRecipient.objects.filter(
-        recipient=hr,
-        announcement__is_active=True
-    ).select_related(
+    received = _hr_received_announcement_rows(hr).select_related(
         "announcement",
         "announcement__created_by",
         "announcement__admin_created_by"
     ).order_by("-announcement__created_at", "-pk")
-
-    team_lead_received = received.filter(
-        announcement__is_admin_announcement=False,
-        announcement__is_master_admin_announcement=False,
-        announcement__created_by__job_Position__iexact="Team Lead"
-    )
-
-    team_member_received = received.filter(
-        announcement__is_admin_announcement=False,
-        announcement__is_master_admin_announcement=False,
-        announcement__created_by__job_Position__iexact="Team Member"
-    )
 
     admin_received = received.filter(
         announcement__is_admin_announcement=True,
@@ -17794,8 +17849,6 @@ def hr_announcements(request):
     incoming_tabs = []
 
     for key, label, icon, queryset in [
-        ("lead", "Team Lead", "users", team_lead_received),
-        ("member", "Team Member", "user-round", team_member_received),
         ("admin", "Admin", "shield", admin_received),
         ("master", "Master Admin", "shield-check", master_admin_received),
     ]:
@@ -17803,11 +17856,12 @@ def hr_announcements(request):
             "key": key,
             "label": label,
             "icon": icon,
-            "count": queryset.filter(read_at__isnull=True).count(),
+            "count": queryset.filter(
+                read_at__isnull=True
+            ).count(),
             "rows": list(queryset[:100]),
         })
     members = _hr_recipient_base(scope) if scope else User.objects.none()
-
     branches = Branch.objects.filter(
         is_active=True
     ).order_by("-is_head_office", "name") \
@@ -20454,6 +20508,24 @@ def hr_notifications(request):
     notifications = HRNotification.objects.filter(
         recipient=current_user
     ).order_by("-created_at", "-id")
+    if request.GET.get("format") == "json":
+
+        announcement_count = (
+            _hr_received_announcement_rows(current_user)
+            .filter(read_at__isnull=True)
+            .count()
+        )
+
+        notification_count = notifications.filter(
+            is_read=False,
+            is_archived=False
+        ).count()
+
+        return JsonResponse({
+            "ok": True,
+            "announcement_unread_count": announcement_count,
+            "unread_count": notification_count,
+        })
 
     return render(
         request,

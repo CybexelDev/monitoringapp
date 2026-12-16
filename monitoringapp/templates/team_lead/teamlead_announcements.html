@@ -2257,6 +2257,45 @@ body.tl-announcements-page .seen-member-details{min-width:0}
 #tlAnnouncementFeedback[hidden]{display:none!important}
 @media(max-width:768px){body.tl-announcements-page .main-area{height:100dvh;padding:10px}body.tl-announcements-page .dashboard-box{height:100%;padding:12px}body.tl-announcements-page .glass-sidebar{max-width:calc(100vw - 20px)}body.tl-announcements-page :is(input,textarea,select){font-size:16px}body.tl-announcements-page .dashboard-header h1{font-size:clamp(22px,6vw,32px);overflow-wrap:anywhere}}
 @media(max-width:480px){body.tl-announcements-page .announcement-item{gap:10px;padding:14px}body.tl-announcements-page .create-card{padding:14px}body.tl-announcements-page .announcement-title{overflow-wrap:anywhere}body.tl-announcements-page .seen-modal-header{padding:16px}body.tl-announcements-page .member-seen-badge{white-space:normal;text-align:center}body.tl-announcements-page .seen-member-name{max-width:none;overflow-wrap:anywhere}}
+/* FOUR ANNOUNCEMENT TABS */
+
+body.tl-announcements-page .announcement-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+body.tl-announcements-page .announcement-tab {
+    min-width: 0;
+    width: 100%;
+    min-height: 50px;
+}
+
+body.tl-announcements-page .announcement-tab > span {
+    overflow-wrap: anywhere;
+}
+
+body.tl-announcements-page .announcement-tab-count {
+    flex-shrink: 0;
+}
+
+@media (max-width: 1100px) {
+
+    body.tl-announcements-page .announcement-tabs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+@media (max-width: 480px) {
+
+    body.tl-announcements-page .announcement-tab {
+        font-size: 11px;
+        padding: 10px 6px;
+        gap: 6px;
+    }
+
+}
 </style>
 </head>
 
@@ -2344,6 +2383,24 @@ body.tl-announcements-page .seen-member-details{min-width:0}
 <button type="button" id="myAnnouncementTab" class="announcement-tab active" role="tab" aria-selected="true" aria-controls="myAnnouncementPanel" tabindex="0"><i data-lucide="megaphone" aria-hidden="true"></i><span>My Announcements</span></button>
 <button type="button" id="adminAnnouncementTab" class="announcement-tab" role="tab" aria-selected="false" aria-controls="adminAnnouncementPanel" tabindex="-1"><i data-lucide="shield" aria-hidden="true"></i><span>Admin Announcements</span><span class="announcement-tab-count">{{ admin_announcement_unread_count }}</span></button>
 <button type="button" id="masterAdminAnnouncementTab" class="announcement-tab" role="tab" aria-selected="false" aria-controls="masterAdminAnnouncementPanel" tabindex="-1"><i data-lucide="shield-check" aria-hidden="true"></i><span>Master Admin</span><span class="announcement-tab-count">{{ master_admin_announcement_unread_count }}</span></button>
+<button type="button"
+        id="hrAnnouncementTab"
+        class="announcement-tab"
+        role="tab"
+        aria-selected="false"
+        aria-controls="hrAnnouncementPanel"
+        tabindex="-1">
+
+    <i data-lucide="briefcase-business"
+       aria-hidden="true"></i>
+
+    <span>HR Announcements</span>
+
+    <span class="announcement-tab-count">
+        {{ hr_announcement_unread_count }}
+    </span>
+
+</button>
 </div>
 <div id="myAnnouncementPanel" class="announcement-tab-panel" role="tabpanel" aria-labelledby="myAnnouncementTab">
 
@@ -2908,6 +2965,147 @@ body.tl-announcements-page .seen-member-details{min-width:0}
 {% empty %}<div class="empty-state"><i data-lucide="megaphone-off" aria-hidden="true"></i><div>No Master Admin announcements yet.</div></div>{% endfor %}
 </div></section>
 </div>
+<div id="hrAnnouncementPanel"
+     class="announcement-tab-panel"
+     role="tabpanel"
+     aria-labelledby="hrAnnouncementTab"
+     hidden>
+
+    <div class="section-heading">
+
+        <div class="section-title-block">
+            <span class="section-eyebrow">
+                HR COMMUNICATION
+            </span>
+
+            <h2>HR Announcements</h2>
+        </div>
+
+        <div class="heading-line"></div>
+
+    </div>
+
+    <section class="history-card">
+
+        <div class="history-top">
+
+            <span class="history-label">
+                Recent HR announcements
+            </span>
+
+            <span class="history-count">
+                {{ hr_received|length }} Announcements
+            </span>
+
+        </div>
+
+        <div class="announcement-list">
+
+            {% for row in hr_received %}
+
+            <article
+                class="announcement-item admin-announcement-card"
+                tabindex="0"
+                data-announcement-id="{{ row.announcement_id }}"
+                data-seen-url="{% url 'teamlead_admin_announcement_seen' row.announcement_id %}"
+                data-source-label="HR"
+                aria-label="HR announcement: select to mark as seen">
+
+                <div class="announcement-icon">
+
+                    <i data-lucide="contact-round"
+                       aria-hidden="true"></i>
+
+                </div>
+
+                <div class="announcement-body">
+
+                    <div class="announcement-title-row">
+
+                        <h3 class="announcement-title">
+                            {{ row.announcement.title|default:"HR Announcement" }}
+                        </h3>
+
+                        <div class="announcement-actions">
+
+                            <button type="button"
+                                    class="announcement-action view-action admin-announcement-view"
+                                    title="View announcement"
+                                    aria-label="View announcement">
+
+                                <i data-lucide="eye"
+                                   aria-hidden="true"></i>
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <p class="announcement-message admin-message-preview">
+                        {{ row.announcement.message }}
+                    </p>
+
+                    <div class="announcement-footer">
+
+                        <div class="announcement-meta">
+
+                            <strong>
+                                {{ row.announcement.created_by.name|default:"HR" }} (HR)
+                            </strong>
+
+                            {% if row.announcement.created_by.branch %}
+                                · {{ row.announcement.created_by.branch.name }}
+                            {% endif %}
+
+                            · {{ row.announcement.created_at|localtime|date:"d M Y, h:i A" }}
+
+                        </div>
+
+                        <span class="admin-read-label{% if row.read_at %} is-seen{% endif %}">
+
+                            {% if row.read_at %}
+                                Seen
+                            {% else %}
+                                New
+                            {% endif %}
+
+                        </span>
+
+                    </div>
+
+                    <template class="admin-full-message">{{ row.announcement.message }}</template>
+
+                    <form hidden
+                          method="post"
+                          action="{% url 'teamlead_admin_announcement_seen' row.announcement_id %}">
+
+                        {% csrf_token %}
+
+                    </form>
+
+                </div>
+
+            </article>
+
+            {% empty %}
+
+            <div class="empty-state">
+
+                <i data-lucide="megaphone-off"
+                   aria-hidden="true"></i>
+
+                <div>No HR announcements yet.</div>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+</div>
             </section>
 
 
@@ -3348,7 +3546,13 @@ document.addEventListener("keydown", function (event) {
 <script>
 document.addEventListener('DOMContentLoaded', () => {
   'use strict';
-  const panels = ['adminAnnouncementPanel','masterAdminAnnouncementPanel'].map(id => document.getElementById(id)).filter(Boolean);
+const panels = [
+    'adminAnnouncementPanel',
+    'masterAdminAnnouncementPanel',
+    'hrAnnouncementPanel'
+].map(
+    id => document.getElementById(id)
+).filter(Boolean);
   const modal = document.getElementById('adminAnnouncementViewModal');
   const close = document.getElementById('adminAnnouncementViewClose');
   if (!panels.length || !modal) return;
@@ -3408,8 +3612,12 @@ document.addEventListener('DOMContentLoaded', () => {
     let changed = false;
     // Keep the create form and open inline edits intact.
     if (!editing() && !document.querySelector('.seen-modal.open')) changed = replaceContent(document.getElementById('tlOwnHistory'),page.getElementById('tlOwnHistory')) || changed;
-    for (const id of ['adminAnnouncementPanel','masterAdminAnnouncementPanel']) {
-      changed = replaceContent(document.getElementById(id),page.getElementById(id)) || changed;
+for (const id of [
+    'adminAnnouncementPanel',
+    'masterAdminAnnouncementPanel',
+    'hrAnnouncementPanel'
+]) {
+    changed = replaceContent(document.getElementById(id),page.getElementById(id)) || changed;
     }
     const holder = document.getElementById('tlSeenModals'), nextHolder = page.getElementById('tlSeenModals');
     if (holder && nextHolder) {
@@ -3420,11 +3628,32 @@ document.addEventListener('DOMContentLoaded', () => {
         else window.closeSeenModal?.();
       } else changed = replaceContent(holder,nextHolder) || changed;
     }
-    for (const id of ['myAnnouncementTab','adminAnnouncementTab','masterAdminAnnouncementTab']) {
-      const current = document.querySelector('#'+id+' .announcement-tab-count');
-      const next = page.querySelector('#'+id+' .announcement-tab-count');
-      if (current && next) current.textContent = next.textContent;
+let totalUnread = 0;
+
+for (const id of [
+    'adminAnnouncementTab',
+    'masterAdminAnnouncementTab',
+    'hrAnnouncementTab'
+]) {
+
+    const current = document.querySelector(
+        '#' + id + ' .announcement-tab-count'
+    );
+
+    const next = page.querySelector(
+        '#' + id + ' .announcement-tab-count'
+    );
+
+    if (current && next) {
+        current.textContent = next.textContent;
+
+        totalUnread += Number(
+            next.textContent.trim()
+        ) || 0;
     }
+}
+
+updateAnnouncementDot(totalUnread);
     if (viewId && modal.classList.contains('open')) {
       const card = panels.flatMap(item => [...item.querySelectorAll('.admin-announcement-card')]).find(item => item.dataset.announcementId === viewId);
       if (card) { const top = modal.querySelector('.seen-modal-body').scrollTop; fillView(card); modal.querySelector('.seen-modal-body').scrollTop = top; }
@@ -3555,6 +3784,12 @@ const response = await request(url, deleting
   window.addEventListener('pagehide',()=>{paused=true;invalidate();});window.addEventListener('pageshow',()=>{paused=false;refresh();});
   document.getElementById('adminAnnouncementTab')?.addEventListener('click',refresh);
   document.getElementById('masterAdminAnnouncementTab')?.addEventListener('click',refresh);
+  document.getElementById(
+    'hrAnnouncementTab'
+)?.addEventListener(
+    'click',
+    refresh
+);
   document.getElementById('myAnnouncementTab')?.addEventListener('click',refresh);
   setInterval(refresh,10000);refresh();
 });
