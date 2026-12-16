@@ -9347,7 +9347,10 @@ def accounts_sales(request):
     today = timezone.localdate()
     month_start = today.replace(day=1)
     month_end = today.replace(day=calendar.monthrange(today.year, today.month)[1])
-    all_entries = AccountsSale.objects.select_related("created_by")
+    all_entries = AccountsSale.objects.select_related(
+        "created_by",
+        "branch"
+    )
     entries = all_entries
     query = request.GET.get("q", "").strip()[:200]
     status_filter = request.GET.get("status", "").strip()
