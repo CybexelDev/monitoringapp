@@ -14533,6 +14533,58 @@ def master_admin_announcements(request):
 
             elif audience == "admin":
                 employees = employees.none()
+                    # HR ONLY
+            elif audience == "hr":
+                employees = employees.annotate(
+                    announcement_role=Lower(
+                        Trim("job_Position")
+                    )
+                ).filter(
+                    announcement_role__in=[
+                        "hr", "hr_team", "hr team"
+                    ]
+                )
+
+                admins = admins.none()
+
+            # BY DEPARTMENT
+            elif audience == "department":
+
+                try:
+                    department_id = int(
+                        request.POST.get("department_id", "")
+                    )
+
+                except (ValueError, TypeError):
+                    return JsonResponse({
+                        "ok": False,
+                        "message": "Select a valid department."
+                    }, status=400)
+
+                if not Department.objects.filter(
+                    pk=department_id
+                ).exists():
+                    return JsonResponse({
+                        "ok": False,
+                        "message": "Department not found."
+                    }, status=400)
+
+                employees = employees.annotate(
+                    announcement_role=Lower(
+                        Trim("job_Position")
+                    )
+                ).filter(
+                    department_id=department_id,
+                    announcement_role__in=[
+                        "team lead",
+                        "team member",
+                        "hr",
+                        "hr_team",
+                        "hr team"
+                    ]
+                )
+
+                admins = admins.none()
 
             elif audience == "selected":
                 try:
@@ -14812,6 +14864,7 @@ def master_admin_announcements(request):
         "page_obj": page,
         "announcement_items": data,
         "employees": employees,
+        "departments": Department.objects.order_by("name"),
         "auth_admins": admins,
         "filter_params": params.urlencode(),
         "hr_count": hr_unread_count,

@@ -256,7 +256,83 @@ body.master-announcements-page #adminMain>.ma{box-sizing:border-box;padding:16px
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
+/* MASTER ADMIN ANNOUNCEMENT AUDIENCE */
 
+.ma #maEdit[data-mode=create] #maEditor {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+}
+
+.ma #maEdit[data-mode=create] #maAudience {
+    display: block;
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+}
+
+.ma #maEdit[data-mode=create] #maAudience > legend {
+    float: none;
+    width: 100%;
+    line-height: 1.5;
+    margin-bottom: 12px;
+}
+
+.ma #maEdit[data-mode=create] #maAudience > .audience {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+}
+
+.ma #maEdit[data-mode=create] #maAudience .audience > label {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding: 12px;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+}
+
+.ma #maDepartmentPicker,
+.ma #maRecipientPicker {
+    width: 100%;
+    min-width: 0;
+    margin-top: 16px;
+}
+
+.ma #maDepartment {
+    width: 100%;
+    min-height: 46px;
+    color-scheme: dark;
+}
+
+.ma #maEdit[data-mode=create] #maEditor > .dialog-footer {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    justify-content: flex-end;
+    margin-top: 8px;
+}
+
+@media (max-width: 480px) {
+
+    .ma #maEdit[data-mode=create] #maAudience > .audience {
+        gap: 8px;
+    }
+
+    .ma #maEdit[data-mode=create] #maAudience .audience > label {
+        font-size: 11px;
+        padding: 10px 8px;
+        min-height: 44px;
+    }
+
+    .ma #maSave {
+        width: 100%;
+    }
+
+    .ma #maDepartment {
+        font-size: 16px;
+    }
+}
 
 </style>{% endif %}{% endblock %}
 {% block content %}{% if announcement_detail_mode %}<main id="announcementDetail" tabindex="0" data-seen-url="{% url 'portal_announcement_seen' announcement.pk %}" data-can-mark="{{ can_mark_seen|yesno:'yes,no' }}"><p class="meta">CYBEXEL · {% if announcement.is_master_admin_announcement %}MASTER ADMIN{% elif announcement.is_admin_announcement %}ADMIN{% else %}TEAM LEAD{% endif %} ANNOUNCEMENT</p><h1>{{ announcement.title }}</h1><p class="meta">{{ announcement.created_at|date:'d M Y, h:i A' }}</p><div class="message">{{ announcement.message }}</div><form id="seenForm" method="post" action="{% url 'portal_announcement_seen' announcement.pk %}">{% csrf_token %}{% if can_mark_seen %}<button type="submit">Mark as seen</button>{% endif %}</form><p class="status" id="receiptStatus" role="status">{% if can_mark_seen %}Interact with this announcement to mark it seen.{% else %}Announcement details{% endif %}</p></main>{% else %}
@@ -428,22 +504,79 @@ body.master-announcements-page #adminMain>.ma{box-sizing:border-box;padding:16px
 </td></tr>{% empty %}<tr><td colspan="6" class="empty">No announcements match this view.</td></tr>{% endfor %}</tbody></table></div><div class="pagination"><span class="small">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span><div>{% if page_obj.has_previous %}<a class="btn page-link" href="?{{ filter_params }}&amp;source={{ source }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}{% if page_obj.has_next %}<a class="btn page-link" href="?{{ filter_params }}&amp;source={{ source }}&amp;page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></div></section>{{ announcement_items|json_script:'maItemData' }}</div>
 <dialog id="maEdit" aria-labelledby="maEditTitle"><div class="dialog-inner"><div class="dialog-head"><div class="ma-popup-title"><span class="ma-popup-badge" aria-hidden="true"><i data-lucide="megaphone"></i></span><div><h2 id="maEditTitle">New Announcement</h2><p class="ma-create-subtitle">Share updates with all users or specific recipients.</p></div></div><button type="button" class="icon" data-close aria-label="Close"><i data-lucide="x" aria-hidden="true"></i></button></div><form id="maEditor" method="post" action="{% url 'master_admin_announcements' %}">{% csrf_token %}<input type="hidden" name="action" value="create"><input type="hidden" name="announcement_id"><div class="field"><label for="maTitle">Title</label><input id="maTitle" name="title" maxlength="200" placeholder="Announcement title" required></div><div class="field"><label for="maMessage">Message</label><textarea id="maMessage" name="message" rows="6" placeholder="Write your announcement…" required></textarea></div><fieldset id="maAudience"><legend class="small">Send to</legend>
 <div class="audience">
+
     <label>
-        <input type="radio" name="audience" value="all" checked>
+        <input type="radio"
+               name="audience"
+               value="all" checked>
         All
     </label>
+
     <label>
-        <input type="radio" name="audience" value="team_lead">
+        <input type="radio"
+               name="audience"
+               value="team_lead">
         Team Lead Only
     </label>
+
     <label>
-        <input type="radio" name="audience" value="admin">
+        <input type="radio"
+               name="audience"
+               value="admin">
         Admin Only
     </label>
+
     <label>
-        <input type="radio" name="audience" value="selected">
+        <input type="radio"
+               name="audience"
+               value="hr">
+        HR Only
+    </label>
+
+    <label>
+        <input type="radio"
+               name="audience"
+               value="department">
+        By Department
+    </label>
+
+    <label>
+        <input type="radio"
+               name="audience"
+               value="selected">
         Specific Recipients
     </label>
+
+</div>
+<div id="maDepartmentPicker" hidden>
+
+    <label for="maDepartment">
+        Select Department
+    </label>
+
+    <select id="maDepartment"
+            name="department_id"
+            disabled>
+
+        <option value="">
+            Choose Department
+        </option>
+
+        {% for department in departments %}
+
+        <option value="{{ department.pk }}">
+            {{ department.name }}
+        </option>
+
+        {% endfor %}
+
+    </select>
+
+    <p class="hint">
+        Send to Team Leads, Team Members and HR
+        assigned to the selected department.
+    </p>
+
 </div>
     <div id="maRecipientPicker" hidden><input type="search" id="maRecipientSearch" placeholder="Search name or role…" aria-label="Search recipients"><div class="recipient-box">{% for person in employees %}<label class="recipient-option"><input type="checkbox" name="employee_ids" value="{{ person.pk }}"><span>{{ person.name }} <small class="small">· {{ person.job_Position }}</small></span></label>{% endfor %}{% for person in auth_admins %}<label class="recipient-option"><input type="checkbox" name="auth_ids" value="{{ person.pk }}"><span>{{ person.get_full_name|default:person.username }} <small class="small">· Admin</small></span></label>{% endfor %}</div></div></fieldset><p class="hint" id="maEditHint" hidden>Editing keeps the original author and recipients.</p><div id="maErrors" class="error" role="alert"></div><div class="dialog-footer"><button class="btn" type="button" data-close>Cancel</button><button class="btn primary" type="submit" id="maSave">Send announcement</button></div></form></div></dialog>
 <dialog id="maView" aria-labelledby="maViewTitle"><div class="dialog-inner"><div class="dialog-head"><div class="ma-popup-title"><span class="ma-popup-badge" aria-hidden="true"><i data-lucide="eye"></i></span><h2 id="maViewTitle"></h2></div><button type="button" class="icon" data-close aria-label="Close"><i data-lucide="x" aria-hidden="true"></i></button></div><div class="ma-dialog-body"><p class="small" id="maViewMeta"></p><div class="body-message" id="maViewMessage"></div></div><div class="dialog-footer"><button type="button" class="btn" data-close>Close</button></div></div></dialog>
@@ -572,8 +705,55 @@ if (navigate) {
 
     return result;
 }
- function audience(){document.getElementById('maRecipientPicker').hidden=editor.querySelector('[name=audience]:checked').value!=='selected';}
- editor.addEventListener('change',e=>{if(e.target.name==='audience')audience();});
+function audience() {
+
+    const mode = editor.querySelector(
+        '[name="audience"]:checked'
+    )?.value || 'all';
+
+    const recipientPicker = document.getElementById(
+        'maRecipientPicker'
+    );
+
+    const departmentPicker = document.getElementById(
+        'maDepartmentPicker'
+    );
+
+    const departmentSelect = document.getElementById(
+        'maDepartment'
+    );
+
+    const isCreate = !document.getElementById(
+        'maAudience'
+    ).disabled;
+
+    const showRecipients =
+        isCreate && mode === 'selected';
+
+    const showDepartment =
+        isCreate && mode === 'department';
+
+    recipientPicker.hidden = !showRecipients;
+
+    recipientPicker.querySelectorAll('input').forEach(input => {
+
+        input.disabled = !showRecipients;
+
+        if (!showRecipients && input.type === 'checkbox') {
+            input.checked = false;
+        }
+    });
+
+    departmentPicker.hidden = !showDepartment;
+
+    departmentSelect.disabled = !showDepartment;
+    departmentSelect.required = showDepartment;
+
+    if (!showDepartment) {
+        departmentSelect.value = '';
+    }
+}
+editor.addEventListener('change',e=>{if(e.target.name==='audience')audience();});
  document.getElementById('maRecipientSearch').addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.recipient-option').forEach(row=>{row.hidden=!row.textContent.toLowerCase().includes(q);});});
  function setup(item){if(busy||edit.open||view.open||seen.open||del.open)return;editor.reset();errors.textContent='';document.getElementById('maRecipientSearch').value='';document.querySelectorAll('.recipient-option').forEach(r=>{r.hidden=false;});editor.elements.namedItem('action').value=item?'update':'create';editor.elements.namedItem('announcement_id').value=item?item.id:'';document.getElementById('maEditTitle').textContent=item?'Edit Announcement':'New Announcement';save.textContent=item?'Save changes':'Post Announcement';edit.dataset.mode=item?'edit':'create';document.getElementById('maAudience').hidden=!!item;document.getElementById('maAudience').disabled=!!item;document.getElementById('maEditHint').hidden=!item;if(item){editor.elements.namedItem('title').value=item.title;editor.elements.namedItem('message').value=item.message;}audience();show(edit);}
  document.getElementById('maAdd').addEventListener('click',()=>setup(null));
