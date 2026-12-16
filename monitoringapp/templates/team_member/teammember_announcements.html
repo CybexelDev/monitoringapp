@@ -489,7 +489,50 @@ html.announcement-dialog-open,html.announcement-dialog-open body,html.announceme
 .member-announcement-dialog .dialog-body {scrollbar-width:thin;scrollbar-color:#7151a3 transparent;}
 .member-announcement-dialog .dialog-body::-webkit-scrollbar {width:6px;}
 .member-announcement-dialog .dialog-body::-webkit-scrollbar-thumb {background:#7151a3;border-radius:8px;}
+/* TEAM MEMBER THREE ANNOUNCEMENT TABS */
 
+#memberAnnouncementsPage .member-announcement-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+#memberAnnouncementsPage .member-announcement-tab {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: 10px;
+    gap: 8px;
+    box-sizing: border-box;
+}
+
+#memberAnnouncementsPage .member-announcement-tab-count {
+    flex-shrink: 0;
+}
+
+#memberAnnouncementsPage .member-announcement-tab > span {
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+
+    #memberAnnouncementsPage .member-announcement-tabs {
+        gap: 5px;
+        margin: 10px;
+    }
+
+    #memberAnnouncementsPage .member-announcement-tab {
+        flex-wrap: wrap;
+        font-size: 11px;
+        padding: 10px 5px;
+        gap: 5px;
+    }
+
+    #memberAnnouncementsPage .member-announcement-tab svg {
+        width: 15px;
+        height: 15px;
+    }
+}
 </style>{% endblock %}
 {% block content %}
 <div class="member-announcements" id="memberAnnouncementsPage">
@@ -504,7 +547,7 @@ html.announcement-dialog-open,html.announcement-dialog-open body,html.announceme
                             ANNOUNCEMENTS
                         </h1>
                         <p>
-                            Read the updates shared with you by your team lead.
+                            Read announcements shared with you by Team Leads, Admin and HR.
                         </p>
                     </div>
                     <div class="system-status">
@@ -520,8 +563,36 @@ html.announcement-dialog-open,html.announcement-dialog-open body,html.announceme
 <div class="history-card"><div class="member-announcement-tabs" role="tablist" aria-label="Announcement sender">
 <a href="?source=lead" id="memberLeadAnnouncementTab" class="member-announcement-tab" role="tab" aria-selected="{% if announcement_source == 'lead' %}true{% else %}false{% endif %}" tabindex="{% if announcement_source == 'lead' %}0{% else %}-1{% endif %}" aria-controls="memberAnnouncementList"><i data-lucide="users" aria-hidden="true"></i><span>Team Lead</span><span class="member-announcement-tab-count">{{ lead_announcement_count }}</span></a>
 <a href="?source=admin" id="memberAdminAnnouncementTab" class="member-announcement-tab" role="tab" aria-selected="{% if announcement_source == 'admin' %}true{% else %}false{% endif %}" tabindex="{% if announcement_source == 'admin' %}0{% else %}-1{% endif %}" aria-controls="memberAnnouncementList"><i data-lucide="shield" aria-hidden="true"></i><span>Admin</span><span class="member-announcement-tab-count">{{ admin_announcement_count }}</span></a>
-</div><div class="history-top"><span class="history-label">{% if announcement_source == "admin" %}Admin announcements{% else %}Team Lead announcements{% endif %}</span><span class="history-count">{{ page_obj.paginator.count }} announcements · <span id="announcementUnreadCount">{{ unread_count }}</span> unread</span></div>
-<div class="announcement-list" id="memberAnnouncementList" tabindex="0" role="tabpanel" aria-labelledby="{% if announcement_source == 'admin' %}memberAdminAnnouncementTab{% else %}memberLeadAnnouncementTab{% endif %}">
+<a href="?source=hr"
+   id="memberHRAnnouncementTab"
+   class="member-announcement-tab"
+   role="tab"
+   aria-selected="{% if announcement_source == 'hr' %}true{% else %}false{% endif %}"
+   tabindex="{% if announcement_source == 'hr' %}0{% else %}-1{% endif %}"
+   aria-controls="memberAnnouncementList">
+
+    <i data-lucide="contact-round"
+       aria-hidden="true"></i>
+
+    <span>HR</span>
+
+    <span class="member-announcement-tab-count">
+        {{ hr_announcement_count }}
+    </span>
+
+</a>
+</div><div class="history-top"><span class="history-label">{% if announcement_source == "admin" %}
+    Admin announcements
+{% elif announcement_source == "hr" %}
+    HR announcements
+{% else %}
+    Team Lead announcements
+{% endif %}</span><span class="history-count">{{ page_obj.paginator.count }} announcements · <span id="announcementUnreadCount">{{ unread_count }}</span> unread</span></div>
+<div class="announcement-list"
+     id="memberAnnouncementList"
+     tabindex="0"
+     role="tabpanel"
+     aria-labelledby="{% if announcement_source == 'hr' %}memberHRAnnouncementTab{% elif announcement_source == 'admin' %}memberAdminAnnouncementTab{% else %}memberLeadAnnouncementTab{% endif %}">
 {% for row in page_obj %}
 <article class="announcement-item" id="announcement-{{ row.announcement_id }}" tabindex="0" aria-label="{{ row.announcement.title|default:'Announcement' }} — select to mark as seen">
 <div class="announcement-icon"><i data-lucide="megaphone"></i></div>
@@ -531,7 +602,26 @@ html.announcement-dialog-open,html.announcement-dialog-open body,html.announceme
 <p class="announcement-message">{{ row.announcement.message }}</p>
 <div class="announcement-meta">Posted by <strong>{{ row.announcement.author_name }}</strong> · {{ row.announcement.created_at|localtime|date:"d M Y, h:i A" }}</div>
 </div></article>
-{% empty %}<div style="padding:40px 20px;text-align:center;color:#b7abc6;">No {% if announcement_source == "admin" %}Admin{% else %}Team Lead{% endif %} announcements have been shared with you yet.</div>{% endfor %}
+{% empty %}
+
+<div style="padding:40px 20px;
+            text-align:center;
+            color:#b7abc6;">
+
+    No
+    {% if announcement_source == "admin" %}
+        Admin
+    {% elif announcement_source == "hr" %}
+        HR
+    {% else %}
+        Team Lead
+    {% endif %}
+    announcements have been shared with you yet.
+
+</div>
+
+{% endfor %}
+
 </div>
 {% if page_obj.paginator.num_pages > 1 %}<nav class="announcement-pagination" aria-label="Announcement pages"><div>{% if page_obj.has_previous %}<a href="?source={{ announcement_source }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}</div><span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span><div>{% if page_obj.has_next %}<a href="?source={{ announcement_source }}&amp;page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></nav>{% endif %}
 </div></section></div>

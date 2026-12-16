@@ -458,12 +458,33 @@ def _announcement_role_user(request, role):
 
 
 def _announcement_inbox(user):
+
     return AnnouncementRecipient.objects.filter(
-        recipient=user, announcement__is_active=True,
+        recipient=user,
+        announcement__is_active=True
+    ).annotate(
+        sender_role=Lower(
+            Trim("announcement__created_by__job_Position")
+        )
     ).filter(
         Q(announcement__is_admin_announcement=True)
-        | Q(announcement__created_by__job_Position__iexact="Team Lead")
-    ).select_related("announcement", "announcement__created_by", "announcement__admin_created_by")
+        | Q(
+            announcement__is_master_admin_announcement=True
+        )
+        | Q(
+            sender_role__in=[
+                "team lead",
+                "hr",
+                "hr_team",
+                "hr team"
+            ]
+        )
+    ).select_related(
+        "announcement",
+        "announcement__created_by",
+        "announcement__created_by__branch",
+        "announcement__admin_created_by"
+    )
 
 def _teamlead_received_announcements(user):
 
@@ -6357,34 +6378,88 @@ def teamlead_delete_client(request, pk):
 @never_cache
 @require_GET
 def teammember_announcements(request):
-    """Show announcements addressed to this member, separated by sender."""
-    user = _announcement_role_user(request, "team_member")
+
+    user = _announcement_role_user(
+        request, "team_member"
+    )
+
     if user is None:
         return redirect("index")
+
     recipients = _announcement_inbox(user)
+
     source = request.GET.get("source", "lead")
-    if source not in {"lead", "admin"}:
+
+    if source not in {"lead", "admin", "hr"}:
         source = "lead"
-    lead_rows = recipients.filter(announcement__is_admin_announcement=False)
-    admin_rows = recipients.filter(announcement__is_admin_announcement=True)
-    selected = admin_rows if source == "admin" else lead_rows
+
+    # TEAM LEAD ANNOUNCEMENTS
+
+    lead_rows = recipients.filter(
+        announcement__is_admin_announcement=False,
+        announcement__is_master_admin_announcement=False,
+        sender_role="team lead"
+    )
+
+    # ADMIN + MASTER ADMIN ANNOUNCEMENTS
+
+    admin_rows = recipients.filter(
+        Q(announcement__is_admin_announcement=True)
+        | Q(
+            announcement__is_master_admin_announcement=True
+        )
+    )
+
+    # HR ANNOUNCEMENTS
+
+    hr_rows = recipients.filter(
+        announcement__is_admin_announcement=False,
+        announcement__is_master_admin_announcement=False,
+        sender_role__in=[
+            "hr", "hr_team", "hr team"
+        ]
+    )
+
+    sources = {
+        "lead": lead_rows,
+        "admin": admin_rows,
+        "hr": hr_rows,
+    }
+
+    selected = sources[source]
+
     page_obj = Paginator(
-        selected.order_by("-announcement__created_at", "-pk"), 10
+        selected.order_by(
+            "-announcement__created_at", "-pk"
+        ), 10
     ).get_page(request.GET.get("page"))
-    return render(request, "team_member/teammember_announcements.html", {
-        "user": user,
-        "page_obj": page_obj,
-        "unread_count": recipients.filter(read_at__isnull=True).count(),
-        "announcement_source": source,
-        "lead_announcement_count": lead_rows.filter(
-            read_at__isnull=True
-        ).count(),
 
-        "admin_announcement_count": admin_rows.filter(
-            read_at__isnull=True
-        ).count(),
-    })
+    return render(
+        request,
+        "team_member/teammember_announcements.html",
+        {
+            "user": user,
+            "page_obj": page_obj,
 
+            "unread_count": recipients.filter(
+                read_at__isnull=True
+            ).count(),
+
+            "announcement_source": source,
+
+            "lead_announcement_count": lead_rows.filter(
+                read_at__isnull=True
+            ).count(),
+
+            "admin_announcement_count": admin_rows.filter(
+                read_at__isnull=True
+            ).count(),
+
+            "hr_announcement_count": hr_rows.filter(
+                read_at__isnull=True
+            ).count(),
+        }
+    )
 @never_cache
 @require_http_methods(["DELETE"])
 def teamlead_announcement_delete(request, pk):
@@ -6424,12 +6499,20 @@ def teammember_announcement_seen(request, pk):
     )
     # Keep the first read timestamp; repeated views must not overwrite it.
     first_seen = recipients.filter(announcement_id=pk, read_at__isnull=True).update(read_at=timezone.now())
-    if first_seen and row.announcement.is_admin_announcement:
+    if (
+        first_seen
+        and not row.announcement.is_admin_announcement
+        and not row.announcement.is_master_admin_announcement
+        and row.sender_role == "team lead"
+    ):
         from .admin_notification_events import admin_announcement_was_seen
         admin_announcement_was_seen(row.announcement, member)
-    if first_seen and not row.announcement.is_admin_announcement:
+    if first_seen and (
+        row.announcement.is_admin_announcement
+        or row.announcement.is_master_admin_announcement
+    ):        
         member = get_object_or_404(User, pk=user_id)
-        TeamLeadNotification.objects.get_or_create(
+    TeamLeadNotification.objects.get_or_create(
             event_key=f"announcement-seen:{pk}:{user_id}",
             defaults={
                 "recipient": row.announcement.created_by, "kind": "announcement",
