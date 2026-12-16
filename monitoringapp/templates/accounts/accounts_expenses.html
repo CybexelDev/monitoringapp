@@ -256,6 +256,123 @@
 .expense-dialog .expense-dialog-footer>*{flex:0 1 auto;}
 .expense-dialog .expense-button{font-weight:750;}
 @media(max-width:640px){#expenseDeleteDialog .expense-delete-description{padding:19px 17px;}#expenseDeleteDialog>.expense-form-error{margin:0 17px 16px;}.expense-dialog .expense-dialog-body,#expenseViewContent,#expenseDeleteDialog .expense-dialog-body{padding:19px 17px!important;}.expense-dialog>.accounts-panel-heading{flex-direction:row!important;align-items:center!important;}}
+
+/* EXPENSE TABLE - BRANCH & ALIGNMENT */
+
+#accountsExpensePage .accounts-table-scroll {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: auto;
+    box-sizing: border-box;
+    overscroll-behavior: contain;
+}
+
+#accountsExpensePage .expense-table {
+    width: 100%;
+    min-width: 1800px;
+    table-layout: fixed;
+}
+
+/* TABLE DATA ALIGNMENT */
+
+#accountsExpensePage .expense-table tbody td {
+    padding: 13px 14px;
+    vertical-align: middle;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+}
+
+/* BRANCH */
+
+#accountsExpensePage .expense-table :is(th,td):nth-child(7) {
+    width: 130px;
+}
+
+#accountsExpensePage .expense-table .finance-branch-cell {
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* AMOUNT, PAID & BALANCE */
+
+#accountsExpensePage .expense-table :is(th,td):nth-child(8),
+#accountsExpensePage .expense-table :is(th,td):nth-child(9),
+#accountsExpensePage .expense-table :is(th,td):nth-child(10) {
+    width: 140px;
+}
+
+#accountsExpensePage .expense-table :is(th,td).amount {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* STATUS */
+
+#accountsExpensePage .expense-table :is(th,td):nth-child(11) {
+    width: 150px;
+    text-align: left;
+}
+
+/* DESCRIPTION */
+
+#accountsExpensePage .expense-table .description-cell {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+#accountsExpensePage .expense-table .description-cell p {
+    margin: 4px 0 0;
+    line-height: 1.6;
+}
+
+/* ACTION BUTTONS */
+
+#accountsExpensePage .expense-table :is(th,td):nth-child(12) {
+    width: 210px;
+    text-align: center;
+}
+
+#accountsExpensePage .expense-table .expense-row-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+}
+
+#accountsExpensePage .expense-row-actions > button {
+    flex-shrink: 0;
+}
+
+/* EMPTY TABLE */
+
+#accountsExpensePage .expense-table tbody td[colspan] {
+    width: auto;
+    text-align: center;
+    padding: 30px 14px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+
+    #accountsExpensePage .accounts-panel {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    #accountsExpensePage .accounts-table-scroll {
+        max-height: 60dvh;
+        overflow: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+}
 </style>
 <div id="accountsExpensePage">
   <div id="expenseFeedback" role="status" class="expense-feedback" hidden></div>
@@ -283,8 +400,12 @@
       </form>
       {% if filter_error %}<div class="expense-form-error" role="alert">{{ filter_error }}</div>{% endif %}
       <div class="accounts-table-scroll" tabindex="0" role="region" aria-label="Expense entries, scroll to see all columns">
-        <table class="accounts-table expense-table"><caption class="accounts-sr-only">Expense ledger, most recent expense dates first</caption><thead><tr><th scope="col">Date</th><th scope="col">Category / Description</th><th scope="col">Paid To</th><th scope="col">Payment</th><th scope="col">Reference</th><th scope="col">Recorded By</th><th scope="col" class="amount">Amount</th><th scope="col" class="amount">Paid</th><th scope="col" class="amount">Balance</th><th scope="col">Status</th><th scope="col" class="expense-actions-heading">Actions</th></tr></thead>
-          <tbody>{% for entry in page_obj %}<tr><td class="nowrap">{{ entry.date|date:'d M Y' }}</td><td class="description-cell"><strong>{{ entry.category }}</strong><p>{{ entry.description }}</p></td><td class="expense-paid-to">{{ entry.paid_to|default:'—' }}</td><td class="nowrap">{{ entry.get_payment_method_display }}</td><td class="expense-reference">{{ entry.reference|default:'—' }}</td><td>{{ entry.created_by.name|default:'—' }}</td><td class="amount">₹{{ entry.amount|floatformat:2 }}</td><td class="amount">₹{{ entry.effective_paid_amount|floatformat:2 }}</td><td class="amount">₹{{ entry.balance_amount|floatformat:2 }}</td><td><span class="expense-status {{ entry.payment_status }}">{{ entry.payment_status_label }}</span></td><td><div class="expense-row-actions">
+        <table class="accounts-table expense-table"><caption class="accounts-sr-only">Expense ledger, most recent expense dates first</caption><thead><tr><th scope="col">Date</th><th scope="col">Category / Description</th><th scope="col">Paid To</th><th scope="col">Payment</th><th scope="col">Reference</th><th scope="col">Recorded By</th><th scope="col">Branch</th><th scope="col" class="amount">Amount</th><th scope="col" class="amount">Paid</th><th scope="col" class="amount">Balance</th><th scope="col">Status</th><th scope="col" class="expense-actions-heading">Actions</th></tr></thead>
+          <tbody>{% for entry in page_obj %}<tr><td class="nowrap">{{ entry.date|date:'d M Y' }}</td><td class="description-cell"><strong>{{ entry.category }}</strong><p>{{ entry.description }}</p></td><td class="expense-paid-to">{{ entry.paid_to|default:'—' }}</td><td class="nowrap">{{ entry.get_payment_method_display }}</td><td class="expense-reference">{{ entry.reference|default:'—' }}</td><td>{{ entry.created_by.name|default:'—' }}</td>
+
+<td class="finance-branch-cell">
+    {{ entry.branch.name|default:"Not assigned" }}
+</td><td class="amount">₹{{ entry.amount|floatformat:2 }}</td><td class="amount">₹{{ entry.effective_paid_amount|floatformat:2 }}</td><td class="amount">₹{{ entry.balance_amount|floatformat:2 }}</td><td><span class="expense-status {{ entry.payment_status }}">{{ entry.payment_status_label }}</span></td><td><div class="expense-row-actions">
             <button type="button" class="expense-icon-button" data-expense-view aria-label="View {{ entry.category }}" title="View expense"><i data-lucide="eye" aria-hidden="true"></i></button>
             <button type="button" class="expense-icon-button" data-expense-edit="{% url 'accounts_expense_edit' entry.pk %}" aria-label="Edit {{ entry.category }}" title="Edit expense"><i data-lucide="pencil" aria-hidden="true"></i></button>
             <button type="button" class="expense-icon-button" data-expense-history="{% url 'accounts_expense_history' entry.pk %}" aria-label="History of {{ entry.category }}" title="Edit history"><i data-lucide="history" aria-hidden="true"></i></button>
@@ -306,7 +427,7 @@
                 <div class="expense-view-wide"><dt>Bill / Receipt</dt><dd>{% if entry.receipt %}<div class="expense-receipt-actions"><a class="expense-button expense-button-secondary" href="{% url 'accounts_expense_receipt' entry.pk %}" target="_blank" rel="noopener">View Receipt</a><a class="expense-button expense-button-secondary" href="{% url 'accounts_expense_receipt' entry.pk %}?download=1">Download</a></div>{% else %}No receipt attached{% endif %}</dd></div>
               </dl>
             </template>
-          </td></tr>{% empty %}<tr><td colspan="11"><div class="accounts-empty"><span class="accounts-empty-icon"><i data-lucide="wallet" aria-hidden="true"></i></span><h3>{% if has_filters %}No matching expense{% else %}No expense recorded yet{% endif %}</h3><p>{% if has_filters %}Try another search term.{% else %}Add your first entry using the Add Expense button.{% endif %}</p></div></td></tr>{% endfor %}</tbody>
+          </td></tr>{% empty %}<tr><td colspan="12"><div class="accounts-empty"><span class="accounts-empty-icon"><i data-lucide="wallet" aria-hidden="true"></i></span><h3>{% if has_filters %}No matching expense{% else %}No expense recorded yet{% endif %}</h3><p>{% if has_filters %}Try another search term.{% else %}Add your first entry using the Add Expense button.{% endif %}</p></div></td></tr>{% endfor %}</tbody>
         </table>
       </div>
       {% if page_obj.paginator.num_pages > 1 %}<nav class="expense-pagination" aria-label="Expense pages"><span class="accounts-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span><div>{% if page_obj.has_previous %}<a class="expense-button expense-button-secondary" data-expense-page href="?q={{ query|urlencode }}&amp;category={{ category_filter|urlencode }}&amp;status={{ payment_filter|urlencode }}&amp;period={{ period|urlencode }}&amp;date={{ selected_date|urlencode }}&amp;month={{ selected_month|urlencode }}&amp;start={{ from_date|urlencode }}&amp;end={{ to_date|urlencode }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}{% if page_obj.has_next %}<a class="expense-button expense-button-secondary" data-expense-page href="?q={{ query|urlencode }}&amp;category={{ category_filter|urlencode }}&amp;status={{ payment_filter|urlencode }}&amp;period={{ period|urlencode }}&amp;date={{ selected_date|urlencode }}&amp;month={{ selected_month|urlencode }}&amp;start={{ from_date|urlencode }}&amp;end={{ to_date|urlencode }}&amp;page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></nav>{% endif %}
