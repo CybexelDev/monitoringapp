@@ -15211,12 +15211,41 @@ def admin_announcements(request):
             "unread_count": unread,
         })
 
-    recipients = MonitoringUser.objects.filter(
-        Q(job_Position__iexact="Team Lead")
-        | Q(job_Position__iexact="Team Member")
-    ).order_by("name", "pk")
+    recipients = MonitoringUser.objects.annotate(
+            announcement_role=Lower(Trim("job_Position"))
+        ).filter(
+            announcement_role__in=[
+                "team lead",
+                "team member",
+                "hr",
+                "hr_team",
+                "hr team"
+            ]
+        ).select_related(
+            "branch",
+            "department"
+        ).order_by("name", "pk")
 
     if request.method == "POST":
+
+        def finish(message, ok=True):
+
+            if request.headers.get(
+                "X-Requested-With"
+            ) == "XMLHttpRequest":
+
+                return JsonResponse({
+                    "ok": ok,
+                    "message": message
+                }, status=200 if ok else 400)
+
+            if ok:
+                messages.success(request, message)
+            else:
+                messages.error(request, message)
+
+            return redirect("admin_announcements")
+
         action = request.POST.get("action", "")
         if action == "edit_announcement":
             try:
@@ -15239,8 +15268,9 @@ def admin_announcements(request):
 
             announcement.message = message
             announcement.save(update_fields=["message", "updated_at"])
-            messages.success(request, "Announcement updated successfully.")
-            return redirect("admin_announcements")
+            return finish(
+                "Announcement updated successfully."
+            )
         if action != "create_announcement":
             messages.error(request, "Invalid announcement action.")
             return redirect("admin_announcements")
@@ -15248,28 +15278,89 @@ def admin_announcements(request):
         if not message:
             messages.error(request, "Please enter an announcement message.")
             return redirect("admin_announcements")
-        send_to = request.POST.get("send_to", "team")
-        if send_to == "leads":
-            recipients = recipients.filter(job_Position__iexact="Team Lead")
-        elif send_to == "team":
+        send_to = request.POST.get("send_to", "")
+
+        # ALL USERS
+        if send_to in {"team", "all"}:
             pass
-        elif send_to == "selected":
+
+        # TEAM LEADS ONLY
+        elif send_to == "leads":
+            recipients = recipients.filter(
+                announcement_role="team lead"
+            )
+
+        # HR ONLY
+        elif send_to == "hr":
+            recipients = recipients.filter(
+                announcement_role__in=[
+                    "hr", "hr_team", "hr team"
+                ]
+            )
+
+        # DEPARTMENT
+        elif send_to == "department":
+
             try:
-                ids = {int(value) for value in request.POST.getlist("recipient_ids")}
+                department_id = int(
+                    request.POST.get("department_id", "")
+                )
             except (ValueError, TypeError):
-                messages.error(request, "Select valid recipients.")
+                messages.error(
+                    request, "Select a valid department."
+                )
                 return redirect("admin_announcements")
+
+            if not Department.objects.filter(
+                pk=department_id
+            ).exists():
+                messages.error(
+                    request, "Department not found."
+                )
+                return redirect("admin_announcements")
+
+            recipients = recipients.filter(
+                department_id=department_id
+            )
+
+        # SPECIFIC RECIPIENTS
+        elif send_to == "selected":
+
+            try:
+                ids = {
+                    int(value)
+                    for value in request.POST.getlist(
+                        "recipient_ids"
+                    )
+                }
+
+            except (ValueError, TypeError):
+                messages.error(
+                    request, "Select valid recipients."
+                )
+                return redirect("admin_announcements")
+
             recipients = recipients.filter(pk__in=ids)
+
             if not ids or recipients.count() != len(ids):
-                messages.error(request, "Select valid Team Leads or Team Members.")
+                messages.error(
+                    request, "Select valid recipients."
+                )
                 return redirect("admin_announcements")
+
         else:
-            messages.error(request, "Invalid recipient option.")
+            messages.error(
+                request, "Invalid recipient option."
+            )
             return redirect("admin_announcements")
+
         recipients = list(recipients)
         if not recipients:
-            messages.error(request, "Select at least one Team Lead or Team Member.")
-            return redirect("admin_announcements")
+            return finish(
+                "No eligible recipients found.",
+                ok=False
+            )
+
         sender = {"admin_created_by": owner["auth_owner"]} if "auth_owner" in owner else {"created_by": owner["management_owner"]}
         with transaction.atomic():
             announcement = Announcement.objects.create(title="Admin Announcement", message=message,
@@ -15279,8 +15370,9 @@ def admin_announcements(request):
             ])
         from .notification_signals import queue_announcement_recipient_notifications
         queue_announcement_recipient_notifications(announcement.pk)
-        messages.success(request, "Announcement sent successfully.")
-        return redirect("admin_announcements")
+        return finish(
+            f"Announcement sent successfully to {len(recipients)} recipient(s)."
+        )
     branches = Branch.objects.order_by(
         "-is_head_office", "name"
     )
@@ -15437,6 +15529,7 @@ def admin_announcements(request):
     response = render(request, "admin_panel/admin_announcements.html", {
         "announcements": own_announcements,
         "team_members": recipients,
+        "departments": Department.objects.order_by("name"),
         "lead_announcements": lead_announcements,
         "master_announcements": master_announcements,
         "lead_unread_count": lead_unread_count,
@@ -17743,7 +17836,10 @@ def _hr_received_announcement_rows(hr):
     ).filter(
         Q(announcement__is_master_admin_announcement=True)
         | Q(announcement__is_admin_announcement=True)
-    )   
+        | Q(
+            announcement__created_by__job_Position__iexact="Team Lead"
+        )
+    )
 
 @never_cache
 @require_http_methods(["GET", "POST", "DELETE"])
@@ -17836,6 +17932,11 @@ def hr_announcements(request):
         "announcement__created_by",
         "announcement__admin_created_by"
     ).order_by("-announcement__created_at", "-pk")
+    team_lead_received = received.filter(
+        announcement__is_admin_announcement=False,
+        announcement__is_master_admin_announcement=False,
+        announcement__created_by__job_Position__iexact="Team Lead"
+    )
 
     admin_received = received.filter(
         announcement__is_admin_announcement=True,
@@ -17849,6 +17950,7 @@ def hr_announcements(request):
     incoming_tabs = []
 
     for key, label, icon, queryset in [
+        ("lead", "Team Lead", "users", team_lead_received),
         ("admin", "Admin", "shield", admin_received),
         ("master", "Master Admin", "shield-check", master_admin_received),
     ]:
