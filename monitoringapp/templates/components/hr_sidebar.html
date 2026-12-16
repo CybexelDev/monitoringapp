@@ -113,8 +113,30 @@
 
 </a>
 
-        <a href="{% url 'hr_profile' %}" class="sidebar-item {% if active_route == 'hr_profile' %}active{% endif %}">
-            <span class="sidebar-icon"><i data-lucide="user-round" aria-hidden="true"></i></span><span>Profile</span></a>
+<a href="{% url 'hr_profile' %}"
+   class="sidebar-item {% if active_route == 'hr_profile' %}active{% endif %}">
+
+    <span class="sidebar-icon hr-profile-avatar">
+
+        {% if logged_in_user.profile_image %}
+
+            <img src="{{ logged_in_user.profile_image.url }}"
+                 id="hrSidebarProfileImage"
+                 alt="Profile photo">
+
+        {% else %}
+
+            <i data-lucide="user-round"
+               aria-hidden="true"></i>
+
+        {% endif %}
+
+    </span>
+
+    <span>Profile</span>
+
+</a>
+
     </nav>
    <div class="sidebar-bottom">
     <hr class="admin-logout-divider" aria-hidden="true">
@@ -222,6 +244,28 @@ body.admin-workspace #sidebar .sidebar-item > span:last-child { min-width: 0; ov
 #sidebar #hrNotificationBadge[hidden] {
     display: none !important;
 }
+/* HR SIDEBAR PROFILE IMAGE */
+
+#sidebar .hr-profile-avatar {
+    width: 25px;
+    min-width: 25px;
+    height: 25px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    overflow: hidden;
+}
+
+#sidebar .hr-profile-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+    display: block;
+    border: 1px solid rgba(167, 139, 250, .4);
+}
 </style>
 <script>
 (function () {
@@ -277,7 +321,21 @@ body.admin-workspace #sidebar .sidebar-item > span:last-child { min-width: 0; ov
 
                 if (!response.ok || response.redirected) return;
 
-                const data = await response.json();
+               const contentType =
+    response.headers.get('content-type') || '';
+
+if (!contentType.includes('application/json')) {
+
+    console.error(
+        'Expected JSON response:',
+        response.url,
+        response.status
+    );
+
+    return;
+}
+
+const data = await response.json(); 
 
                 if (!data.ok) return;
 
@@ -440,8 +498,21 @@ body.admin-workspace #sidebar .sidebar-item > span:last-child { min-width: 0; ov
                     return;
                 }
 
-                const data = await response.json();
+const contentType =
+    response.headers.get('content-type') || '';
 
+if (!contentType.includes('application/json')) {
+
+    console.error(
+        'Expected JSON response:',
+        response.url,
+        response.status
+    );
+
+    return;
+}
+
+const data = await response.json();
                 if (data.ok) {
                     updateCounts(data);
                 }
