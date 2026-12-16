@@ -18302,14 +18302,45 @@ def _hr_meet_gate(request):
 
 
 def _hr_meet_people(scope):
-    """Team Leads + Team Members. Kochi (head office) HR -> all branches; others -> own branch."""
-    people = User.objects.filter(
-        Q(job_Position__iexact="Team Lead") | Q(job_Position__iexact="Team Member")
-    ).select_related("department", "branch")
-    if not scope["head"]:
-        people = people.filter(branch=scope["branch"])
-    return people.order_by("name", "pk")
 
+    roles = (
+        Q(job_Position__iexact="Team Lead")
+        | Q(job_Position__iexact="Team Member")
+    )
+
+    people = User.objects.annotate(
+        meeting_role=Lower(Trim("job_Position"))
+    )
+
+    # Head Office HR can invite other HR users.
+    if scope["head"]:
+        roles |= Q(
+            meeting_role__in=[
+                "hr",
+                "hr_team",
+                "hr team"
+            ]
+        )
+
+    people = people.filter(
+        roles,
+        status__iexact="active"
+    ).select_related(
+        "department",
+        "branch"
+    )
+
+    # Other branch HR: own branch only.
+    if not scope["head"]:
+        people = people.filter(
+            branch=scope["branch"]
+        )
+
+    return people.order_by(
+        "branch__name",
+        "name",
+        "pk"
+    )
 
 def _hr_meet_notify(meeting, hr, edited=False):
     title = ("Meeting updated: " if edited else "Meeting scheduled: ") + meeting.purpose
@@ -18323,6 +18354,22 @@ def _hr_meet_notify(meeting, hr, edited=False):
     )
     for user in meeting.participants.all():
         role = (user.job_Position or "").strip().lower().replace("_", " ")
+        if role in {"hr", "hr team"}:
+
+            _create_hr_notification(
+                recipient=user,
+                kind="meeting",
+                title=title,
+                message=(
+                    f"{meeting.purpose}\n"
+                    f"{meeting.date:%d %b %Y} "
+                    f"at {meeting.time:%I:%M %p}"
+                ),
+                url=reverse("hr_google_meet"),
+            )
+
+            continue
+
         if role not in {"team lead", "team member"}:
             continue
         TeamLeadNotification.objects.update_or_create(
@@ -18338,8 +18385,14 @@ def hr_google_meet(request):
     hr, scope, denied = _hr_meet_gate(request)
     if denied:
         return denied
-    eligible = _hr_meet_people(scope)
+    eligible = _hr_meet_people(scope).exclude(
+        pk=hr.pk
+    )
 
+    team_people = eligible.filter(
+        Q(job_Position__iexact="Team Lead")
+        | Q(job_Position__iexact="Team Member")
+    )
     def fail(message, status=400):
         return JsonResponse({"ok": False, "message": message}, status=status)
 
@@ -18361,31 +18414,95 @@ def hr_google_meet(request):
         if not _master_meet_link(link):
             return fail("Enter a valid https://meet.google.com/... meeting link.")
 
-        mode = request.POST.get("participant_type", "all")
+        mode = request.POST.get(
+            "participant_type", ""
+        )
+
+        # All Team Leads & Team Members
         if mode == "all":
+
+            employees = list(team_people)
+
+        # All HR, Team Leads & Team Members
+        elif mode == "all_with_hr":
+
+            if not scope["head"]:
+                return fail(
+                    "Head Office access required.",
+                    403
+                )
+
             employees = list(eligible)
+
+        # Team Leads Only
         elif mode == "leads":
-            employees = list(eligible.filter(job_Position__iexact="Team Lead"))
+
+            employees = list(
+                team_people.filter(
+                    job_Position__iexact="Team Lead"
+                )
+            )
+
+        # Department Wise
         elif mode == "department":
+
             try:
-                department = int(request.POST.get("department_id", ""))
+                department = int(
+                    request.POST.get(
+                        "department_id", ""
+                    )
+                )
+
             except (TypeError, ValueError):
-                return fail("Choose a valid department.")
-            if not Department.objects.filter(pk=department).exists():
-                return fail("Choose a valid department.")
-            employees = list(eligible.filter(department_id=department))
+                return fail(
+                    "Choose a valid department."
+                )
+
+            employees = list(
+                team_people.filter(
+                    department_id=department
+                )
+            )
+
+        # Selected Participants
         elif mode == "selected":
+
             try:
-                ids = set(map(int, request.POST.getlist("participants")))
+                ids = set(
+                    map(
+                        int,
+                        request.POST.getlist(
+                            "participants"
+                        )
+                    )
+                )
+
             except (TypeError, ValueError):
-                return fail("Choose valid participants.")
-            employees = list(eligible.filter(pk__in=ids))
-            if any(i <= 0 for i in ids) or len(employees) != len(ids):
-                return fail("A selected participant is no longer available.")
+                return fail(
+                    "Choose valid participants."
+                )
+
+            employees = list(
+                eligible.filter(pk__in=ids)
+            )
+
+            if (
+                any(i <= 0 for i in ids)
+                or len(employees) != len(ids)
+            ):
+                return fail(
+                    "A selected participant is unavailable or outside your branch."
+                )
+
         else:
-            return fail("Invalid participant selection.")
+            return fail(
+                "Invalid participant selection."
+            )
+
         if not employees:
-            return fail("Choose at least one participant.")
+            return fail(
+                "Choose at least one participant."
+            )
 
         scheduled = timezone.make_aware(datetime.combine(date, time), timezone.get_current_timezone())
         if action == "create_meeting" and scheduled <= timezone.now():
@@ -18448,8 +18565,13 @@ def hr_google_meet(request):
         "current_user": hr, "hr_active": "google_meet",
         "is_head": scope["head"], "branch_name": scope["branch"].name,
         "meetings": meetings, "team_members": list(eligible),
-        "departments": Department.objects.order_by("name"),
-    })
+        "departments": Department.objects.filter(
+            pk__in=team_people.values_list(
+                "department_id",
+                flat=True
+            )
+        ).order_by("name"),   
+          })
 
 
 @never_cache
