@@ -175,6 +175,144 @@
  .income-dialog :is(.income-form-footer,.income-dialog-footer),#incomeDeleteDialog .income-dialog-footer{padding:16px 17px!important;}
  .income-dialog .income-field :is(input,textarea),.income-dialog .finance-select-toggle{font-size:16px;}
 }
+/* INCOME TABLE - ALIGNMENT & RESPONSIVE */
+
+#accountsIncomePage .accounts-table-scroll {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: auto;
+    box-sizing: border-box;
+    overscroll-behavior: contain;
+}
+
+#accountsIncomePage .income-table {
+    width: 100%;
+    min-width: 1260px;
+    table-layout: fixed;
+}
+
+/* TABLE DATA ALIGNMENT */
+
+#accountsIncomePage .income-table tbody td {
+    padding: 13px 15px;
+    vertical-align: middle;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+}
+
+/* DATE */
+
+#accountsIncomePage .income-table :is(th,td):nth-child(1) {
+    width: 110px;
+}
+
+/* CATEGORY & DESCRIPTION */
+
+#accountsIncomePage .income-table :is(th,td):nth-child(2) {
+    width: 250px;
+}
+
+/* PAYMENT */
+
+#accountsIncomePage .income-table :is(th,td):nth-child(3) {
+    width: 120px;
+}
+
+/* REFERENCE */
+
+#accountsIncomePage .income-table :is(th,td):nth-child(4) {
+    width: 140px;
+}
+
+/* RECORDED BY */
+
+#accountsIncomePage .income-table :is(th,td):nth-child(5) {
+    width: 150px;
+}
+
+/* BRANCH */
+
+#accountsIncomePage .income-table :is(th,td):nth-child(6) {
+    width: 130px;
+}
+
+#accountsIncomePage .income-table .finance-branch-cell {
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* AMOUNT */
+
+#accountsIncomePage .income-table :is(th,td):nth-child(7) {
+    width: 150px;
+}
+
+#accountsIncomePage .income-table .amount {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* DESCRIPTION */
+
+#accountsIncomePage .income-table .description-cell {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+#accountsIncomePage .income-table .description-cell p {
+    margin: 4px 0 0;
+    line-height: 1.6;
+}
+
+/* ACTION BUTTONS */
+
+#accountsIncomePage .income-table :is(th,td):last-child {
+    width: 210px;
+    text-align: center;
+}
+
+#accountsIncomePage .income-row-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+}
+
+#accountsIncomePage .income-row-actions > button {
+    flex-shrink: 0;
+}
+
+/* EMPTY TABLE */
+
+#accountsIncomePage .income-table tbody td[colspan] {
+    width: auto;
+    text-align: center;
+    padding: 30px 15px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+
+    #accountsIncomePage .accounts-panel {
+        min-width: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    #accountsIncomePage .accounts-table-scroll {
+        max-height: 60dvh;
+        overflow: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+}
 </style>
 <div id="accountsIncomePage">
   <div id="incomeFeedback" role="status" class="income-feedback" hidden></div>
@@ -200,8 +338,12 @@
       </form>
       {% if filter_error %}<div class="income-form-error" role="alert">{{ filter_error }}</div>{% endif %}
       <div class="accounts-table-scroll" tabindex="0" role="region" aria-label="Income entries, scroll to see all columns">
-        <table class="accounts-table income-table"><caption class="accounts-sr-only">Income ledger, most recent income dates first</caption><thead><tr><th scope="col">Date</th><th scope="col">Category / Description</th><th scope="col">Payment</th><th scope="col">Reference</th><th scope="col">Recorded By</th><th scope="col" class="amount">Amount</th><th scope="col" class="income-actions-heading">Actions</th></tr></thead>
-          <tbody>{% for entry in page_obj %}<tr><td class="nowrap">{{ entry.date|date:'d M Y' }}</td><td class="description-cell"><strong>{{ entry.category }}</strong><p>{{ entry.description }}</p></td><td class="nowrap">{{ entry.get_payment_method_display }}</td><td class="income-reference">{{ entry.reference|default:'—' }}</td><td>{{ entry.created_by.name|default:'—' }}</td><td class="amount">₹{{ entry.amount|floatformat:2 }}</td><td><div class="income-row-actions">
+        <table class="accounts-table income-table"><caption class="accounts-sr-only">Income ledger, most recent income dates first</caption><thead><tr><th scope="col">Date</th><th scope="col">Category / Description</th><th scope="col">Payment</th><th scope="col">Reference</th><th scope="col">Recorded By</th><th scope="col">Branch</th><th scope="col" class="amount">Amount</th><th scope="col" class="income-actions-heading">Actions</th></tr></thead>
+          <tbody>{% for entry in page_obj %}<tr><td class="nowrap">{{ entry.date|date:'d M Y' }}</td><td class="description-cell"><strong>{{ entry.category }}</strong><p>{{ entry.description }}</p></td><td class="nowrap">{{ entry.get_payment_method_display }}</td><td class="income-reference">{{ entry.reference|default:'—' }}</td><td>{{ entry.created_by.name|default:'—' }}</td>
+
+<td class="finance-branch-cell">
+    {{ entry.branch.name|default:"Not assigned" }}
+</td><td class="amount">₹{{ entry.amount|floatformat:2 }}</td><td><div class="income-row-actions">
             <button type="button" class="income-icon-button" data-income-view aria-label="View {{ entry.category }}" title="View income"><i data-lucide="eye" aria-hidden="true"></i></button>
             <button type="button" class="income-icon-button" data-income-edit="{% url 'accounts_income_edit' entry.pk %}" aria-label="Edit {{ entry.category }}" title="Edit income"><i data-lucide="pencil" aria-hidden="true"></i></button>
             <button type="button" class="income-icon-button" data-income-history="{% url 'accounts_income_history' entry.pk %}" aria-label="History of {{ entry.category }}" title="Edit history"><i data-lucide="history" aria-hidden="true"></i></button>
@@ -219,7 +361,7 @@
                 <div class="income-view-wide"><dt>Receipt / Proof</dt><dd>{% if entry.receipt %}<div class="income-receipt-actions"><a class="income-button income-button-secondary" href="{% url 'accounts_income_receipt' entry.pk %}" target="_blank" rel="noopener">View Receipt</a><a class="income-button income-button-secondary" href="{% url 'accounts_income_receipt' entry.pk %}?download=1">Download</a></div>{% else %}No receipt attached{% endif %}</dd></div>
               </dl>
             </template>
-          </td></tr>{% empty %}<tr><td colspan="7"><div class="accounts-empty"><span class="accounts-empty-icon"><i data-lucide="wallet" aria-hidden="true"></i></span><h3>{% if has_filters %}No matching income{% else %}No income recorded yet{% endif %}</h3><p>{% if has_filters %}Try another search term.{% else %}Add your first entry using the Add Income button.{% endif %}</p></div></td></tr>{% endfor %}</tbody>
+          </td></tr>{% empty %}<tr><td colspan="8"><div class="accounts-empty"><span class="accounts-empty-icon"><i data-lucide="wallet" aria-hidden="true"></i></span><h3>{% if has_filters %}No matching income{% else %}No income recorded yet{% endif %}</h3><p>{% if has_filters %}Try another search term.{% else %}Add your first entry using the Add Income button.{% endif %}</p></div></td></tr>{% endfor %}</tbody>
         </table>
       </div>
       {% if page_obj.paginator.num_pages > 1 %}<nav class="income-pagination" aria-label="Income pages"><span class="accounts-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span><div>{% if page_obj.has_previous %}<a class="income-button income-button-secondary" data-income-page href="?q={{ query|urlencode }}&amp;category={{ category_filter|urlencode }}&amp;period={{ period|urlencode }}&amp;date={{ selected_date|urlencode }}&amp;month={{ selected_month|urlencode }}&amp;start={{ from_date|urlencode }}&amp;end={{ to_date|urlencode }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}{% if page_obj.has_next %}<a class="income-button income-button-secondary" data-income-page href="?q={{ query|urlencode }}&amp;category={{ category_filter|urlencode }}&amp;period={{ period|urlencode }}&amp;date={{ selected_date|urlencode }}&amp;month={{ selected_month|urlencode }}&amp;start={{ from_date|urlencode }}&amp;end={{ to_date|urlencode }}&amp;page={{ page_obj.next_page_number }}">Next</a>{% endif %}</div></nav>{% endif %}
