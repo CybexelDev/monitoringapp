@@ -372,6 +372,8 @@ def admin_profile(request):
 
     if request.method == "POST":
         action = request.POST.get("action")
+        print("HR PROFILE ACTION:", action)
+        print("HR PROFILE FILES:", list(request.FILES.keys()))        
 
         # AJAX Profile Image Update
         if action == "edit_profile" and request.FILES.get("profile_image"):
@@ -19084,7 +19086,6 @@ def hr_google_meet_delete(request, pk):
         meeting.delete()
     return JsonResponse({"ok": True, "message": "Meeting removed from the portal."})
 
-
 @never_cache
 def hr_profile(request):
     current_user = _hr_user(request)
@@ -19095,26 +19096,59 @@ def hr_profile(request):
         )
 
     if request.method == "POST":
+
         action = request.POST.get("action")
 
-        if action == "edit_profile" and request.FILES.get("profile_image"):
-            image = request.FILES["profile_image"]
+        # PROFILE IMAGE UPLOAD
+        if action == "upload_profile_image":
 
-            if not image.content_type.startswith("image/"):
+            image = request.FILES.get("profile_image")
+
+            if not image:
+                return JsonResponse({
+                    "success": False,
+                    "error": "Please select a profile image."
+                }, status=400)
+
+            if not (image.content_type or "").startswith("image/"):
                 return JsonResponse({
                     "success": False,
                     "error": "Please upload a valid image."
                 }, status=400)
 
-            current_user.profile_image = image
-            current_user.save(update_fields=["profile_image"])
+            if image.size > 5 * 1024 * 1024:
+                return JsonResponse({
+                    "success": False,
+                    "error": "Image size must be below 5 MB."
+                }, status=400)
 
-            return JsonResponse({
-                "success": True,
-                "image_url": current_user.profile_image.url
-            })
+            try:
+                current_user.profile_image = image
 
+                current_user.save(
+                    update_fields=["profile_image"]
+                )
+
+                return JsonResponse({
+                    "success": True,
+                    "image_url": current_user.profile_image.url
+                })
+
+            except Exception:
+                import logging
+
+                logging.getLogger(__name__).exception(
+                    "HR profile image upload failed"
+                )
+
+                return JsonResponse({
+                    "success": False,
+                    "error": "Unable to save profile image."
+                }, status=500)
+
+        # EDIT PROFILE DETAILS
         elif action == "edit_profile":
+
             name = request.POST.get("name", "").strip()
             email = request.POST.get("email", "").strip()
             phone = request.POST.get("phone", "").strip()
@@ -19129,6 +19163,7 @@ def hr_profile(request):
             if User.objects.filter(email=email).exclude(
                 pk=current_user.pk
             ).exists():
+
                 messages.error(
                     request,
                     "This email address is already in use."
@@ -19150,6 +19185,7 @@ def hr_profile(request):
 
             return redirect("hr_profile")
 
+    # GET PROFILE PAGE
     response = render(
         request,
         "hr/hr_profile.html",
@@ -19166,7 +19202,6 @@ def hr_profile(request):
     response["Expires"] = "0"
 
     return response
-
 
 def _hr_task_denied(request, message="HR access required."):
     if request.headers.get("X-Requested-With") == "XMLHttpRequest":
