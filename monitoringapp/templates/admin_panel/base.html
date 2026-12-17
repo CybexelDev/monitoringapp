@@ -1864,6 +1864,39 @@ body.admin-workspace .dashboard-header h1 {
 body.admin-workspace .dashboard-header-content > div:first-child { min-width: 0; }
 body.admin-workspace .dashboard-header h1,
 body.admin-workspace .dashboard-header p { overflow-wrap: anywhere; }
+/* ADMIN TABLET & IPAD LAYOUT */
+
+@media (min-width: 769px) and (max-width: 1199px) {
+
+    body.admin-workspace #adminMain.main-area {
+        position: fixed !important;
+
+        top: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+
+        left: calc(
+            clamp(210px, 25vw, 270px) + 24px
+        ) !important;
+
+        width: auto !important;
+        max-width: none !important;
+        height: 100dvh !important;
+
+        margin: 0 !important;
+        padding: 12px 12px 12px 0 !important;
+
+        overflow: hidden;
+        box-sizing: border-box;
+    }
+
+    body.admin-workspace .dashboard-box {
+        min-width: 0;
+        width: 100%;
+        height: 100%;
+        max-height: 100%;
+    }
+}
 @media (max-width: 768px) {
     body.admin-workspace .glass-sidebar {
         top: 10px;
@@ -1871,10 +1904,32 @@ body.admin-workspace .dashboard-header p { overflow-wrap: anywhere; }
         bottom: 10px;
         width: min(82vw, 300px);
     }
-    body.admin-workspace .main-area {
-        left: 0 !important;
-        padding: 10px !important;
-    }
+body.admin-workspace #adminMain.main-area {
+    position: fixed !important;
+    inset: 0 !important;
+
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100dvh !important;
+
+    margin: 0 !important;
+    padding: 64px 8px 8px !important;
+
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+body.admin-workspace:not(.admin-menu-open)
+#adminMenuButton.mobile-menu-button {
+    top: 12px;
+    left: 12px;
+    right: auto;
+}
+
+body.admin-workspace .dashboard-header-content
+> div:first-child {
+    padding-right: 0;
+}
     body.admin-workspace .dashboard-box {
         height: 100% !important;
         max-height: 100% !important;
@@ -1888,8 +1943,10 @@ body.admin-workspace .dashboard-header p { overflow-wrap: anywhere; }
     body.admin-workspace .dashboard-content { padding: 20px 0 !important; }
 }
 @media (max-width: 480px) {
-    body.admin-workspace .main-area { padding: 8px !important; }
-    body.admin-workspace .dashboard-box { padding: 10px; }
+body.admin-workspace #adminMain.main-area {
+    padding: 64px 8px 8px !important;
+}    
+body.admin-workspace .dashboard-box { padding: 10px; }
     body.admin-workspace .dashboard-content { padding: 16px 0 !important; }
 }
   </style>

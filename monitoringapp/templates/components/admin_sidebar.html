@@ -42,19 +42,7 @@
             <span class="sidebar-icon"><i data-lucide="chart-no-axes-combined" aria-hidden="true"></i></span>
             <span>Reports</span>
         </a>
-        <a href="{% url 'admin_department_requests' %}"
-   class="sidebar-item {% if active_route == 'admin_department_requests' %}active{% endif %}"
-   {% if active_route == 'admin_department_requests' %}
-   aria-current="page"
-   {% endif %}>
 
-    <span class="sidebar-icon">
-        <i data-lucide="file-text" aria-hidden="true"></i>
-    </span>
-
-    <span>Department Requests</span>
-
-</a>
         <a href="{% url 'admin_leave_history' %}" class="sidebar-item {% if request.resolver_match.url_name == 'admin_leave_history' %}active{% endif %}">
     <span class="sidebar-icon"><i data-lucide="calendar-check" aria-hidden="true"></i></span><span>Leave History</span></a>
         <a href="{% url 'admin_department_requests' %}"
@@ -183,6 +171,74 @@ body.admin-workspace #sidebar .sidebar-nav {
 body.admin-workspace #sidebar .sidebar-nav::-webkit-scrollbar { display: none; width: 0; height: 0; }
 body.admin-workspace #sidebar .sidebar-item { min-width: 0; }
 body.admin-workspace #sidebar .sidebar-item > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+/* TABLET & IPAD SIDEBAR */
+
+@media (min-width: 769px) and (max-width: 1199px) {
+
+    body.admin-workspace #sidebar {
+        position: fixed !important;
+
+        top: 12px !important;
+        left: 8px !important;
+        bottom: 12px !important;
+
+        width: clamp(210px, 25vw, 270px) !important;
+        max-width: none !important;
+
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+
+        display: flex !important;
+        flex-direction: column;
+
+        padding: 10px 8px !important;
+
+        visibility: visible !important;
+        transform: none !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+
+        border-radius: 24px;
+        z-index: 1000 !important;
+    }
+
+    body.admin-workspace #adminMenuButton {
+        display: none !important;
+    }
+
+    body.admin-workspace #adminSidebarOverlay {
+        display: none !important;
+        opacity: 0 !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+    }
+
+    body.admin-workspace #sidebar .sidebar-nav {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    body.admin-workspace #sidebar .sidebar-item {
+        min-height: 44px;
+        padding: 10px 12px;
+        font-size: 12px;
+        gap: 10px;
+    }
+
+    body.admin-workspace #sidebar .sidebar-profile,
+    body.admin-workspace #sidebar .sidebar-bottom {
+        flex-shrink: 0;
+    }
+
+    body.admin-workspace #sidebar .admin-windows-alerts-bottom {
+        width: 100%;
+        min-width: 0;
+        margin-top: 12px;
+    }
+}
 @media (max-width: 768px) {
     body.admin-workspace #sidebar {
         width: min(250px, calc(100vw - 24px));
