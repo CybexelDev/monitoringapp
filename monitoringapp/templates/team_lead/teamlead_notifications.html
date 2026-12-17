@@ -372,18 +372,28 @@ body.tl-notifications-page :is(
 
     /* Remove old sidebar spacing */
 
-    body.tl-notifications-page main.notification-main {
-        position: fixed !important;
-        inset: 0 !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        height: 100dvh !important;
-        margin: 0 !important;
-        padding: 68px 12px 12px !important;
-        overflow: hidden;
-        box-sizing: border-box;
-        z-index: 1;
-    }
+body.tl-notifications-page main.notification-main {
+    position: fixed !important;
+
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+
+    left: calc(
+        clamp(210px, 25vw, 270px) + 24px
+    ) !important;
+
+    width: auto !important;
+    max-width: none !important;
+    height: 100dvh !important;
+
+    margin: 0 !important;
+    padding: 12px 12px 12px 0 !important;
+
+    overflow: hidden;
+    box-sizing: border-box;
+    z-index: 1;
+}
 
     .tl-notifications-page .notification-shell {
         width: 100%;
@@ -491,10 +501,14 @@ body.tl-notifications-page :is(
 
 @media (max-width: 768px) {
 
-    body.tl-notifications-page main.notification-main {
-        padding: 64px 8px 8px !important;
-    }
-
+body.tl-notifications-page main.notification-main {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100dvh !important;
+    padding: 64px 8px 8px !important;
+}
     .tl-notifications-page .notification-shell {
         padding: 10px;
         border-radius: 18px;

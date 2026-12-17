@@ -108,7 +108,7 @@
             font-weight: 650;
             cursor: pointer;
             text-decoration: none;
-            transition: ****background**** .2s, border-color .2s
+            transition: background .2s, border-color .2s;
         }
         .reminder-btn:hover {
             background: rgba(139, 92, 246, .15);
@@ -164,7 +164,7 @@
             font: inherit;
             font-size: 12px;
             cursor: pointer;
-            transition: ****background**** .2s, border-color .2s
+            transition: background .2s, border-color .2s;
         }
         .reminder-main .day:hover {
             border-color: rgba(139, 92, 246, .30);
@@ -1337,19 +1337,28 @@ body.tl-reminders-page :is(
 @media (max-width: 1199px) {
 
     /* Remove old sidebar spacing */
+body.tl-reminders-page main.reminder-main {
+    position: fixed !important;
 
-    body.tl-reminders-page main.reminder-main {
-        position: fixed !important;
-        inset: 0 !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        height: 100dvh !important;
-        margin: 0 !important;
-        padding: 68px 12px 12px !important;
-        overflow: hidden;
-        box-sizing: border-box;
-        z-index: 1;
-    }
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+
+    left: calc(
+        clamp(210px, 25vw, 270px) + 24px
+    ) !important;
+
+    width: auto !important;
+    max-width: none !important;
+    height: 100dvh !important;
+
+    margin: 0 !important;
+    padding: 12px 12px 12px 0 !important;
+
+    overflow: hidden;
+    box-sizing: border-box;
+    z-index: 1;
+}
 
     body.tl-reminders-page .reminder-shell {
         width: 100%;
@@ -1472,10 +1481,14 @@ body.tl-reminders-page :is(
 
 @media (max-width: 768px) {
 
-    body.tl-reminders-page main.reminder-main {
-        padding: 64px 8px 8px !important;
-    }
-
+body.tl-reminders-page main.reminder-main {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100dvh !important;
+    padding: 64px 8px 8px !important;
+}
     body.tl-reminders-page .reminder-shell {
         padding: 10px;
         border-radius: 18px;

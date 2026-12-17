@@ -2303,49 +2303,29 @@ body.tl-announcements-page .announcement-tab-count {
 ============================================= */
 
 @media (max-width: 1199px) {
+/* Main content beside sidebar */
 
-    /* Sidebar */
-    body.tl-announcements-page .glass-sidebar {
-        position: fixed;
-        top: 10px;
-        left: 10px;
-        bottom: 10px;
-        width: 250px;
-        max-width: calc(100vw - 20px);
-        transform: translateX(-120%) !important;
-        transition: transform 0.3s ease;
-        z-index: 1000;
-    }
+body.tl-announcements-page .main-area {
+    position: fixed !important;
 
-    body.tl-announcements-page .glass-sidebar.open {
-        transform: translateX(0) !important;
-    }
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
 
-    /* Hamburger menu */
-    body.tl-announcements-page .mobile-menu-button {
-        display: flex !important;
-        align-items: center;
-        justify-content: center;
-        position: fixed;
-        top: 22px;
-        left: 22px;
-        width: 42px;
-        height: 42px;
-        z-index: 1100;
-    }
+    left: calc(
+        clamp(210px, 25vw, 270px) + 24px
+    ) !important;
 
-    /* Main content */
-    body.tl-announcements-page .main-area {
-        position: fixed;
-        inset: 0 !important;
-        width: 100% !important;
-        height: 100dvh;
-        margin: 0 !important;
-        padding: 12px;
-        overflow: hidden;
-        box-sizing: border-box;
-    }
+    width: auto !important;
+    max-width: none !important;
+    height: 100dvh !important;
 
+    margin: 0 !important;
+    padding: 12px 12px 12px 0;
+
+    overflow: hidden;
+    box-sizing: border-box;
+}
     body.tl-announcements-page .dashboard-box {
         width: 100%;
         height: 100%;
@@ -2360,7 +2340,7 @@ body.tl-announcements-page .announcement-tab-count {
     /* Header */
     body.tl-announcements-page .dashboard-header {
         min-height: auto;
-        padding: 58px 22px 24px;
+        padding: 24px 22px;
     }
 
     body.tl-announcements-page .dashboard-header-content {
@@ -2387,7 +2367,7 @@ body.tl-announcements-page .announcement-tab-count {
     /* Announcement tabs */
     body.tl-announcements-page .announcement-tabs {
         display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 8px;
         width: 100%;
     }
@@ -2466,7 +2446,9 @@ body.tl-announcements-page .announcement-tab-count {
 @media (max-width: 768px) {
 
     body.tl-announcements-page .main-area {
-        padding: 8px;
+        inset: 0 !important;
+        width: 100% !important;
+        padding: 8px !important;
     }
 
     body.tl-announcements-page .dashboard-box {
@@ -2745,21 +2727,6 @@ body.tl-announcements-page .announcement-tab-count {
 
 
 <body class="tl-announcements-page">
-
-
-    <!-- =========================================================
-         MOBILE MENU
-    ========================================================= -->
-
-    <button
-        class="mobile-menu-button"
-        type="button"
-        aria-label="Open menu"
-    >
-
-        <i data-lucide="menu"></i>
-
-    </button>
 
 
     <!-- =========================================================
@@ -3712,53 +3679,15 @@ body.tl-announcements-page .announcement-tab-count {
         /* =========================================================
            INITIALIZE
         ========================================================= */
+document.addEventListener("DOMContentLoaded", function () {
 
-        document.addEventListener(
-            "DOMContentLoaded",
-            function () {
+    if (window.lucide) {
+        lucide.createIcons();
+    }
 
-                if (window.lucide) {
+    toggleAnnouncementRecipients();
 
-                    lucide.createIcons();
-
-                }
-
-
-                const sidebar =
-                    document.getElementById("sidebar");
-
-
-                const menuButton =
-                    document.querySelector(
-                        ".mobile-menu-button"
-                    );
-
-
-                if (
-                    sidebar &&
-                    menuButton
-                ) {
-
-                    menuButton.addEventListener(
-                        "click",
-                        function () {
-
-                            sidebar.classList.toggle(
-                                "open"
-                            );
-
-                        }
-                    );
-
-                }
-
-
-                toggleAnnouncementRecipients();
-
-            }
-        );
-
-
+});
         /* =========================================================
            RECIPIENT SELECT
         ========================================================= */

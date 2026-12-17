@@ -739,17 +739,27 @@ body.tl-profile-page :is(
 
     /* Remove old sidebar spacing */
 
-    body.tl-profile-page main.main-area {
-        position: fixed !important;
-        inset: 0 !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        height: 100dvh !important;
-        margin: 0 !important;
-        padding: 68px 12px 12px !important;
-        box-sizing: border-box;
-        overflow: hidden;
-    }
+body.tl-profile-page main.main-area {
+    position: fixed !important;
+
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+
+    left: calc(
+        clamp(210px, 25vw, 270px) + 24px
+    ) !important;
+
+    width: auto !important;
+    max-width: none !important;
+    height: 100dvh !important;
+
+    margin: 0 !important;
+    padding: 12px 12px 12px 0 !important;
+
+    box-sizing: border-box;
+    overflow: hidden;
+}
 
     body.tl-profile-page .dashboard-box {
         width: 100%;
@@ -852,9 +862,14 @@ body.tl-profile-page :is(
 
 @media (max-width: 768px) {
 
-    body.tl-profile-page main.main-area {
-        padding: 64px 8px 8px !important;
-    }
+body.tl-profile-page main.main-area {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100dvh !important;
+    padding: 64px 8px 8px !important;
+}
 
     body.tl-profile-page .dashboard-box {
         padding: 10px;
@@ -1088,7 +1103,28 @@ body.tl-profile-page :is(
         height: 110px;
     }
 }    
-    
+    /* Smaller tablets */
+
+@media (min-width: 769px) and (max-width: 900px) {
+
+    .tl-profile-page .profile-main-card {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 18px;
+        gap: 20px;
+    }
+
+    .tl-profile-page .profile-image-section {
+        align-items: center;
+        padding: 10px 0 18px;
+        border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+
+    .tl-profile-page .profile-info-grid,
+    .tl-profile-page .profile-form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+}
     </style>
 
 </head>

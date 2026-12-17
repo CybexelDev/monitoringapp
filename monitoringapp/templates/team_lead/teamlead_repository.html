@@ -1355,16 +1355,27 @@ body.tl-repository-page :is(
 
     /* Remove old sidebar space */
 
-    body.tl-repository-page main.main-area {
-        position: fixed !important;
-        inset: 0 !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        height: 100dvh !important;
-        margin: 0 !important;
-        padding: 68px 12px 12px !important;
-        overflow: hidden;
-    }
+body.tl-repository-page main.main-area {
+    position: fixed !important;
+
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+
+    left: calc(
+        clamp(210px, 25vw, 270px) + 24px
+    ) !important;
+
+    width: auto !important;
+    max-width: none !important;
+    height: 100dvh !important;
+
+    margin: 0 !important;
+    padding: 12px 12px 12px 0 !important;
+
+    overflow: hidden;
+    box-sizing: border-box;
+}
 
     body.tl-repository-page .dashboard-box {
         width: 100% !important;
@@ -1506,9 +1517,14 @@ body.tl-repository-page :is(
 
 @media (max-width: 768px) {
 
-    body.tl-repository-page main.main-area {
-        padding: 64px 8px 8px !important;
-    }
+body.tl-repository-page main.main-area {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100dvh !important;
+    padding: 64px 8px 8px !important;
+}
 
     body.tl-repository-page .dashboard-box {
         padding: 10px;
@@ -1829,7 +1845,27 @@ body.tl-repository-page :is(
         font-size: 12px;
     }
 }
+/* Smaller tablets */
 
+@media (min-width: 769px) and (max-width: 900px) {
+
+    .tl-repository-page .resource-tab {
+        flex-direction: column;
+        justify-content: center;
+        gap: 6px;
+        min-height: 80px;
+        font-size: 11px;
+    }
+
+    .tl-repository-page .repository-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .tl-repository-page .repository-form-card {
+        padding: 18px;
+    }
+}
 
 /* SMALL MOBILE */
 

@@ -2286,51 +2286,198 @@ body.tl-reports-page .table-wrapper {
 }
 </style>
 <style>
-/* TABLET & MOBILE RESPONSIVE */
+/* ==========================================
+   TEAM LEAD REPORTS - IPAD & MOBILE
+========================================== */
 
-@media (max-width: 1199px) {
+/* IPAD & TABLET */
 
-    body.tl-reports-page .glass-sidebar {
-        position: fixed;
-        top: 10px;
-        left: 10px;
-        bottom: 10px;
-        width: 250px;
-        max-width: calc(100vw - 20px);
-        transform: translateX(-120%);
-        transition: transform 0.3s ease;
-        z-index: 1000;
-    }
-
-    body.tl-reports-page .glass-sidebar.open {
-        transform: translateX(0);
-    }
-
-    body.tl-reports-page .mobile-menu-button {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        top: 22px;
-        left: 22px;
-        z-index: 1100;
-    }
+@media (min-width: 769px) and (max-width: 1199px) {
 
     body.tl-reports-page .main-area {
-        left: 0;
-        right: 0;
-        top: 0;
-        bottom: 0;
-        width: 100%;
-        height: 100dvh;
-        padding: 12px;
+        position: fixed !important;
+        top: 0 !important;
+        right: 0 !important;
+        bottom: 0 !important;
+
+        left: calc(
+            clamp(210px, 25vw, 270px) + 24px
+        ) !important;
+
+        width: auto !important;
+        max-width: none !important;
+        height: 100dvh !important;
+
+        margin: 0 !important;
+        padding: 12px 12px 12px 0 !important;
+
+        box-sizing: border-box;
+        overflow: hidden;
     }
 
     body.tl-reports-page .dashboard-box {
         width: 100%;
         height: 100%;
-        padding: 12px;
+        min-width: 0;
+        padding: 14px;
         overflow-y: auto;
         overflow-x: hidden;
+    }
+
+    /* Header */
+
+    body.tl-reports-page .dashboard-header {
+        padding: 24px 20px;
+        min-height: auto;
+    }
+
+    body.tl-reports-page .dashboard-header h1 {
+        font-size: clamp(26px, 3.2vw, 36px);
+        line-height: 1.2;
+    }
+
+    body.tl-reports-page .dashboard-header-content {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    body.tl-reports-page .dashboard-content {
+        padding: 20px 0;
+    }
+
+    /* My Reports / Team Members Reports */
+
+    body.tl-reports-page .report-role-tabs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    body.tl-reports-page .report-role-tab {
+        min-height: 44px;
+        font-size: 12px;
+        padding: 8px;
+    }
+
+    /* Report toolbar */
+
+    body.tl-reports-page .report-toolbar {
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        padding: 14px;
+    }
+
+    body.tl-reports-page .report-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+        gap: 10px;
+    }
+
+    /* Monthly Excel */
+
+    body.tl-reports-page .monthly-export-form {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-column: 1 / -1;
+        width: 100%;
+        min-width: 0;
+        gap: 10px;
+    }
+
+    /* Date and Month Picker */
+
+    body.tl-reports-page .report-date-picker {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        flex: none;
+    }
+
+    body.tl-reports-page .report-date-picker .custom-date-input {
+        width: 100%;
+        height: 42px;
+        min-height: 42px;
+    }
+
+    /* Filter and Reset */
+
+    body.tl-reports-page .filter-area {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr;
+        width: 100%;
+        gap: 10px;
+    }
+
+    body.tl-reports-page .filter-area .report-date-picker {
+        grid-column: auto;
+    }
+
+    /* Button alignment */
+
+    body.tl-reports-page .report-toolbar .glass-button {
+        width: 100%;
+        min-width: 0;
+        height: 42px;
+        min-height: 42px;
+        flex: none;
+        padding: 0 8px;
+        box-sizing: border-box;
+    }
+
+    /* Table horizontal scroll */
+
+    body.tl-reports-page .table-wrapper {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    body.tl-reports-page .report-table {
+        min-width: 1050px;
+    }
+}
+
+
+/* SMALL TABLETS */
+
+@media (min-width: 769px) and (max-width: 900px) {
+
+    body.tl-reports-page .filter-area {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    body.tl-reports-page .filter-area .report-date-picker {
+        grid-column: 1 / -1;
+    }
+}
+
+
+/* MOBILE */
+
+@media (max-width: 768px) {
+
+    body.tl-reports-page .main-area {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100dvh !important;
+        margin: 0 !important;
+        padding: 8px !important;
+        overflow: hidden;
+        box-sizing: border-box;
+    }
+
+    body.tl-reports-page .dashboard-box {
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        padding: 10px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        border-radius: 18px;
     }
 
     body.tl-reports-page .dashboard-header {
@@ -2349,42 +2496,10 @@ body.tl-reports-page .table-wrapper {
         overflow-x: auto;
     }
 }
-
-/* TABLET TOOLBAR ALIGNMENT */
-
-@media (min-width: 769px) and (max-width: 1199px) {
-
-    body.tl-reports-page .report-actions {
-        display: grid;
-        grid-template-columns:
-            1fr 1fr 2.5fr;
-        gap: 10px;
-    }
-
-    body.tl-reports-page .monthly-export-form {
-        grid-column: auto;
-        grid-template-columns: 1.3fr 1fr;
-    }
-
-    body.tl-reports-page .filter-area {
-        grid-template-columns: 2fr 1fr 1fr;
-        gap: 10px;
-    }
-
-    body.tl-reports-page .filter-area .report-date-picker {
-        grid-column: auto;
-    }
-
-    body.tl-reports-page .dashboard-header h1 {
-        font-size: 36px;
-    }
-}
 </style>
 </head>
 
 <body class="tl-reports-page">
-
-<button class="menu-toggle mobile-menu-button" type="button" aria-label="Open menu">☰</button>
 
 {% include "components/teamlead_sidebar.html" %}
 

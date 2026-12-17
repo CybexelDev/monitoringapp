@@ -2387,16 +2387,27 @@ body.tl-notepad-page :is(
 
     /* Remove old sidebar space */
 
-    body.tl-notepad-page main.main-area {
-        position: fixed !important;
-        inset: 0 !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        height: 100dvh !important;
-        margin: 0 !important;
-        padding: 68px 12px 12px !important;
-        overflow: hidden;
-    }
+body.tl-notepad-page main.main-area {
+    position: fixed !important;
+
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+
+    left: calc(
+        clamp(210px, 25vw, 270px) + 24px
+    ) !important;
+
+    width: auto !important;
+    max-width: none !important;
+    height: 100dvh !important;
+
+    margin: 0 !important;
+    padding: 12px 12px 12px 0 !important;
+
+    overflow: hidden;
+    box-sizing: border-box;
+}
 
     body.tl-notepad-page .dashboard-box {
         width: 100% !important;
@@ -2468,17 +2479,18 @@ body.tl-notepad-page :is(
 
     /* Search and sort */
 
-    .tl-notepad-page .note-search-tools {
-        display: grid;
-        grid-template-columns:
-            minmax(0, 2fr)
-            minmax(0, 1.2fr)
-            auto
-            auto;
-        align-items: center;
-        gap: 10px;
-        padding: 16px 16px 0;
-    }
+.tl-notepad-page .note-search-tools {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 10px;
+    padding: 16px 16px 0;
+}
+
+.tl-notepad-page .note-search-tools .tl-note-select {
+    width: 100%;
+    min-width: 0;
+}
 
     .tl-notepad-page .note-search-tools > * {
         min-width: 0;
@@ -2520,9 +2532,14 @@ body.tl-notepad-page :is(
 
 @media (max-width: 768px) {
 
-    body.tl-notepad-page main.main-area {
-        padding: 64px 8px 8px !important;
-    }
+body.tl-notepad-page main.main-area {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100dvh !important;
+    padding: 64px 8px 8px !important;
+}
 
     body.tl-notepad-page .dashboard-box {
         padding: 10px;
@@ -3594,7 +3611,9 @@ document.addEventListener("keydown", function (event) {
  const form=document.getElementById(id);let notified=false;
  form.addEventListener('invalid',event=>{if(notified)return;notified=true;window.showToast(event.target.validationMessage||'Check the note fields.', 'warning');setTimeout(()=>{notified=false;},0);},true);
 });
-{% if note_error %}window.showToast('{{ note_error|escapejs }}', 'error');{% endif %}
+{% if note_error %}
+window.showToast('{{ note_error|escapejs }}', 'error');
+{% endif %}
 </script>
 <style>
 /* Keep the existing bottom-right toast position on this page, including mobile. */

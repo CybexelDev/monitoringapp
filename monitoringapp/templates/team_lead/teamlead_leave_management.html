@@ -394,66 +394,28 @@ body.tl-leave-page .grid2 {
 @media (max-width: 1199px) {
 
     /* Sidebar */
-    body.tl-leave-page .glass-sidebar {
-        position: fixed;
-        top: 10px;
-        left: 10px;
-        bottom: 10px;
-        width: 250px;
-        max-width: calc(100vw - 20px);
-        padding-top: 58px;
-        transform: translateX(-120%) !important;
-        visibility: hidden;
-        transition: transform .3s ease;
-        z-index: 1000;
-    }
+/* Main content beside sidebar */
 
-    body.tl-leave-page .glass-sidebar.open {
-        transform: translateX(0) !important;
-        visibility: visible;
-    }
+body.tl-leave-page .main-area {
+    position: fixed !important;
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
 
-    body.tl-leave-page .sidebar-nav {
-        flex: 1;
-        min-height: 0;
-        overflow-y: auto;
-        overflow-x: hidden;
-    }
+    left: calc(
+        clamp(210px, 25vw, 270px) + 24px
+    ) !important;
 
-    body.tl-leave-page .sidebar-profile,
-    body.tl-leave-page .sidebar-bottom {
-        flex-shrink: 0;
-    }
+    width: auto !important;
+    max-width: none !important;
+    height: 100dvh !important;
 
-    /* Hamburger */
-    body.tl-leave-page .mobile-menu-button {
-        display: flex !important;
-        position: fixed;
-        top: 20px;
-        left: 20px;
-        width: 42px;
-        height: 42px;
-        align-items: center;
-        justify-content: center;
-        border: 1px solid rgba(255,255,255,.10);
-        border-radius: 13px;
-        background: rgba(25,20,32,.95);
-        color: #fff;
-        cursor: pointer;
-        z-index: 1100;
-    }
+    margin: 0 !important;
+    padding: 12px 12px 12px 0 !important;
 
-    /* Main area */
-    body.tl-leave-page .main-area {
-        position: fixed;
-        inset: 0 !important;
-        width: 100% !important;
-        height: 100dvh;
-        margin: 0 !important;
-        padding: 12px;
-        box-sizing: border-box;
-        overflow: hidden;
-    }
+    box-sizing: border-box;
+    overflow: hidden;
+}
 
     body.tl-leave-page .dashboard-box {
         width: 100%;
@@ -469,7 +431,7 @@ body.tl-leave-page .grid2 {
     /* Header */
     body.tl-leave-page .dashboard-header {
         min-height: auto;
-        padding: 58px 24px 24px;
+        padding: 24px;
     }
 
     body.tl-leave-page .dashboard-header-content {
@@ -525,10 +487,12 @@ body.tl-leave-page .grid2 {
 
 @media (max-width: 768px) {
 
-    body.tl-leave-page .main-area {
-        padding: 8px;
-    }
-
+body.tl-leave-page .main-area {
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100dvh !important;
+    padding: 8px !important;
+}
     body.tl-leave-page .dashboard-box {
         padding: 10px;
         border-radius: 20px;
@@ -727,7 +691,6 @@ body.tl-leave-page .grid2 {
 </head>
 
 <body class="tl-reports-page tl-leave-page">
-<button class="menu-toggle mobile-menu-button" type="button" aria-label="Open menu">☰</button>
 
     {% include "components/teamlead_sidebar.html" %}
 

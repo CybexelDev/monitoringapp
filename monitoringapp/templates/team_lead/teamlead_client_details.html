@@ -1340,62 +1340,28 @@
 
 @media (max-width: 1199px) {
 
-    /* Sidebar */
-    .glass-sidebar {
-        position: fixed;
-        top: 10px;
-        left: 10px;
-        bottom: 10px;
-        width: 250px;
-        max-width: calc(100vw - 20px);
-        padding-top: 58px;
-        transform: translateX(-120%) !important;
-        transition: transform 0.3s ease;
-        visibility: hidden;
-        z-index: 1000;
-    }
+    /* Main content beside sidebar */
 
-    .glass-sidebar.open {
-        transform: translateX(0) !important;
-        visibility: visible;
-    }
+main.main-area {
+    position: fixed !important;
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
 
-    .sidebar-nav {
-        flex: 1;
-        min-height: 0;
-        overflow-y: auto;
-        overflow-x: hidden;
-    }
+    left: calc(
+        clamp(210px, 25vw, 270px) + 24px
+    ) !important;
 
-    .sidebar-profile,
-    .sidebar-bottom {
-        flex-shrink: 0;
-    }
+    width: auto !important;
+    max-width: none !important;
+    height: 100dvh !important;
 
-    /* Hamburger menu */
-    .mobile-menu-button {
-        display: flex !important;
-        align-items: center;
-        justify-content: center;
-        position: fixed;
-        top: 20px;
-        left: 20px;
-        width: 42px;
-        height: 42px;
-        z-index: 1100;
-    }
+    margin: 0 !important;
+    padding: 12px 12px 12px 0 !important;
 
-    /* Full-width main content */
-    .main-area {
-        position: fixed;
-        inset: 0 !important;
-        width: 100% !important;
-        height: 100dvh;
-        margin: 0 !important;
-        padding: 12px;
-        overflow: hidden;
-        box-sizing: border-box;
-    }
+    overflow: hidden;
+    box-sizing: border-box;
+}
 
     .dashboard-box {
         width: 100%;
@@ -1409,7 +1375,7 @@
     /* Header */
     .dashboard-header {
         min-height: auto;
-        padding: 58px 24px 24px;
+        padding: 24px;
     }
 
     .dashboard-header-content {
@@ -1460,19 +1426,16 @@
         gap: 10px;
     }
 
-    /* Search and filters */
-    .client-filters {
-        grid-template-columns:
-            minmax(0, 2fr)
-            minmax(0, 1fr)
-            minmax(0, 1fr);
-        padding: 16px;
-        gap: 10px;
-    }
+/* Search and filters */
+.client-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 16px;
+    gap: 10px;
+}
 
-    .client-search-wrap {
-        grid-column: auto;
-    }
+.client-search-wrap {
+    grid-column: 1 / -1;
+}
 
     .client-filters > *,
     .client-search-wrap,
@@ -1523,10 +1486,11 @@
 
 @media (max-width: 768px) {
 
-    .main-area {
-        padding: 8px;
+    main.main-area {
+        inset: 0 !important;
+        width: 100% !important;
+        padding: 8px !important;
     }
-
     .dashboard-box {
         padding: 10px;
         border-radius: 20px;
@@ -1773,8 +1737,6 @@
 </head>
 
 <body>
-
-    <button class="menu-toggle mobile-menu-button" type="button" aria-label="Open menu">☰</button>
 
     {% include "components/teamlead_sidebar.html" %}
 
@@ -2292,29 +2254,29 @@
     <script src="{% static 'js/admin.js' %}"></script>
     <script src="{% static 'js/activity.js' %}"></script>
 
-    <!-- Sidebar toggle (mobile) -->
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-            const sidebar = document.getElementById("sidebar");
+<!-- Sidebar toggle (mobile) -->
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const sidebar = document.getElementById("sidebar");
 
-            document.querySelectorAll(".menu-toggle").forEach(function (button) {
-                button.addEventListener("click", function () {
-                    if (sidebar) sidebar.classList.toggle("open");
-                });
-            });
-
-            document.addEventListener("click", function (event) {
-                if (
-                    window.innerWidth <= 1199 &&
-                    sidebar && sidebar.classList.contains("open") &&
-                    !sidebar.contains(event.target) &&
-                    !event.target.closest(".menu-toggle")
-                ) {
-                    sidebar.classList.remove("open");
-                }
+        document.querySelectorAll(".menu-toggle").forEach(function (button) {
+            button.addEventListener("click", function () {
+                if (sidebar) sidebar.classList.toggle("open");
             });
         });
-    </script>
+
+        document.addEventListener("click", function (event) {
+            if (
+                window.innerWidth <= 1199 &&
+                sidebar && sidebar.classList.contains("open") &&
+                !sidebar.contains(event.target) &&
+                !event.target.closest(".menu-toggle")
+            ) {
+                sidebar.classList.remove("open");
+            }
+        });
+    });
+</script>
 
     <!-- Themed select dropdowns (UI only; original <select> values are kept) -->
     <script>
