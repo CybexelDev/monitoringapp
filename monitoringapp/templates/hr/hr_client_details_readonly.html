@@ -1,0 +1,1694 @@
+{% extends "hr/base.html" %}
+{% load static %}
+{% block title %}Client Details - HR{% endblock %}
+{% block page_class %}hr-client-page{% endblock %}
+{% block extra_css %}
+<style>
+.dashboard-box, .dashboard-content, .client-card { min-width: 0; }
+.dashboard-box {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 16px;
+            border-radius: 28px;
+            background: linear-gradient(145deg, rgba(17, 16, 24, 0.94), rgba(8, 9, 14, 0.96));
+            border: 1px solid rgba(255, 255, 255, 0.10);
+            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.035);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            scrollbar-width: thin;
+            scrollbar-color: rgba(151, 112, 235, 0.65) transparent;
+        }
+.dashboard-box::-webkit-scrollbar { width: 7px; }
+.dashboard-box::-webkit-scrollbar-track { background: transparent; }
+.dashboard-box::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #8b5cf6, #4f46e5);
+            border-radius: 20px;
+        }
+.dashboard-header {
+            position: relative;
+            min-height: 168px;
+            display: flex;
+            align-items: center;
+            padding: 30px 32px;
+            border-radius: 25px;
+            overflow: hidden;
+            background: linear-gradient(110deg, rgba(44, 32, 55, 0.62), rgba(18, 23, 31, 0.72), rgba(30, 31, 59, 0.62));
+            border: 1px solid rgba(255, 255, 255, 0.10);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        }
+.dashboard-header::before {
+            content: "";
+            position: absolute;
+            width: 260px;
+            height: 260px;
+            right: -100px;
+            top: -130px;
+            background: rgba(99, 102, 241, 0.13);
+            filter: blur(80px);
+            pointer-events: none;
+        }
+.dashboard-header-content {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 25px;
+        }
+.dashboard-eyebrow {
+            margin-bottom: 15px;
+            color: #a78bfa;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 3px;
+        }
+.dashboard-header h1 {
+            margin: 0;
+            font-size: clamp(34px, 4vw, 52px);
+            line-height: 1;
+            font-weight: 900;
+            letter-spacing: -2px;
+            background: linear-gradient(90deg, #ffffff 0%, #c4b5fd 45%, #67c8ff 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+.dashboard-header p {
+            margin: 18px 0 0;
+            max-width: 720px;
+            color: #96939e;
+            font-size: 14px;
+        }
+.client-hero-actions {
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 14px;
+        }
+.system-status {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 10px 18px;
+            border-radius: 30px;
+            color: #9ee7ba;
+            font-size: 12px;
+            background: rgba(52, 211, 153, 0.055);
+            border: 1px solid rgba(52, 211, 153, 0.17);
+        }
+.status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #4ade80;
+            box-shadow: 0 0 12px rgba(74, 222, 128, 0.75);
+        }
+.dashboard-content { padding: 28px 0 35px; }
+.client-add-btn,
+        .client-modal-submit {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 44px;
+            padding: 0 18px;
+            border: 1px solid rgba(167, 139, 250, 0.28);
+            border-radius: 12px;
+            color: #fff;
+            background: linear-gradient(135deg, #7138db, #5b36b6);
+            box-shadow: 0 12px 25px rgba(91, 54, 182, 0.22);
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: transform 0.18s ease, filter 0.18s ease;
+        }
+.client-add-btn:hover,
+        .client-modal-submit:hover {
+            filter: brightness(1.08);
+            transform: translateY(-1px);
+        }
+.client-add-btn svg { width: 17px; height: 17px; }
+.client-modal-submit:disabled { opacity: .6; cursor: wait; }
+.client-card {
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            border-radius: 22px;
+            background:
+                radial-gradient(circle at 92% 0%, rgba(113, 72, 190, 0.13), transparent 34%),
+                linear-gradient(145deg, rgba(24, 22, 35, 0.92), rgba(11, 11, 17, 0.96));
+            box-shadow: 0 20px 55px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.025);
+        }
+.client-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(120deg, rgba(124, 58, 237, 0.05), transparent 35%, rgba(59, 130, 246, 0.035));
+        }
+.client-card > * { position: relative; z-index: 1; }
+.client-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 28px;
+        }
+.client-summary-card { padding: 22px; }
+.client-summary-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+.client-summary-label {
+            color: rgba(226, 232, 240, 0.62);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+        }
+.client-summary-icon {
+            width: 44px;
+            height: 44px;
+            flex: 0 0 44px;
+            display: grid;
+            place-items: center;
+            border-radius: 14px;
+            color: #fff;
+            background: linear-gradient(135deg, #6d35d9, #8b5cf6);
+            border: 1px solid rgba(255, 255, 255, 0.13);
+            box-shadow: 0 10px 28px rgba(109, 53, 217, 0.22);
+        }
+.client-summary-card:nth-child(2) .client-summary-icon {
+            background: linear-gradient(135deg, #059669, #34d399);
+            box-shadow: 0 10px 28px rgba(5, 150, 105, 0.22);
+        }
+.client-summary-card:nth-child(3) .client-summary-icon {
+            background: linear-gradient(135deg, #e11d48, #fb7185);
+            box-shadow: 0 10px 28px rgba(225, 29, 72, 0.2);
+        }
+.client-summary-icon svg { width: 20px; height: 20px; }
+.client-summary-number {
+            margin-top: 18px;
+            font-size: 32px;
+            line-height: 1;
+            font-weight: 900;
+            letter-spacing: -1px;
+            color: #fff;
+        }
+.client-summary-description {
+            margin-top: 10px;
+            color: rgba(226, 232, 240, 0.46);
+            font-size: 11px;
+        }
+.client-list-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            padding: 24px 26px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        }
+.client-list-header > div { min-width: 0; }
+.section-eyebrow {
+            display: block;
+            margin-bottom: 7px;
+            color: #a78bfa;
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 2.5px;
+        }
+.client-list-heading {
+            margin: 0;
+            color: #fff;
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+.client-list-caption {
+            margin: 6px 0 0;
+            color: rgba(226, 232, 240, 0.56);
+            font-size: 13px;
+        }
+.client-count {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 42px;
+            padding: 0 15px;
+            border-radius: 12px;
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            background: rgba(255, 255, 255, 0.045);
+        }
+.client-filters {
+            display: grid;
+            grid-template-columns: minmax(220px, 1.7fr) repeat(2, minmax(160px, .8fr));
+            gap: 14px;
+            padding: 18px 26px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+.client-search-wrap { position: relative; }
+.client-search-wrap svg {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 16px;
+            color: #c4b5fd;
+            pointer-events: none;
+        }
+.client-search,
+        .client-form-field input,
+        .client-form-field textarea,
+        .client-edit-field input,
+        .client-edit-field textarea {
+            width: 100%;
+            border: 1px solid rgba(167, 139, 250, .20);
+            border-radius: 12px;
+            outline: none;
+            background: #0c0b13;
+            color: #f2effa;
+            font-family: inherit;
+            font-size: 13px;
+            transition: border-color .18s ease, box-shadow .18s ease;
+        }
+.client-search,
+        .client-form-field input,
+        .client-edit-field input {
+            height: 44px;
+            min-height: 44px;
+            padding: 0 14px;
+        }
+.client-search { padding-left: 40px; }
+.client-form-field textarea,
+        .client-edit-field textarea {
+            min-height: 92px;
+            padding: 12px 14px;
+            line-height: 1.55;
+            resize: vertical;
+        }
+.client-search::placeholder,
+        .client-form-field input::placeholder,
+        .client-form-field textarea::placeholder { color: #8f899e; }
+.client-search:hover,
+        .client-form-field input:hover,
+        .client-form-field textarea:hover,
+        .client-edit-field input:hover,
+        .client-edit-field textarea:hover { border-color: rgba(167, 139, 250, .48); }
+.client-search:focus,
+        .client-form-field input:focus,
+        .client-form-field textarea:focus,
+        .client-edit-field input:focus,
+        .client-edit-field textarea:focus {
+            border-color: #a78bfa;
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, .12);
+        }
+.cx-select { position: relative; width: 100%; min-width: 0; }
+.cx-select-native {
+            position: absolute !important;
+            width: 1px !important;
+            height: 1px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            opacity: 0 !important;
+            pointer-events: none;
+            clip-path: inset(50%);
+        }
+.cx-select-button {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            width: 100%;
+            height: 44px;
+            min-height: 44px;
+            padding: 0 14px;
+            border: 1px solid rgba(167, 139, 250, .20);
+            border-radius: 12px;
+            background: #0c0b13;
+            color: #f2effa;
+            font: inherit;
+            font-size: 13px;
+            text-align: left;
+            cursor: pointer;
+            transition: border-color .18s, box-shadow .18s;
+        }
+.cx-select-button > span:first-child {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+.cx-select-button:hover { border-color: rgba(167, 139, 250, .48); }
+.cx-select-button:focus-visible,
+        .cx-select-button[aria-expanded="true"] {
+            outline: none;
+            border-color: #a78bfa;
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, .12);
+        }
+.cx-select-button[aria-invalid="true"] { border-color: #fb7185; }
+.cx-select-button.is-placeholder { color: #8f899e; }
+.cx-select-arrow {
+            display: block;
+            width: 8px;
+            height: 8px;
+            flex: 0 0 8px;
+            margin: -4px 3px 0 0;
+            border-right: 1.8px solid #c4b5fd;
+            border-bottom: 1.8px solid #c4b5fd;
+            transform: rotate(45deg);
+        }
+.cx-select-button[aria-expanded="true"] .cx-select-arrow {
+            transform: rotate(225deg);
+            margin-top: 4px;
+        }
+.cx-select-options {
+            position: fixed;
+            z-index: 100010;
+            box-sizing: border-box;
+            padding: 8px;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            border: 1px solid rgba(255, 255, 255, .13);
+            border-radius: 14px;
+            background:
+                radial-gradient(circle at 90% 0%, rgba(96, 165, 250, .13), transparent 32%),
+                radial-gradient(circle at 0% 0%, rgba(139, 92, 246, .20), transparent 38%),
+                rgba(12, 11, 20, .98);
+            box-shadow: 0 20px 45px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .06);
+            scrollbar-width: thin;
+            scrollbar-color: rgba(139, 92, 246, .5) transparent;
+        }
+.cx-select-options[hidden] { display: none !important; }
+.cx-select-option {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            min-height: 40px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            color: #eeebf5;
+            font-size: 14px;
+            line-height: 1.4;
+            cursor: pointer;
+        }
+.cx-select-option:hover,
+        .cx-select-option.is-focused { background: rgba(139, 92, 246, .12); color: #fff; }
+.cx-select-option[aria-selected="true"] {
+            background: rgba(139, 92, 246, .18);
+            color: #ede9fe;
+            font-weight: 500;
+        }
+.cx-select-option[aria-disabled="true"] { opacity: .4; cursor: not-allowed; }
+.client-table-wrap {
+            width: 100%;
+            max-height: min(65dvh, 650px);
+            overflow: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(139, 92, 246, 0.45) transparent;
+        }
+.client-table-wrap::-webkit-scrollbar { height: 5px; width: 6px; }
+.client-table-wrap::-webkit-scrollbar-thumb { background: rgba(139, 92, 246, 0.45); border-radius: 20px; }
+.client-table {
+            width: 100%;
+            min-width: 980px;
+            border-collapse: separate;
+            border-spacing: 0;
+            text-align: left;
+        }
+.client-table th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            padding: 14px 16px;
+            text-align: left;
+            white-space: nowrap;
+            color: rgba(196, 181, 253, 0.62);
+            background: #211a32;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+.client-table td {
+            padding: 15px 16px;
+            vertical-align: middle;
+            overflow-wrap: anywhere;
+            color: rgba(241, 245, 249, 0.78);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+            font-size: 12px;
+        }
+.client-table th:last-child,
+        .client-table td:last-child { text-align: center; }
+.client-table tbody tr {
+            background: rgba(255, 255, 255, 0.008);
+            transition: background 0.18s ease;
+        }
+.client-table tbody tr:hover { background: rgba(124, 58, 237, 0.055); }
+.client-table tbody tr:last-child td { border-bottom: 0; }
+.client-name { color: #fff; font-weight: 750; font-size: 12px; }
+.client-company { margin-top: 5px; color: rgba(226, 232, 240, 0.46); font-size: 10px; }
+.client-branch {
+            display: inline-flex;
+            align-items: center;
+            min-height: 25px;
+            padding: 0 10px;
+            border-radius: 999px;
+            color: #c4b5fd;
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            background: rgba(139, 92, 246, 0.08);
+            font-size: 10px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+.client-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            min-height: 25px;
+            padding: 0 10px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            background: rgba(255, 255, 255, 0.04);
+            font-size: 10px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+.client-status::before {
+            content: "";
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+.client-status.active {
+            color: #86efac;
+            border-color: rgba(34, 197, 94, 0.23);
+            background: rgba(34, 197, 94, 0.08);
+        }
+.client-status.inactive {
+            color: #fca5a5;
+            border-color: rgba(239, 68, 68, 0.23);
+            background: rgba(239, 68, 68, 0.08);
+        }
+.client-actions {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: nowrap;
+            gap: 8px;
+        }
+.client-action-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            min-width: 32px;
+            height: 32px;
+            flex: 0 0 32px;
+            padding: 0;
+            border-radius: 9px;
+            cursor: pointer;
+            color: #c4b5fd;
+            border: 1px solid rgba(139, 92, 246, .30);
+            background: rgba(124, 58, 237, .10);
+            transition: all .18s ease;
+        }
+.client-action-btn svg { width: 14px; height: 14px; stroke-width: 2; }
+.client-action-btn:hover { transform: translateY(-1px); background: rgba(124, 58, 237, .20); }
+.client-action-btn[data-action="edit"] {
+            color: #93c5fd;
+            border-color: rgba(59, 130, 246, .30);
+            background: rgba(37, 99, 235, .10);
+        }
+.client-action-btn[data-action="edit"]:hover { background: rgba(37, 99, 235, .20); }
+.client-action-btn.delete {
+            color: #fb7185;
+            border-color: rgba(244, 63, 94, .28);
+            background: rgba(225, 29, 72, .08);
+        }
+.client-action-btn.delete:hover { background: rgba(225, 29, 72, .18); }
+.client-action-btn:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
+.client-action-btn:disabled { opacity: .5; cursor: wait; }
+.client-empty {
+            padding: 55px 20px !important;
+            text-align: center !important;
+            color: rgba(226, 232, 240, 0.46) !important;
+            font-size: 12px;
+        }
+.client-empty svg {
+            width: 34px;
+            height: 34px;
+            color: #8b5cf6;
+            margin: 0 auto 12px;
+        }
+.client-empty strong {
+            display: block;
+            color: #e9e0f7;
+            font-size: 13px;
+            margin-bottom: 6px;
+        }
+.client-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 10000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow: hidden;
+            background: rgba(12, 8, 24, .72);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+.client-modal.show { display: flex; }
+.client-modal-box {
+            position: relative;
+            width: min(900px, 100%);
+            max-width: calc(100vw - 24px);
+            max-height: min(90dvh, 780px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, .13);
+            border-radius: 20px;
+            background:
+                radial-gradient(circle at 90% 0%, rgba(96, 165, 250, .13), transparent 32%),
+                radial-gradient(circle at 0% 0%, rgba(139, 92, 246, .20), transparent 38%),
+                rgba(12, 11, 20, .98);
+            box-shadow: 0 30px 90px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .06);
+        }
+.client-modal-box > form {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 0;
+        }
+.client-modal-header {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 20px 24px;
+            border-bottom: 1px solid rgba(255, 255, 255, .08);
+        }
+.client-modal-title {
+            margin: 0;
+            color: #fff;
+            font-size: 18px;
+            font-weight: 800;
+        }
+.client-modal-close {
+            width: 35px;
+            height: 35px;
+            flex: 0 0 35px;
+            display: grid;
+            place-items: center;
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            border-radius: 10px;
+            color: rgba(255, 255, 255, 0.75);
+            background: rgba(255, 255, 255, 0.045);
+            cursor: pointer;
+            transition: .18s ease;
+        }
+.client-modal-close:hover { color: #fff; background: rgba(255, 255, 255, 0.09); }
+.client-modal-close svg { width: 16px; height: 16px; }
+.client-modal-body {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            overflow-wrap: anywhere;
+            padding: 24px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(139, 92, 246, .5) transparent;
+        }
+.client-modal-body::-webkit-scrollbar,
+        .client-edit-grid::-webkit-scrollbar { width: 7px; }
+.client-modal-body::-webkit-scrollbar-thumb,
+        .client-edit-grid::-webkit-scrollbar-thumb { background: rgba(139, 92, 246, .5); border-radius: 8px; }
+.client-modal-footer {
+            flex: 0 0 auto;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            padding: 17px 24px;
+            border-top: 1px solid rgba(255, 255, 255, .08);
+        }
+.client-modal-cancel {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+            padding: 0 18px;
+            border: 1px solid rgba(255, 255, 255, .10);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, .045);
+            color: rgba(255, 255, 255, .82);
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: .18s ease;
+        }
+.client-modal-cancel:hover {
+            color: #fff;
+            background: rgba(139, 92, 246, .13);
+            border-color: rgba(139, 92, 246, .32);
+        }
+.client-form-grid,
+        .client-edit-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            column-gap: 22px;
+            row-gap: 20px;
+            align-items: start;
+        }
+.client-edit-grid {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 24px;
+        }
+.client-form-field,
+        .client-edit-field {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+        }
+.client-form-field.full,
+        .client-edit-field.full { grid-column: 1 / -1; }
+.client-form-field label,
+        .client-edit-field label {
+            min-height: 18px;
+            margin: 0 0 8px;
+            color: rgba(244, 244, 245, 0.82);
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 18px;
+            letter-spacing: 0.01em;
+        }
+.client-view-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+.client-view-field {
+            min-width: 0;
+            padding: 14px 15px;
+            border: 1px solid rgba(255, 255, 255, .10);
+            border-radius: 13px;
+            background: rgba(12, 11, 19, .72);
+        }
+.client-view-field.full { grid-column: 1 / -1; }
+.client-view-field label {
+            display: block;
+            margin-bottom: 7px;
+            color: rgba(196, 181, 253, 0.58);
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 0.10em;
+            text-transform: uppercase;
+        }
+.client-view-field div {
+            color: rgba(248, 250, 252, 0.90);
+            font-size: 12px;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+            white-space: pre-wrap;
+        }
+.client-delete-box {
+            width: min(540px, 100%);
+            border-radius: 22px;
+            background: #0d0b14;
+            border: 1px solid rgba(167, 139, 250, .25);
+            box-shadow: 0 30px 90px rgba(0, 0, 0, .65);
+        }
+.client-delete-header {
+            display: flex;
+            align-items: center;
+            gap: 17px;
+            padding: 23px 27px;
+            background: linear-gradient(110deg, #281b40 0%, #191525 65%, #171e2d 100%);
+            border-bottom: 1px solid rgba(255, 255, 255, .08);
+        }
+.client-delete-icon {
+            width: 60px;
+            height: 60px;
+            flex: 0 0 60px;
+            display: grid;
+            place-items: center;
+            border-radius: 18px;
+            color: #d2baff;
+            background: rgba(124, 58, 237, .20);
+            border: 1px solid rgba(167, 139, 250, .25);
+        }
+.client-delete-icon svg { width: 25px; height: 25px; }
+.client-delete-heading { flex: 1; min-width: 0; }
+.client-delete-eyebrow {
+            display: block;
+            margin-bottom: 8px;
+            color: #b68cff;
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: 2px;
+        }
+.client-delete-heading h2 {
+            margin: 0;
+            color: #f8f5ff;
+            font-size: 23px;
+            font-weight: 800;
+        }
+.client-delete-heading p {
+            margin: 5px 0 0;
+            color: #9991a8;
+            font-size: 12px;
+        }
+.client-delete-box .client-modal-close {
+            width: 46px;
+            height: 46px;
+            flex: 0 0 46px;
+            border: 2px solid #a78bfa;
+            border-radius: 14px;
+            color: #c4b5fd;
+            background: rgba(255, 255, 255, .035);
+        }
+.client-delete-box .client-modal-body {
+            min-height: 110px;
+            padding: 28px 32px;
+            background: #0d0b14;
+        }
+.client-delete-message {
+            margin: 0;
+            color: #f1edf8;
+            font-size: 14px;
+            overflow-wrap: anywhere;
+        }
+.client-delete-message strong { color: #c5a7f5; }
+.client-delete-warning {
+            margin: 13px 0 0;
+            color: #958ba4;
+            font-size: 12px;
+        }
+.client-delete-box .client-modal-footer {
+            padding: 19px 32px 23px;
+            gap: 12px;
+            background: #0d0b14;
+        }
+#confirmDeleteClient {
+            min-height: 46px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #8747d9, #6330ae);
+            border: 1px solid rgba(196, 181, 253, .25);
+            box-shadow: none;
+        }
+#confirmDeleteClient:hover { background: linear-gradient(135deg, #9858eb, #7540c5); }
+@media (max-width: 1100px) {.dashboard-header { padding: 26px; }
+.dashboard-header h1 { font-size: 42px; }}
+@media (max-width: 900px) {.client-filters { grid-template-columns: 1fr 1fr; }
+.client-search-wrap { grid-column: 1 / -1; }}
+@media (max-width: 768px) {.dashboard-box { padding: 12px; border-radius: 22px; }
+.dashboard-header { min-height: auto; padding: 25px 20px; border-radius: 20px; }
+.dashboard-header-content { flex-direction: column; align-items: flex-start; }
+.client-hero-actions { align-items: stretch; width: 100%; }
+.dashboard-header h1 { font-size: 34px; letter-spacing: -1px; }
+.dashboard-header p { font-size: 12px; line-height: 1.6; }
+.system-status { align-self: flex-start; }
+.dashboard-content { padding: 25px 2px; }
+.client-summary-grid { grid-template-columns: 1fr; gap: 12px; }
+.client-list-header { padding: 18px; flex-wrap: wrap; }
+.client-table { min-width: 820px; }
+.client-table th, .client-table td { padding: 12px 10px; }
+.client-action-btn { width: 42px; min-width: 42px; height: 42px; flex-basis: 42px; }
+.client-action-btn svg { width: 19px; height: 19px; }}
+@media (max-width: 640px) {.client-filters { grid-template-columns: 1fr; padding: 14px; }
+.client-search-wrap { grid-column: auto; }
+.client-modal { padding: 10px; }
+.client-modal-box { max-height: calc(100dvh - 24px); border-radius: 18px; }
+.client-modal-header, .client-modal-body, .client-modal-footer { padding: 16px; }
+.client-edit-grid { padding: 16px; }
+.client-form-grid, .client-edit-grid, .client-view-grid {
+                grid-template-columns: minmax(0, 1fr);
+                row-gap: 17px;
+            }
+.client-form-field.full, .client-edit-field.full, .client-view-field.full { grid-column: auto; }
+.client-search, .client-form-field input, .client-form-field textarea,
+            .client-edit-field input, .client-edit-field textarea, .cx-select-button { font-size: 16px; }
+.client-form-field input, .client-edit-field input, .cx-select-button, .client-search {
+                height: 46px;
+                min-height: 46px;
+            }
+.cx-select-option { min-height: 44px; font-size: 16px; }
+.client-add-btn { width: 100%; }
+.client-delete-header { padding: 22px; gap: 14px; }
+.client-delete-icon { width: 52px; height: 52px; flex-basis: 52px; }
+.client-delete-heading h2 { font-size: 21px; }
+.client-delete-box .client-modal-close { width: 40px; height: 40px; flex-basis: 40px; }
+.client-delete-box .client-modal-body { padding: 24px; }
+.client-delete-box .client-modal-footer { padding: 18px 24px; }}
+@media (max-width: 480px) {.dashboard-header h1 { font-size: 28px; }
+.dashboard-header { padding: 22px 17px; }}
+.client-list-tools {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+.client-list-tools .client-count { min-height: 44px; }
+@media (max-width: 900px) {.client-list-header { flex-wrap: wrap; }}
+@media (max-width: 640px) {.client-list-header { padding: 16px; }
+.client-list-tools { width: 100%; justify-content: space-between; }
+.client-list-tools .client-add-btn { flex: 1 1 auto; width: auto; }
+.client-delete-box .client-modal-footer,
+            .client-modal-footer { flex-wrap: wrap; }
+.client-modal-footer .client-modal-cancel,
+            .client-modal-footer .client-modal-submit { flex: 1 1 140px; }}
+@media (max-width: 1199px) {.dashboard-box {
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        padding: 14px;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+.dashboard-header {
+        min-height: auto;
+        padding: 24px;
+    }
+.dashboard-header-content {
+        flex-wrap: wrap;
+        gap: 14px;
+    }
+.dashboard-header-content > div {
+        min-width: 0;
+    }
+.dashboard-header h1 {
+        font-size: clamp(26px, 4vw, 38px);
+        line-height: 1.15;
+        letter-spacing: -1px;
+    }
+.dashboard-content {
+        padding: 22px 0;
+    }
+.client-summary-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+.client-summary-card {
+        min-width: 0;
+        padding: 18px;
+    }
+.client-summary-top {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+.client-list-header {
+        padding: 20px;
+        flex-wrap: wrap;
+        gap: 14px;
+    }
+.client-list-tools {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+.client-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 16px;
+    gap: 10px;
+}
+.client-search-wrap {
+    grid-column: 1 / -1;
+}
+.client-filters > *,
+    .client-search-wrap,
+    .cx-select {
+        min-width: 0;
+        max-width: 100%;
+    }
+.client-table-wrap {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        overflow: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+.client-table {
+        min-width: 900px;
+    }
+.client-table th,
+    .client-table td {
+        padding: 12px;
+    }
+.client-modal {
+        padding: 12px;
+    }
+.client-modal-box {
+        max-width: 100%;
+        max-height: calc(100dvh - 24px);
+    }
+.client-modal-body,
+    .client-edit-grid {
+        min-height: 0;
+        overflow-y: auto;
+    }}
+@media (max-width: 768px) {.dashboard-box {
+        padding: 10px;
+        border-radius: 20px;
+    }
+.dashboard-header {
+        padding: 56px 16px 20px;
+        border-radius: 18px;
+    }
+.dashboard-header-content {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+.dashboard-header h1 {
+        font-size: clamp(24px, 6vw, 32px);
+    }
+.dashboard-eyebrow {
+        font-size: 9px;
+        letter-spacing: 1.5px;
+    }
+.dashboard-header p {
+        font-size: 12px;
+        line-height: 1.6;
+        margin-top: 12px;
+    }
+.client-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+.client-summary-card:last-child {
+        grid-column: 1 / -1;
+    }
+.client-summary-card {
+        padding: 15px;
+        border-radius: 16px;
+    }
+.client-summary-number {
+        font-size: 26px;
+        margin-top: 12px;
+    }
+.client-summary-icon {
+        width: 36px;
+        height: 36px;
+        flex-basis: 36px;
+        border-radius: 10px;
+    }
+.client-summary-label {
+        font-size: 11px;
+    }
+.client-list-header {
+        padding: 15px;
+        flex-direction: column;
+        align-items: stretch;
+    }
+.client-list-heading {
+        font-size: 19px;
+    }
+.client-list-caption {
+        font-size: 12px;
+    }
+.client-list-tools {
+        width: 100%;
+        display: grid;
+        grid-template-columns:
+            minmax(0, 1fr)
+            minmax(0, 1.5fr);
+        gap: 8px;
+    }
+.client-list-tools .client-count,
+    .client-list-tools .client-add-btn {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        justify-content: center;
+        padding: 8px;
+        font-size: 11px;
+    }
+.client-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding: 12px;
+        gap: 8px;
+    }
+.client-search-wrap {
+        grid-column: 1 / -1;
+    }
+.client-search,
+    .cx-select-button {
+        width: 100%;
+        min-height: 44px;
+        font-size: 16px;
+    }
+.client-table {
+        min-width: 850px;
+    }
+.client-table th,
+    .client-table td {
+        padding: 12px 10px;
+    }
+.client-action-btn {
+        width: 36px;
+        min-width: 36px;
+        height: 36px;
+        flex: 0 0 36px;
+    }
+.client-modal {
+        padding: 10px;
+    }
+.client-modal-box {
+        width: 100%;
+        max-width: 100%;
+        max-height: calc(100dvh - 20px);
+        border-radius: 16px;
+    }
+.client-modal-header,
+    .client-modal-body,
+    .client-modal-footer,
+    .client-edit-grid {
+        padding: 14px;
+    }
+.client-form-grid,
+    .client-edit-grid,
+    .client-view-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+.client-form-field input,
+    .client-form-field textarea,
+    .client-edit-field input,
+    .client-edit-field textarea {
+        width: 100%;
+        min-width: 0;
+        font-size: 16px;
+    }
+.client-modal-footer {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+.client-modal-footer button {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+        padding: 8px;
+        font-size: 12px;
+        white-space: normal;
+    }
+.client-modal-footer button:only-child {
+        grid-column: 1 / -1;
+    }
+.client-delete-header {
+        padding: 15px;
+        gap: 10px;
+    }
+.client-delete-icon {
+        width: 42px;
+        height: 42px;
+        flex-basis: 42px;
+    }
+.client-delete-heading h2 {
+        font-size: 18px;
+    }
+.client-delete-eyebrow {
+        font-size: 8px;
+        letter-spacing: 1px;
+    }
+.client-delete-box .client-modal-body,
+    .client-delete-box .client-modal-footer {
+        padding: 16px;
+    }}
+@media (max-width: 480px) {.client-summary-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+.client-summary-card:last-child {
+        grid-column: auto;
+    }}
+@media (max-width: 360px) {.client-filters,
+    .client-list-tools,
+    .client-modal-footer {
+        grid-template-columns: minmax(0, 1fr);
+    }
+.client-search-wrap {
+        grid-column: auto;
+    }}
+.client-owner { color: #a78bfa; font-size: 11px; margin-top: 5px; overflow-wrap: anywhere; }
+
+
+.client-row[hidden], #clientNoResults[hidden] { display: none !important; }
+.hr-client-toast { position: fixed; right: 20px; bottom: 20px; z-index: 99999; padding: 14px 18px; border: 1px solid #f87171; border-radius: 12px; color: #fff; background: #291823; max-width: calc(100vw - 40px); }
+.hr-client-toast[hidden] { display: none !important; }
+</style>
+{% endblock %}
+{% block content %}
+
+        <div class="dashboard-box">
+
+            <!-- Header -->
+            <section class="dashboard-header client-hero">
+                <div class="dashboard-header-content">
+                    <div>
+                        <div class="dashboard-eyebrow">CYBEXEL HR PANEL</div>
+                        <h1>CLIENT DETAILS</h1>
+                        <p>
+                            View client records, company information and project details. {% if is_head %}All branches{% else %}{{ branch_name }} branch{% endif %}.
+                        </p>
+                    </div>
+
+                    <div class="client-hero-actions">
+                        <div class="system-status">
+                            <span class="status-dot"></span>
+                            <span>System Online</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="dashboard-content">
+
+                <!-- Summary -->
+                <div class="client-summary-grid">
+
+                    <div class="client-card client-summary-card">
+                        <div class="client-summary-top">
+                            <span class="client-summary-label">Total Clients</span>
+                            <span class="client-summary-icon">
+                                <i data-lucide="building-2"></i>
+                            </span>
+                        </div>
+                        <div class="client-summary-number">{{ total_clients|default:0 }}</div>
+                        <div class="client-summary-description">Clients within your branch access</div>
+                    </div>
+
+                    <div class="client-card client-summary-card">
+                        <div class="client-summary-top">
+                            <span class="client-summary-label">Active Clients</span>
+                            <span class="client-summary-icon">
+                                <i data-lucide="user-check"></i>
+                            </span>
+                        </div>
+                        <div class="client-summary-number">{{ active_clients|default:0 }}</div>
+                        <div class="client-summary-description">Currently active clients</div>
+                    </div>
+
+                    <div class="client-card client-summary-card">
+                        <div class="client-summary-top">
+                            <span class="client-summary-label">Inactive Clients</span>
+                            <span class="client-summary-icon">
+                                <i data-lucide="user-x"></i>
+                            </span>
+                        </div>
+                        <div class="client-summary-number">{{ inactive_clients|default:0 }}</div>
+                        <div class="client-summary-description">Currently inactive clients</div>
+                    </div>
+
+                </div>
+
+                <!-- Client List -->
+                <section class="client-card client-list-card">
+
+                    <div class="client-list-header">
+                        <div>
+                            <span class="section-eyebrow">CLIENT WORKSPACE</span>
+                            <h2 class="client-list-heading">All Clients</h2>
+                            <p class="client-list-caption">
+                                View client information within your authorized branch scope
+                            </p>
+                        </div>
+                        <div class="client-list-tools">
+                            <span class="client-count">
+                                {{ total_clients|default:0 }} Clients
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Search and filters -->
+                    <div class="client-filters">
+
+                        <div class="client-search-wrap">
+                            <i data-lucide="search"></i>
+                            <input
+                                type="search"
+                                id="clientSearch"
+                                class="client-search"
+                                placeholder="Search client, company, contact or team lead..."
+                                autocomplete="off"
+                            >
+                        </div>
+
+                        <select id="branchFilter" class="client-select" aria-label="Filter by Team Lead branch">
+                            <option value="">All Team Lead Branches</option>
+                            {% for value, label in branch_choices %}
+                                <option value="{{ value }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+
+                        <select id="statusFilter" class="client-select" aria-label="Filter by status">
+                            <option value="">All Status</option>
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+
+                    </div>
+
+                    <!-- Table -->
+                    <div class="client-table-wrap">
+                        <table class="client-table">
+                            <thead>
+                                <tr>
+                                    <th>Client / Company</th>
+                                    <th>Contact Person</th>
+                                    <th>Email</th>
+                                    <th>Phone</th>
+                                    <th>Client Branch</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+
+                            <tbody
+                                id="clientTableBody"
+                                data-view-url-template="{% url 'hr_view_client' 0 %}"
+                            >
+                                {% for client in clients %}
+                                <tr
+                                    class="client-row"
+                                    data-search="{{ client.client_name|lower }} {{ client.company_name|lower }} {{ client.contact_person|lower }} {{ client.team_lead.name|lower }}"
+                                    data-branch="{{ client.team_lead.branch_id|default_if_none:'' }}"
+                                    data-status="{{ client.status }}"
+                                    data-id="{{ client.id }}"
+                                >
+                                    <td>
+                                        <div class="client-name">{{ client.client_name }}</div>
+                                        <div class="client-company">{{ client.company_name }}</div>
+                                        <div class="client-owner">Team Lead: {{ client.team_lead.name|default:"Not assigned" }} · {{ client.team_lead.branch.name|default:"No branch" }}</div>
+                                    </td>
+
+                                    <td>{{ client.contact_person }}</td>
+                                    <td>{{ client.email|default:"—" }}</td>
+                                    <td>{{ client.phone_number|default:"—" }}</td>
+
+                                    <td>
+                                        <span class="client-branch">
+                                            {{ client.get_branch_display }}
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <span class="client-status {{ client.status }}">
+                                            {{ client.get_status_display }}
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <div class="client-actions">
+                                            <button type="button"
+                                                class="client-action-btn"
+                                                title="View client"
+                                                aria-label="View client"
+                                                data-action="view">
+                                                <i data-lucide="eye"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7" class="client-empty">
+                                        <i data-lucide="building-2"></i>
+                                        <strong>No clients available</strong>
+                                        No client records are available within your access scope.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+
+                                <tr id="clientNoResults" hidden>
+                                    <td colspan="7" class="client-empty">
+                                        <i data-lucide="search-x"></i>
+                                        <strong>No matching clients found</strong>
+                                        Try changing your search or filters.
+                                    </td>
+                                </tr>
+
+                            </tbody>
+                        </table>
+                    </div>
+
+                </section>
+
+            </section>
+        </div>
+
+
+    <!-- View Client Modal -->
+    <div class="client-modal" id="clientViewModal" role="dialog" aria-modal="true" aria-labelledby="hrClientModalTitle">
+        <div class="client-modal-box">
+
+            <div class="client-modal-header">
+                <h2 class="client-modal-title" id="hrClientModalTitle">Client Details</h2>
+
+                <button type="button"
+                    class="client-modal-close"
+                    id="closeViewClientModal"
+                    aria-label="Close">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+
+            <div class="client-modal-body">
+                <div class="client-view-grid">
+                    <div class="client-view-field full">
+                        <label>Assigned Team Lead</label>
+                        <div data-view-field="team_lead_name">-</div>
+                        <label>Team Lead Branch</label>
+                        <div data-view-field="team_lead_branch">-</div>
+                    </div>
+
+
+                    <div class="client-view-field">
+                        <label>Client Name</label>
+                        <div data-view-field="client_name">—</div>
+                    </div>
+
+                    <div class="client-view-field">
+                        <label>Company Name</label>
+                        <div data-view-field="company_name">—</div>
+                    </div>
+
+                    <div class="client-view-field">
+                        <label>Contact Person</label>
+                        <div data-view-field="contact_person">—</div>
+                    </div>
+
+                    <div class="client-view-field">
+                        <label>Email Address</label>
+                        <div data-view-field="email">—</div>
+                    </div>
+
+                    <div class="client-view-field">
+                        <label>Phone Number</label>
+                        <div data-view-field="phone_number">—</div>
+                    </div>
+
+                    <div class="client-view-field">
+                        <label>Client Branch</label>
+                        <div data-view-field="branch_display">—</div>
+                    </div>
+
+                    <div class="client-view-field">
+                        <label>Client Status</label>
+                        <div data-view-field="status_display">—</div>
+                    </div>
+
+                    <div class="client-view-field full">
+                        <label>Address</label>
+                        <div data-view-field="address">—</div>
+                    </div>
+
+                    <div class="client-view-field full">
+                        <label>Project Details</label>
+                        <div data-view-field="project_details">—</div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="client-modal-footer">
+                <button type="button"
+                    class="client-modal-cancel"
+                    id="closeViewClientFooter">
+                    Close
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+<div id="hrClientToast" class="hr-client-toast" role="alert" hidden></div>
+{% endblock %}
+{% block extra_js %}
+    <!-- Themed select dropdowns (UI only; original <select> values are kept) -->
+    <script>
+        (() => {
+            let opened = null, serial = 0;
+
+            const close = () => {
+                if (!opened) return;
+                opened.list.hidden = true;
+                opened.button.setAttribute("aria-expanded", "false");
+                opened.button.removeAttribute("aria-activedescendant");
+                opened = null;
+            };
+
+            window.cxCloseSelects = close;
+
+            const position = () => {
+                if (!opened) return;
+                const r = opened.button.getBoundingClientRect(), list = opened.list;
+                if (!opened.button.isConnected || r.bottom < 0 || r.top > innerHeight) { close(); return; }
+                const below = innerHeight - r.bottom - 12, above = r.top - 12;
+                const up = below < 180 && above > below;
+                list.style.width = Math.min(r.width, innerWidth - 24) + "px";
+                list.style.left = Math.max(12, Math.min(r.left, innerWidth - r.width - 12)) + "px";
+                list.style.maxHeight = Math.max(60, Math.min(260, up ? above : below)) + "px";
+                list.style.top = up ? "auto" : r.bottom + 6 + "px";
+                list.style.bottom = up ? innerHeight - r.top + 6 + "px" : "auto";
+            };
+
+            window.initCxSelects = (root = document) => {
+                root.querySelectorAll("select.client-select").forEach(select => {
+                    if (select.dataset.themed) { select.dispatchEvent(new Event("cx-select-sync")); return; }
+                    select.dataset.themed = "1";
+
+                    const wrapper = document.createElement("div");
+                    wrapper.className = "cx-select";
+                    select.before(wrapper);
+                    wrapper.append(select);
+                    select.classList.add("cx-select-native");
+                    select.tabIndex = -1;
+
+                    const button = document.createElement("button");
+                    button.type = "button";
+                    button.className = "cx-select-button";
+                    const caption = document.createElement("span");
+                    const arrow = document.createElement("span");
+                    arrow.className = "cx-select-arrow";
+                    arrow.setAttribute("aria-hidden", "true");
+                    button.append(caption, arrow);
+                    wrapper.append(button);
+
+                    const list = document.createElement("div");
+                    list.className = "cx-select-options";
+                    list.id = "cxOptions" + (++serial);
+                    list.hidden = true;
+                    list.setAttribute("role", "listbox");
+                    document.body.append(list);
+
+                    const label = select.closest(".client-form-field, .client-edit-field")?.querySelector("label");
+                    const name = label?.textContent.trim() || select.getAttribute("aria-label") || "Choose an option";
+                    button.setAttribute("aria-haspopup", "listbox");
+                    button.setAttribute("aria-expanded", "false");
+                    button.setAttribute("aria-controls", list.id);
+                    list.setAttribute("aria-label", name);
+
+                    let active = select.selectedIndex, items = [], prefix = "", prefixTimer;
+
+                    function sync() {
+                        const selected = select.options[select.selectedIndex];
+                        caption.textContent = selected?.textContent.trim() || "Select an option";
+                        button.disabled = select.disabled;
+                        button.classList.toggle("is-placeholder", !select.value);
+                        button.setAttribute("aria-label", name + ": " + caption.textContent);
+                        if (select.validity.valid) button.removeAttribute("aria-invalid");
+                    }
+
+                    function highlight(index) {
+                        active = index;
+                        items.forEach((item, i) => item.classList.toggle("is-focused", i === active));
+                        if (items[active]) {
+                            button.setAttribute("aria-activedescendant", items[active].id);
+                            items[active].scrollIntoView({ block: "nearest" });
+                        }
+                    }
+
+                    function choose(index) {
+                        if (!select.options[index] || select.options[index].disabled) return;
+                        select.selectedIndex = index;
+                        select.dispatchEvent(new Event("input", { bubbles: true }));
+                        select.dispatchEvent(new Event("change", { bubbles: true }));
+                        sync();
+                        close();
+                        button.focus({ preventScroll: true });
+                    }
+
+                    function open() {
+                        close();
+                        list.replaceChildren();
+                        items = [...select.options].map((option, index) => {
+                            const item = document.createElement("div");
+                            item.className = "cx-select-option";
+                            item.id = list.id + "Option" + index;
+                            item.setAttribute("role", "option");
+                            item.setAttribute("aria-selected", String(option.selected));
+                            item.setAttribute("aria-disabled", String(option.disabled));
+                            const text = document.createElement("span");
+                            text.textContent = option.textContent.trim();
+                            item.append(text);
+                            if (option.selected) {
+                                const check = document.createElement("span");
+                                check.textContent = "✓";
+                                check.setAttribute("aria-hidden", "true");
+                                item.append(check);
+                            }
+                            item.addEventListener("pointerdown", event => event.preventDefault());
+                            item.addEventListener("click", () => choose(index));
+                            list.append(item);
+                            return item;
+                        });
+                        opened = { button, list };
+                        list.hidden = false;
+                        button.setAttribute("aria-expanded", "true");
+                        position();
+                        active = select.selectedIndex;
+                        if (active < 0 || select.options[active]?.disabled) {
+                            active = [...select.options].findIndex(option => !option.disabled);
+                        }
+                        highlight(active);
+                    }
+
+                    button.addEventListener("click", () => opened?.button === button ? close() : open());
+
+                    button.addEventListener("keydown", event => {
+                        if (event.key === "Escape") {
+                            if (opened?.button === button) { event.preventDefault(); event.stopPropagation(); close(); }
+                            return;
+                        }
+                        if (event.key === "Tab") { close(); return; }
+                        if (["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+                            event.preventDefault();
+                            if (opened?.button !== button) { open(); return; }
+                            const enabled = [...select.options].map((o, i) => o.disabled ? -1 : i).filter(i => i >= 0);
+                            let at = enabled.indexOf(active);
+                            if (event.key === "Home") at = 0;
+                            else if (event.key === "End") at = enabled.length - 1;
+                            else at = Math.max(0, Math.min(enabled.length - 1, at + (event.key === "ArrowDown" ? 1 : -1)));
+                            highlight(enabled[at]);
+                        } else if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            if (opened?.button === button) choose(active); else open();
+                        } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+                            event.preventDefault();
+                            if (opened?.button !== button) open();
+                            clearTimeout(prefixTimer);
+                            prefix += event.key.toLowerCase();
+                            prefixTimer = setTimeout(() => prefix = "", 700);
+                            const index = [...select.options].findIndex(o => !o.disabled && o.textContent.trim().toLowerCase().startsWith(prefix));
+                            if (index >= 0) highlight(index);
+                        }
+                    });
+
+                    select.addEventListener("change", sync);
+                    select.addEventListener("cx-select-sync", sync);
+                    select.addEventListener("invalid", event => {
+                        event.preventDefault();
+                        button.setAttribute("aria-invalid", "true");
+                        button.focus();
+                    });
+                    label?.addEventListener("click", event => { event.preventDefault(); button.focus(); });
+                    select.form?.addEventListener("reset", () => { close(); setTimeout(sync, 0); });
+                    sync();
+                });
+            };
+
+            document.addEventListener("pointerdown", event => {
+                if (opened && !opened.button.contains(event.target) && !opened.list.contains(event.target)) close();
+            });
+            document.addEventListener("scroll", position, true);
+            window.addEventListener("resize", position);
+            document.addEventListener("DOMContentLoaded", () => window.initCxSelects());
+        })();
+    </script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    window.lucide?.createIcons();
+    const table = document.getElementById('clientTableBody');
+    const search = document.getElementById('clientSearch');
+    const branch = document.getElementById('branchFilter');
+    const status = document.getElementById('statusFilter');
+    const modal = document.getElementById('clientViewModal');
+    const closeBtn = document.getElementById('closeViewClientModal');
+    const toast = document.getElementById('hrClientToast');
+    let lastButton = null, timer;
+    function notify(message) {
+        clearTimeout(timer); toast.textContent = message; toast.hidden = false;
+        timer = setTimeout(() => { toast.hidden = true; }, 5000);
+    }
+    function filter() {
+        const q = search.value.trim().toLowerCase();
+        const rows = [...table.querySelectorAll('.client-row')];
+        let count = 0;
+        for (const row of rows) {
+            const show = row.dataset.search.includes(q) &&
+                (!branch.value || row.dataset.branch === branch.value) &&
+                (!status.value || row.dataset.status === status.value);
+            row.hidden = !show; if (show) count++;
+        }
+        document.getElementById('clientNoResults').hidden = count > 0 || rows.length === 0;
+    }
+    search.addEventListener('input', filter);
+    branch.addEventListener('change', filter);
+    status.addEventListener('change', filter);
+    function close() { modal.classList.remove('show'); lastButton?.focus(); }
+    closeBtn.addEventListener('click', close);
+    document.getElementById('closeViewClientFooter').addEventListener('click', close);
+    modal.addEventListener('click', e => { if (e.target === modal) close(); });
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && modal.classList.contains('show')) close();
+        if (e.key === 'Tab' && modal.classList.contains('show')) {
+            const last = document.getElementById('closeViewClientFooter');
+            if (e.shiftKey && document.activeElement === closeBtn) { e.preventDefault(); last.focus(); }
+            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); closeBtn.focus(); }
+        }
+    });
+    let loading = false;
+    table.addEventListener('click', async e => {
+        const button = e.target.closest('[data-action="view"]');
+        if (!button || loading) return;
+        const row = button.closest('.client-row');
+        if (!row) return;
+        loading = true; button.disabled = true;
+        try {
+            const url = table.dataset.viewUrlTemplate.replace('/0/view/', '/' + encodeURIComponent(row.dataset.id) + '/view/');
+            const response = await fetch(url, {credentials:'same-origin', cache:'no-store', headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'}});
+            const result = await response.json();
+            if (!response.ok || !result.success) throw new Error(result.message || 'Unable to load client details.');
+            modal.querySelectorAll('[data-view-field]').forEach(el => { el.textContent = result.client[el.dataset.viewField] || '—'; });
+            lastButton = button; modal.classList.add('show'); closeBtn.focus();
+        } catch (err) { notify(err instanceof SyntaxError ? 'Unable to load client details. Please sign in again.' : err.message); }
+        finally { loading = false; button.disabled = false; }
+    });
+});
+</script>
+{% endblock %}

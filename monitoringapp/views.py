@@ -23704,3 +23704,185 @@ def admin_delete_client(request, pk):
     except (ProtectedError, RestrictedError, IntegrityError):
         return _admin_client_error("This client is linked to other records and cannot be deleted.", status=409)
     return JsonResponse({"success": True, "message": "Client deleted successfully!", "client_id": pk})
+
+
+# HR - CLIENT DETAILS
+# Append this block to the existing views.py (do not replace Team Lead views).
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError
+from django.db.models.functions import Lower, Trim
+from django.db.models.deletion import ProtectedError, RestrictedError
+from django.http import JsonResponse, HttpResponseForbidden
+from django.shortcuts import render, redirect
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_POST, require_http_methods
+from .models import Client, Branch, User as ClientEmployee
+
+
+def _hr_client_leads():
+    return ClientEmployee.objects.annotate(
+        client_role=Lower(Trim("job_Position"))
+    ).filter(
+        client_role__in=["team lead", "team_lead"],
+        status__iexact="active",
+    ).select_related("branch", "department").order_by("name", "pk")
+
+
+def _hr_client_data(client):
+    return {
+        "id": client.pk,
+        "client_name": client.client_name,
+        "company_name": client.company_name,
+        "contact_person": client.contact_person,
+        "email": client.email,
+        "phone_number": client.phone_number,
+        "address": client.address,
+        "branch": client.branch,
+        "branch_display": client.get_branch_display(),
+        "project_details": client.project_details,
+        "status": client.status,
+        "status_display": client.get_status_display(),
+        "team_lead_name": getattr(client.team_lead, "name", "") or "Not assigned",
+        "team_lead_branch_id": str(getattr(client.team_lead, "branch_id", None) or "none"),
+        "team_lead_branch": getattr(getattr(client.team_lead, "branch", None), "name", "") or "Not assigned",
+    }
+
+
+def _hr_client_error(message, status=400, errors=None):
+    return JsonResponse({"success": False, "message": message, "errors": errors or {}}, status=status)
+
+
+def _hr_client_save(request, client):
+    # The existing Client model owns branch/status choices and field constraints.
+    fields = ("client_name", "company_name", "contact_person", "email",
+              "phone_number", "address", "branch", "project_details", "status")
+    errors = {}
+    for field in fields:
+        value = request.POST.get(field, "").strip()
+        if field == "status" and client.pk is None:
+            value = value or "active"
+        if field != "project_details" and not value:
+            errors[field] = "This field is required."
+        setattr(client, field, value)
+    if errors:
+        return _hr_client_error("Please fill all required fields.", errors=errors)
+    try:
+        client.full_clean()
+        client.save()
+    except ValidationError as exc:
+        errors = ({key: values[0] for key, values in exc.message_dict.items()}
+                  if hasattr(exc, "message_dict") else {"__all__": exc.messages[0]})
+        return _hr_client_error("Please check the submitted details.", errors=errors)
+    except IntegrityError:
+        return _hr_client_error("Unable to save this client. Check for duplicate or invalid details.", status=409)
+    return None
+
+
+def _hr_client_access(request, write=False):
+    hr = _hr_user(request)
+    if hr is None or str(hr.status or "").strip().lower() != "active":
+        return None, None, _hr_client_error("HR access required.", status=403)
+    scope = _hr_scope(hr)
+    if scope is None:
+        return hr, None, _hr_client_error("No branch is assigned to your account.", status=403)
+    if write and not scope["head"]:
+        return hr, scope, _hr_client_error("Only Head Office HR can add, edit or delete clients.", status=403)
+    return hr, scope, None
+
+
+def _hr_client_queryset(scope):
+    clients = Client.objects.select_related("team_lead", "team_lead__branch")
+    if not scope["head"]:
+        clients = clients.filter(team_lead__branch_id=scope["branch"].pk)
+    return clients.order_by("-created_at", "-id")
+
+
+@never_cache
+@require_GET
+def hr_client_details(request):
+    hr, scope, denied = _hr_client_access(request)
+    if denied is not None:
+        return HttpResponseForbidden("HR access and an assigned branch are required.")
+    clients = _hr_client_queryset(scope)
+    is_head = bool(scope["head"])
+    if is_head:
+        branch_choices = list(Branch.objects.order_by("-is_head_office", "name").values_list("pk", "name"))
+        branch_choices.append(("none", "Not assigned"))
+    else:
+        branch_choices = [(scope["branch"].pk, scope["branch"].name)]
+    return render(request, "hr/hr_client_details.html" if is_head else "hr/hr_client_details_readonly.html", {
+        "current_user": hr,
+        "hr_active": "client_details",
+        "is_head": is_head,
+        "branch_name": scope["branch"].name,
+        "clients": clients,
+        "total_clients": clients.count(),
+        "active_clients": clients.filter(status="active").count(),
+        "inactive_clients": clients.filter(status="inactive").count(),
+        "team_leads": _hr_client_leads() if is_head else [],
+        "branch_choices": branch_choices,
+        "client_branch_choices": Client._meta.get_field("branch").flatchoices,
+    })
+
+
+@never_cache
+@require_GET
+def hr_view_client(request, pk):
+    hr, scope, denied = _hr_client_access(request)
+    if denied is not None:
+        return denied
+    client = _hr_client_queryset(scope).filter(pk=pk).first()
+    if client is None:
+        return _hr_client_error("Client not found.", status=404)
+    return JsonResponse({"success": True, "client": _hr_client_data(client)})
+
+
+@never_cache
+@require_POST
+def hr_add_client(request):
+    hr, scope, denied = _hr_client_access(request, write=True)
+    if denied is not None:
+        return denied
+    raw_id = request.POST.get("team_lead_id", "").strip()
+    if not raw_id.isascii() or not raw_id.isdigit() or len(raw_id) > 18:
+        return _hr_client_error("Select a valid Team Lead.")
+    lead = _hr_client_leads().filter(pk=int(raw_id)).first()
+    if lead is None:
+        return _hr_client_error("Select an active Team Lead.")
+    client = Client(team_lead=lead)
+    error = _hr_client_save(request, client)
+    if error is not None:
+        return error
+    return JsonResponse({"success": True, "message": "Client added successfully!", "client": _hr_client_data(client)}, status=201)
+
+
+@never_cache
+@require_POST
+def hr_edit_client(request, pk):
+    hr, scope, denied = _hr_client_access(request, write=True)
+    if denied is not None:
+        return denied
+    client = _hr_client_queryset(scope).filter(pk=pk).first()
+    if client is None:
+        return _hr_client_error("Client not found.", status=404)
+    # Retain the original assigned Team Lead, as in the Admin portal.
+    error = _hr_client_save(request, client)
+    if error is not None:
+        return error
+    return JsonResponse({"success": True, "message": "Client updated successfully!", "client": _hr_client_data(client)})
+
+
+@never_cache
+@require_http_methods(["DELETE"])
+def hr_delete_client(request, pk):
+    hr, scope, denied = _hr_client_access(request, write=True)
+    if denied is not None:
+        return denied
+    client = _hr_client_queryset(scope).filter(pk=pk).first()
+    if client is None:
+        return _hr_client_error("Client not found.", status=404)
+    try:
+        client.delete()
+    except (ProtectedError, RestrictedError, IntegrityError):
+        return _hr_client_error("This client is linked to other records and cannot be deleted.", status=409)
+    return JsonResponse({"success": True, "message": "Client deleted successfully!", "client_id": pk})
