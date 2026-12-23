@@ -1022,4 +1022,58 @@ path(
     views.master_admin_delete_client,
     name="master_admin_delete_client",
 ),
+# ADMIN - CLIENT DETAILS
+
+path(
+    "admin-panel/client-details/",
+    views.admin_client_details,
+    name="admin_client_details",
+),
+path(
+    "admin-panel/client-details/add/",
+    views.admin_add_client,
+    name="admin_add_client",
+),
+path(
+    "admin-panel/client-details/<int:pk>/view/",
+    views.admin_view_client,
+    name="admin_view_client",
+),
+path(
+    "admin-panel/client-details/<int:pk>/edit/",
+    views.admin_edit_client,
+    name="admin_edit_client",
+),
+path(
+    "admin-panel/client-details/<int:pk>/delete/",
+    views.admin_delete_client,
+    name="admin_delete_client",
+),  
+# HR - CLIENT DETAILS
+
+path(
+    "hr/client-details/",
+    views.hr_client_details,
+    name="hr_client_details",
+),
+path(
+    "hr/client-details/add/",
+    views.hr_add_client,
+    name="hr_add_client",
+),
+path(
+    "hr/client-details/<int:pk>/view/",
+    views.hr_view_client,
+    name="hr_view_client",
+),
+path(
+    "hr/client-details/<int:pk>/edit/",
+    views.hr_edit_client,
+    name="hr_edit_client",
+),
+path(
+    "hr/client-details/<int:pk>/delete/",
+    views.hr_delete_client,
+    name="hr_delete_client",
+),
 ]

@@ -23556,3 +23556,151 @@ def master_admin_delete_client(request, pk):
     except (ProtectedError, RestrictedError, IntegrityError):
         return _master_client_error("This client is linked to other records and cannot be deleted.", status=409)
     return JsonResponse({"success": True, "message": "Client deleted successfully!", "client_id": pk})
+
+# ADMIN - CLIENT DETAILS
+# Append this block to the existing views.py (do not replace Team Lead views).
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError
+from django.db.models.functions import Lower, Trim
+from django.db.models.deletion import ProtectedError, RestrictedError
+from django.http import JsonResponse, HttpResponseForbidden
+from django.shortcuts import render, redirect
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_GET, require_POST, require_http_methods
+from .models import Client, User as ClientEmployee
+
+
+def _admin_client_leads():
+    return ClientEmployee.objects.annotate(
+        client_role=Lower(Trim("job_Position"))
+    ).filter(
+        client_role__in=["team lead", "team_lead"],
+        status__iexact="active",
+    ).select_related("branch", "department").order_by("name", "pk")
+
+
+def _admin_client_denied():
+    return JsonResponse({"success": False, "message": "Admin access required."}, status=403)
+
+
+def _admin_client_data(client):
+    return {
+        "id": client.pk,
+        "client_name": client.client_name,
+        "company_name": client.company_name,
+        "contact_person": client.contact_person,
+        "email": client.email,
+        "phone_number": client.phone_number,
+        "address": client.address,
+        "branch": client.branch,
+        "branch_display": client.get_branch_display(),
+        "project_details": client.project_details,
+        "status": client.status,
+        "status_display": client.get_status_display(),
+        "team_lead_name": getattr(client.team_lead, "name", "") or "Not assigned",
+    }
+
+
+def _admin_client_error(message, status=400, errors=None):
+    return JsonResponse({"success": False, "message": message, "errors": errors or {}}, status=status)
+
+
+def _admin_client_save(request, client):
+    # The existing Client model owns branch/status choices and field constraints.
+    fields = ("client_name", "company_name", "contact_person", "email",
+              "phone_number", "address", "branch", "project_details", "status")
+    errors = {}
+    for field in fields:
+        value = request.POST.get(field, "").strip()
+        if field == "status" and client.pk is None:
+            value = value or "active"
+        if field != "project_details" and not value:
+            errors[field] = "This field is required."
+        setattr(client, field, value)
+    if errors:
+        return _admin_client_error("Please fill all required fields.", errors=errors)
+    try:
+        client.full_clean()
+        client.save()
+    except ValidationError as exc:
+        errors = ({key: values[0] for key, values in exc.message_dict.items()}
+                  if hasattr(exc, "message_dict") else {"__all__": exc.messages[0]})
+        return _admin_client_error("Please check the submitted details.", errors=errors)
+    except IntegrityError:
+        return _admin_client_error("Unable to save this client. Check for duplicate or invalid details.", status=409)
+    return None
+
+
+@never_cache
+@require_GET
+def admin_client_details(request):
+    if _admin_notepad_owner(request) is None:
+        return redirect("login_view")
+    clients = Client.objects.select_related("team_lead").order_by("-created_at", "-id")
+    return render(request, "admin_panel/admin_client_details.html", {
+        "clients": clients,
+        "total_clients": clients.count(),
+        "active_clients": clients.filter(status="active").count(),
+        "inactive_clients": clients.filter(status="inactive").count(),
+        "team_leads": _admin_client_leads(),
+        "branch_choices": Client._meta.get_field("branch").flatchoices,
+    })
+
+
+@never_cache
+@require_POST
+def admin_add_client(request):
+    if _admin_notepad_owner(request) is None:
+        return _admin_client_denied()
+    raw_id = request.POST.get("team_lead_id", "").strip()
+    if not raw_id.isascii() or not raw_id.isdigit() or len(raw_id) > 18:
+        return _admin_client_error("Select a valid Team Lead.")
+    lead = _admin_client_leads().filter(pk=int(raw_id)).first()
+    if lead is None:
+        return _admin_client_error("Select an active Team Lead.")
+    client = Client(team_lead=lead)
+    error = _admin_client_save(request, client)
+    if error is not None:
+        return error
+    return JsonResponse({"success": True, "message": "Client added successfully!", "client": _admin_client_data(client)}, status=201)
+
+
+@never_cache
+@require_GET
+def admin_view_client(request, pk):
+    if _admin_notepad_owner(request) is None:
+        return _admin_client_denied()
+    client = Client.objects.select_related("team_lead").filter(pk=pk).first()
+    if client is None:
+        return _admin_client_error("Client not found.", status=404)
+    return JsonResponse({"success": True, "client": _admin_client_data(client)})
+
+
+@never_cache
+@require_POST
+def admin_edit_client(request, pk):
+    if _admin_notepad_owner(request) is None:
+        return _admin_client_denied()
+    # Keep the assigned Team Lead unchanged during a normal client edit.
+    client = Client.objects.select_related("team_lead").filter(pk=pk).first()
+    if client is None:
+        return _admin_client_error("Client not found.", status=404)
+    error = _admin_client_save(request, client)
+    if error is not None:
+        return error
+    return JsonResponse({"success": True, "message": "Client updated successfully!", "client": _admin_client_data(client)})
+
+
+@never_cache
+@require_http_methods(["DELETE"])
+def admin_delete_client(request, pk):
+    if _admin_notepad_owner(request) is None:
+        return _admin_client_denied()
+    client = Client.objects.filter(pk=pk).first()
+    if client is None:
+        return _admin_client_error("Client not found.", status=404)
+    try:
+        client.delete()
+    except (ProtectedError, RestrictedError, IntegrityError):
+        return _admin_client_error("This client is linked to other records and cannot be deleted.", status=409)
+    return JsonResponse({"success": True, "message": "Client deleted successfully!", "client_id": pk})
