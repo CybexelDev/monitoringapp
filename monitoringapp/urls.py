@@ -995,4 +995,31 @@ path(
         quotation_service_views.accounts_quotation_revision_restore,
         name="accounts_quotation_revision_restore",
     ),
+    # MASTER ADMIN - CLIENT DETAILS
+
+path(
+    "master-admin/client-details/",
+    views.master_admin_client_details,
+    name="master_admin_client_details",
+),
+path(
+    "master-admin/client-details/add/",
+    views.master_admin_add_client,
+    name="master_admin_add_client",
+),
+path(
+    "master-admin/client-details/<int:pk>/view/",
+    views.master_admin_view_client,
+    name="master_admin_view_client",
+),
+path(
+    "master-admin/client-details/<int:pk>/edit/",
+    views.master_admin_edit_client,
+    name="master_admin_edit_client",
+),
+path(
+    "master-admin/client-details/<int:pk>/delete/",
+    views.master_admin_delete_client,
+    name="master_admin_delete_client",
+),
 ]
