@@ -11069,6 +11069,13 @@ def accounts_sale_edit(request, pk):
         "message": "Sale updated successfully.",
         "id": sale.pk,
     })
+from .quotation_service_views import (
+    prepare_quotation_pricing,
+    persist_quotation_pricing,
+    record_quotation_creation,
+    ensure_quotation_revision,
+    record_quotation_revision,
+)
 
 
 @never_cache
@@ -11254,6 +11261,11 @@ def accounts_quotation_save(request):
 
         if not isinstance(metadata, dict):
             raise ValueError("Invalid quotation information.")
+        
+        if not isinstance(metadata, dict):
+            raise ValueError("Invalid quotation information.")
+
+        pricing = prepare_quotation_pricing(metadata)
 
         if AccountsQuotation.objects.filter(
             quotation_number__iexact=quotation_number
@@ -11330,8 +11342,12 @@ def accounts_quotation_save(request):
                     "metadata": metadata,
                 },
 
-                created_by=current_user,
+            created_by=current_user,
+
             )
+
+            persist_quotation_pricing(quotation, pricing)
+            record_quotation_creation(quotation, current_user)
 
         return JsonResponse({
             "success": True,
@@ -11466,6 +11482,8 @@ def accounts_quotation_update(request, pk):
         if not isinstance(metadata, dict):
             raise ValueError("Invalid quotation information.")
 
+        pricing = prepare_quotation_pricing(metadata)
+
         pages = _clean_quotation_pages(pages)
 
         if AccountsQuotation.objects.filter(
@@ -11507,6 +11525,16 @@ def accounts_quotation_update(request, pk):
         with transaction.atomic():
             quotation.quotation_number = quotation_number
 
+            with transaction.atomic():
+                quotation = get_object_or_404(
+                AccountsQuotation.objects.select_for_update(),
+                pk=pk,
+            )
+
+            ensure_quotation_revision(quotation)
+
+            quotation.quotation_number = quotation_number
+
             quotation.customer_name = str(
                 metadata.get("customer_name", "")
             ).strip()[:200]
@@ -11544,6 +11572,14 @@ def accounts_quotation_update(request, pk):
             }
 
             quotation.save()
+
+            persist_quotation_pricing(quotation, pricing)
+
+            record_quotation_revision(
+                quotation,
+                current_user,
+                action="updated",
+            )
 
         return JsonResponse({
             "success": True,

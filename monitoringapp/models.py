@@ -2082,3 +2082,176 @@ def department_request_upload_path(instance, filename):
         f"{uuid4().hex}{extension}"
     )
 
+# ============================================================
+# ACCOUNTS QUOTATION - SERVICE TEMPLATES AND REVISION HISTORY
+# Append this block to the existing monitoringapp/models.py.
+# ============================================================
+from decimal import Decimal
+from django.core.validators import MinValueValidator
+from django.db import models
+from django.db.models.functions import Lower
+
+
+class QuotationServiceTemplate(models.Model):
+    name = models.CharField(max_length=200)
+    overview = models.TextField(blank=True)
+    objectives = models.TextField(blank=True)
+    scope = models.TextField(blank=True)
+    features = models.TextField(blank=True)
+    deliverables = models.TextField(blank=True)
+    execution = models.TextField(blank=True)
+    timeline = models.CharField(max_length=200, blank=True)
+    terms = models.TextField(blank=True)
+    is_active = models.BooleanField(default=True)
+    sort_order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["sort_order", "name", "pk"]
+        constraints = [
+            models.UniqueConstraint(Lower("name"), name="qst_name_ci_unique"),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class QuotationSubServiceTemplate(models.Model):
+    service = models.ForeignKey(
+        QuotationServiceTemplate,
+        on_delete=models.CASCADE,
+        related_name="sub_services",
+    )
+    name = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    objectives = models.TextField(blank=True)
+    scope = models.TextField(blank=True)
+    features = models.TextField(blank=True)
+    deliverables = models.TextField(blank=True)
+    execution = models.TextField(blank=True)
+    timeline = models.CharField(max_length=200, blank=True)
+    terms = models.TextField(blank=True)
+    is_active = models.BooleanField(default=True)
+    sort_order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["sort_order", "name", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                models.F("service"), Lower("name"),
+                name="qsst_service_name_ci_unique",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.service.name} - {self.name}"
+
+
+class QuotationServiceItem(models.Model):
+    BILLING_CHOICES = [
+        ("one_time", "One-time"),
+        ("monthly", "Monthly"),
+        ("yearly", "Yearly"),
+    ]
+
+    quotation = models.ForeignKey(
+        "AccountsQuotation",
+        on_delete=models.CASCADE,
+        related_name="service_items",
+    )
+    service_template = models.ForeignKey(
+        QuotationServiceTemplate,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="quotation_items",
+    )
+    # Snapshot of the service name and content at the time of quotation.
+    # A custom service may have no linked template.
+    service_name = models.CharField(max_length=200)
+    is_custom = models.BooleanField(default=False)
+    # Includes overview, objectives, scope, features, deliverables,
+    # execution, terms and selected sub-service content snapshots.
+    content_data = models.JSONField(default=dict, blank=True)
+    timeline = models.CharField(max_length=200, blank=True)
+    billing_type = models.CharField(
+        max_length=20, choices=BILLING_CHOICES, default="one_time",
+    )
+    quantity = models.PositiveIntegerField(default=1, validators=[MinValueValidator(1)])
+    # No default price: NULL means the amount has not yet been entered.
+    unit_price = models.DecimalField(
+        max_digits=14, decimal_places=2, null=True, blank=True,
+        validators=[MinValueValidator(Decimal("0.00"))],
+    )
+    sort_order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["sort_order", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["quotation", "service_template"],
+                condition=models.Q(service_template__isnull=False),
+                name="qsi_unique_linked_service",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(quantity__gte=1),
+                name="qsi_quantity_positive",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(unit_price__isnull=True) | models.Q(unit_price__gte=0),
+                name="qsi_unit_price_nonnegative",
+            ),
+        ]
+
+    @property
+    def line_total(self):
+        if self.unit_price is None:
+            return None
+        return self.unit_price * self.quantity
+
+    def __str__(self):
+        return f"{self.quotation_id} - {self.service_name}"
+
+
+class QuotationRevision(models.Model):
+    ACTION_CHOICES = [
+        ("created", "Created"),
+        ("updated", "Updated"),
+        ("restored", "Restored"),
+        ("duplicated", "Duplicated"),
+    ]
+
+    quotation = models.ForeignKey(
+        "AccountsQuotation", on_delete=models.CASCADE, related_name="revisions",
+    )
+    version = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    action = models.CharField(max_length=20, choices=ACTION_CHOICES)
+    # Full quotation header, amounts, document pages, metadata and service items.
+    # Store dates and Decimal amounts as strings in JSON.
+    snapshot = models.JSONField(default=dict)
+    change_summary = models.TextField(blank=True)
+    edited_by = models.ForeignKey(
+        "User", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="quotation_revisions",
+    )
+    actor_name = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-version"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["quotation", "version"], name="qr_quote_version_unique",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(version__gte=1), name="qr_version_positive",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.quotation_id} - v{self.version}"

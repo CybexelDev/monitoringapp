@@ -1,0 +1,531 @@
+<!-- Combined quotation service manager: service catalog, dynamic editor and pricing.
+     Include once inside accounts_quotations.html before the final endblock.
+     Retain the existing quotationDynamicEditor integration hooks. -->
+
+<!-- SERVICE TEMPLATE MANAGEMENT -->
+<!-- Include inside accounts_quotations.html, before its final endblock. -->
+<style>
+.qsm-launch{background:#31264c!important;border:1px solid #7950d8!important}
+.qsm-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#qsmDialog{box-sizing:border-box;width:min(1060px,calc(100vw - 28px));max-height:90dvh;margin:auto;padding:0;border:1px solid #49405e;border-radius:16px;background:#171426;color:#f5f2ff;box-shadow:0 24px 80px #0008;overflow:auto;font:inherit}
+#qsmDialog::backdrop{background:#090711b8}
+#qsmDialog *{box-sizing:border-box}
+#qsmDialog [hidden]{display:none!important}
+#qsmDialog .qsm-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:18px 20px;border-bottom:1px solid #3b324e}
+#qsmDialog h2,#qsmDialog h3,#qsmDialog p{margin:0}
+#qsmDialog h2{font-size:19px}#qsmDialog h3{font-size:15px}
+#qsmDialog .qsm-muted{color:#aaa3bc;font-size:12px;line-height:1.5}
+#qsmDialog .qsm-body{padding:18px;display:grid;grid-template-columns:minmax(250px, .9fr) minmax(0,1.3fr);gap:16px}
+#qsmDialog .qsm-box{border:1px solid #3b324e;border-radius:12px;padding:14px;min-width:0;background:#1e192d}
+#qsmDialog .qsm-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+#qsmDialog button{font:inherit;font-size:12px;font-weight:600;border:1px solid #514463;border-radius:8px;padding:8px 11px;background:#2c243d;color:#fff;cursor:pointer;min-height:36px;white-space:normal}
+#qsmDialog button:hover{background:#403353}#qsmDialog button:disabled{opacity:.5;cursor:not-allowed}
+#qsmDialog .qsm-primary{background:#7950d8;border-color:#7950d8}#qsmDialog .qsm-danger{color:#ff9fa6}#qsmDialog .qsm-close{font-size:20px;padding:2px 12px}
+#qsmDialog .qsm-list{display:grid;gap:10px}#qsmDialog .qsm-service{border:1px solid #493c60;border-radius:10px;padding:10px;overflow-wrap:anywhere}#qsmDialog .qsm-service.qsm-selected{border-color:#a88af9;background:#251d38}
+#qsmDialog .qsm-name{font-weight:700;font-size:14px;line-height:1.4}#qsmDialog .qsm-badge{font-size:11px;color:#94e6b0}#qsmDialog .qsm-badge.off{color:#f5c87b}
+#qsmDialog .qsm-sub{padding:10px 0 0 10px;margin-top:9px;border-top:1px solid #3b324e}#qsmDialog .qsm-sub .qsm-name{font-size:12px}
+#qsmDialog .qsm-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}#qsmDialog .qsm-row+.qsm-actions{margin-top:8px}
+#qsmDialog .qsm-form{display:grid;gap:12px}#qsmDialog label{display:grid;gap:5px;font-size:12px;font-weight:600;color:#e4dff0;min-width:0}
+#qsmDialog input:not([type=checkbox]),#qsmDialog textarea{width:100%;min-width:0;border:1px solid #544663;border-radius:8px;background:#151120;color:#fff;padding:10px;font:inherit;font-size:14px;line-height:1.4}#qsmDialog textarea{resize:vertical;min-height:76px}#qsmDialog input:focus,#qsmDialog textarea:focus,#qsmDialog button:focus-visible{outline:2px solid #a88af9;outline-offset:2px}
+#qsmDialog .qsm-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}#qsmDialog .qsm-check{display:flex;align-items:center;gap:8px}#qsmDialog input[type=checkbox]{accent-color:#7950d8;width:17px;height:17px}
+#qsmDialog .qsm-status{margin:12px 18px 0;padding:10px 12px;border-radius:8px;background:#26372e;color:#b4f5cb;font-size:13px;overflow-wrap:anywhere}#qsmDialog .qsm-status.error{background:#47232f;color:#ffd0d4}#qsmDialog .qsm-status.info{background:#2b2540;color:#e4d7ff}
+@media(max-width:720px){#qsmDialog .qsm-body{grid-template-columns:1fr;padding:12px}#qsmDialog .qsm-head{padding:12px}#qsmDialog .qsm-grid{grid-template-columns:1fr}#qsmDialog input:not([type=checkbox]),#qsmDialog textarea{font-size:16px}}
+</style>
+<dialog id="qsmDialog" aria-labelledby="qsmTitle"
+ data-list-url="{% url 'accounts_quotation_services' %}"
+ data-service-update="{% url 'accounts_quotation_service_update' 0 %}"
+ data-service-delete="{% url 'accounts_quotation_service_delete' 0 %}"
+ data-sub-add="{% url 'accounts_quotation_subservice_add' 0 %}"
+ data-sub-update="{% url 'accounts_quotation_subservice_update' 0 %}"
+ data-sub-delete="{% url 'accounts_quotation_subservice_delete' 0 %}">
+ <div class="qsm-head"><div><h2 id="qsmTitle">Manage Services</h2><p class="qsm-muted">Create reusable quotation content. Prices are entered separately in each quotation.</p></div><button type="button" id="qsmClose" class="qsm-close" aria-label="Close">&times;</button></div>
+ <div id="qsmStatus" class="qsm-status" role="status" aria-live="polite" hidden></div>
+ <div class="qsm-body">
+  <section class="qsm-box"><div class="qsm-top"><h3>Service templates</h3><button type="button" class="qsm-primary" id="qsmAdd">+ Add Service</button></div><div id="qsmList" class="qsm-list"></div></section>
+  <section class="qsm-box" id="qsmEditor"><div id="qsmEmpty"><h3>Template details</h3><p class="qsm-muted">Add a service or select Edit to manage its content.</p></div>
+   <form id="qsmForm" class="qsm-form" hidden>
+    <div class="qsm-top"><h3 id="qsmFormTitle">Add Service</h3><button type="button" id="qsmCancel">Cancel</button></div>
+    <p id="qsmParent" class="qsm-muted" hidden></p>
+    <label>Service name <input name="name" required maxlength="200" placeholder="e.g. Static Website Development"></label>
+    <label id="qsmOverviewLabel"><span id="qsmOverviewTitle">Project overview</span><textarea name="overview" maxlength="20000" rows="3" placeholder="Describe the service"></textarea></label>
+    <label>Goals &amp; objectives<textarea name="objectives" maxlength="20000" rows="3" placeholder="Enter objectives, one per line"></textarea></label>
+    <label>Scope of work<textarea name="scope" maxlength="20000" rows="3"></textarea></label>
+    <div class="qsm-grid"><label>Features included<textarea name="features" maxlength="20000" rows="4" placeholder="One feature per line"></textarea></label><label>Key deliverables<textarea name="deliverables" maxlength="20000" rows="4" placeholder="One deliverable per line"></textarea></label></div>
+    <label>Project execution<textarea name="execution" maxlength="20000" rows="3"></textarea></label>
+    <div class="qsm-grid"><label>Default timeline<input name="timeline" maxlength="200" placeholder="e.g. 10–15 working days"></label><label>Display order<input name="sort_order" type="number" min="0" max="1000000" step="1" required value="0"></label></div>
+    <label>Service-specific terms &amp; conditions<textarea name="terms" maxlength="20000" rows="3"></textarea></label>
+    <label class="qsm-check"><input name="is_active" type="checkbox" checked> Active (available for new quotations)</label>
+    <div class="qsm-actions"><button type="submit" class="qsm-primary" id="qsmSave">Save Service</button></div>
+   </form>
+  </section>
+ </div>
+</dialog>
+<script>
+(function(){
+ 'use strict';
+ const dialog=document.getElementById('qsmDialog');
+ const launcher=document.getElementById('openQuotationServiceManager');
+ if(!dialog||!launcher)return;
+ const $=id=>document.getElementById(id);
+ const list=$('qsmList'), form=$('qsmForm'), status=$('qsmStatus'), empty=$('qsmEmpty');
+ const fields=['name','objectives','scope','features','deliverables','execution','timeline','terms'];
+ let services=[], current=null, busy=false, baseline='';
+ const field=name=>form.elements.namedItem(name);
+ const node=(tag,cls,value)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(value!==undefined)el.textContent=String(value);return el;};
+ function notify(message,type='success'){status.textContent=message;status.className='qsm-status '+type;status.hidden=false;}
+ function button(label,action,cls=''){const b=node('button',cls,label);b.type='button';b.disabled=busy;b.addEventListener('click',action);return b;}
+ function url(key,id){const value=dialog.dataset[key];if(id===undefined)return value;if(!Number.isSafeInteger(Number(id))||Number(id)<=0)throw new Error('Invalid record ID.');return value.replace(/\/0\//,'/'+Number(id)+'/');}
+ async function api(endpoint,data){
+  const options={credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'}};
+  if(data!==undefined){const csrf=document.querySelector('#quotationCsrf input[name="csrfmiddlewaretoken"]')?.value;if(!csrf)throw new Error('CSRF token missing. Refresh this page.');options.method='POST';options.headers['Content-Type']='application/json';options.headers['X-CSRFToken']=csrf;options.body=JSON.stringify(data);}
+  const res=await fetch(endpoint,options);let result;try{result=await res.json();}catch{throw new Error('Server returned an unexpected response. Please check your login.');}
+  if(!res.ok||!result.success)throw new Error(result.error||'Request failed.');return result;
+ }
+ function setBusy(value){busy=value;dialog.setAttribute('aria-busy',String(value));dialog.querySelectorAll('button,input,textarea').forEach(el=>el.disabled=value);}
+ function fingerprint(){return JSON.stringify([...new FormData(form).entries()]);}
+ function canDiscard(){return !current||fingerprint()===baseline||window.confirm('Discard unsaved template changes?');}
+ function clearForm(){current=null;form.reset();form.hidden=true;empty.hidden=false;baseline='';render();}
+ function openForm(kind,service,sub){
+  if(busy||!canDiscard())return;
+  current={kind,serviceId:service?.id||null,id:kind==='sub'?sub?.id||null:service?.id||null};
+  const data=kind==='sub'?sub:service;
+  form.reset();fields.forEach(k=>field(k).value=data?.[k]??'');field('overview').value=(kind==='sub'?data?.description:data?.overview)??'';field('sort_order').value=data?.sort_order??0;field('is_active').checked=data?.is_active??true;
+  $('qsmFormTitle').textContent=(current.id?'Edit ':'Add ')+(kind==='sub'?'Sub-Service':'Service');$('qsmSave').textContent='Save '+(kind==='sub'?'Sub-Service':'Service');$('qsmOverviewTitle').textContent=kind==='sub'?'Description':'Project overview';$('qsmParent').hidden=kind!=='sub';$('qsmParent').textContent=kind==='sub'?'Main service: '+service.name:'';
+  empty.hidden=true;form.hidden=false;baseline=fingerprint();render();field('name').focus();if(window.matchMedia('(max-width:720px)').matches)$('qsmEditor').scrollIntoView({block:'start',behavior:'smooth'});
+ }
+ function badge(active){return node('span','qsm-badge'+(active?'':' off'),active?'Active':'Inactive');}
+ function render(){
+  list.replaceChildren();if(!services.length){list.append(node('p','qsm-muted','No service templates yet. Click Add Service to create one.'));return;}
+  services.forEach(s=>{
+   const card=node('div','qsm-service'+(current?.serviceId===s.id?' qsm-selected':''));const top=node('div','qsm-row');top.append(node('div','qsm-name',s.name),badge(s.is_active));card.append(top);
+   const actions=node('div','qsm-actions');actions.append(button('Edit',()=>openForm('main',s)),button(s.is_active?'Deactivate':'Activate',()=>toggle('main',s)),button('Delete',()=>remove('main',s),'qsm-danger'),button('+ Sub-Service',()=>openForm('sub',s)));card.append(actions);
+   (s.sub_services||[]).forEach(sub=>{const block=node('div','qsm-sub'),line=node('div','qsm-row'),a=node('div','qsm-actions');line.append(node('div','qsm-name',sub.name),badge(sub.is_active));a.append(button('Edit',()=>openForm('sub',s,sub)),button(sub.is_active?'Deactivate':'Activate',()=>toggle('sub',sub)),button('Delete',()=>remove('sub',sub),'qsm-danger'));block.append(line,a);card.append(block);});list.append(card);
+  });
+ }
+ async function reload(){const result=await api(url('listUrl'));services=result.services||[];render();}
+ async function mutate(endpoint,data,message){
+  if(busy)return;setBusy(true);let saved=false;
+  try{const result=await api(endpoint,data);saved=true;clearForm();await reload();notify(result.message||message);}
+  catch(e){notify(saved?'Change saved, but refresh failed. Close and reopen Manage Services.':e.message,'error');}
+  finally{setBusy(false);render();}
+ }
+ function toggle(kind,obj){if(!canDiscard())return;mutate(url(kind==='main'?'serviceUpdate':'subUpdate',obj.id),{is_active:!obj.is_active},'Status updated.');}
+ function remove(kind,obj){if(!canDiscard())return;const extra=kind==='main'?' Its sub-services will also be deleted.':'';if(!window.confirm('Delete "'+obj.name+'"?'+extra))return;mutate(url(kind==='main'?'serviceDelete':'subDelete',obj.id),{},'Deleted successfully.');}
+ form.addEventListener('submit',e=>{e.preventDefault();if(!current||busy)return;const data={};fields.forEach(k=>data[k]=field(k).value.trim());data[current.kind==='sub'?'description':'overview']=field('overview').value.trim();data.sort_order=Number(field('sort_order').value);data.is_active=field('is_active').checked;if(!data.name){notify('Enter a service name.','error');field('name').focus();return;}const key=current.kind==='sub'?(current.id?'subUpdate':'subAdd'):(current.id?'serviceUpdate':'listUrl');mutate(url(key,current.id||(current.kind==='sub'?current.serviceId:undefined)),data,'Template saved.');});
+ $('qsmAdd').addEventListener('click',()=>openForm('main'));$('qsmCancel').addEventListener('click',()=>{if(canDiscard())clearForm();});
+ function close(){if(!busy&&canDiscard()){dialog.close();clearForm();launcher.focus();}}
+ $('qsmClose').addEventListener('click',close);dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
+ launcher.addEventListener('click',async()=>{if(dialog.open)return;status.hidden=true;services=[];clearForm();dialog.showModal();setBusy(true);notify('Loading service templates…','info');try{await reload();status.hidden=true;}catch(e){notify(e.message,'error');}finally{setBusy(false);render();}});
+})();
+</script>
+
+
+<!-- PRICING AND PAYMENT TERMS -->
+<style>
+#qpePanel{margin-top:12px;border-top:1px solid #57486a;padding-top:10px}#qpePanel summary{cursor:pointer}#qpePanel .qpe-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:8px 0}#qpePanel label{display:grid;gap:4px}#qpePanel :is(input,select,textarea){width:100%;min-width:0;box-sizing:border-box;background:#17141e;color:#eee8fa;border:1px solid #57486a;border-radius:6px;padding:7px;font:inherit}#qpePanel .qpe-milestone{display:grid;grid-template-columns:minmax(0,1fr) minmax(85px,120px) auto;gap:6px;align-items:center;margin:6px 0}#qpePanel .qpe-summary{font-size:12px;white-space:pre-line;line-height:1.6}#qpePanel .qpe-error{color:#ffaaa5}#quotationEditorModal .qpe-generated .quotation-section-remove,#quotationEditorModal .qpe-payment .quotation-section-remove{display:none!important}@media(max-width:640px){#qpePanel .qpe-grid{grid-template-columns:1fr 1fr}}
+</style>
+<script>
+window.createQuotationPricingEditor = function({panel,scroll,notify,refreshEditor,chosen,rows,table}) {
+    const root=document.createElement('details');root.id='qpePanel';
+    root.innerHTML=`<summary>Pricing & Payment Terms</summary>
+    <p class="qde-msg">Enter unit prices in the document. For monthly/yearly services, quantity is the number of quoted billing periods.</p>
+    <div id="qpeBilling" class="qpe-grid"></div>
+    <div class="qpe-grid">
+    <label>Discount type<select id="qpeDiscountType"><option value="percent">Percentage (%)</option><option value="fixed">Fixed amount (INR)</option></select></label>
+    <label>Discount value<input id="qpeDiscount" type="number" min="0" step="0.01" placeholder="0"></label>
+    <label>GST (%)<input id="qpeTax" type="number" min="0" max="100" step="0.01" placeholder="0"></label>
+    <label>Advance type<select id="qpeAdvanceType"><option value="percent">Percentage (%)</option><option value="fixed">Fixed amount (INR)</option></select></label>
+    <label>Advance value<input id="qpeAdvance" type="number" min="0" step="0.01" placeholder="0"></label>
+    </div><label>Payment terms<textarea id="qpeTerms" rows="2" maxlength="1500" placeholder="Enter agreed payment terms"></textarea></label>
+    <div class="qde-bar"><button type="button" id="qpeAddMilestone">+ Add Payment Milestone</button></div>
+    <div id="qpeMilestones"></div><div id="qpeSummary" class="qpe-summary" aria-live="polite"></div>`;
+    panel.append(root);
+    const $=id=>root.querySelector('#'+id);
+    const MAX=100000000000000n; // strictly below INR 1 trillion
+    const types={one_time:'One-time',monthly:'Monthly',yearly:'Yearly'};
+    const decimals=n=>{const s=n.toString().padStart(3,'0');return s.slice(0,-2)+'.'+s.slice(-2);};
+    const format=n=>'\u20b9'+Number(decimals(n)).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+    const parse=(v,label,blank=true)=>{const s=String(v??'').trim();if(!s&&blank)return 0n;if(!/^\d{1,12}(?:\.\d{1,2})?$/.test(s))throw Error('Enter a valid '+label+'.');const [w,d='']=s.split('.');const n=BigInt(w)*100n+BigInt(d.padEnd(2,'0'));if(n>=MAX)throw Error(label+' exceeds the supported limit.');return n;};
+    const rate=(v,label)=>{const n=parse(v,label);if(n>10000n)throw Error(label+' must be between 0 and 100%.');return n;};
+    const percent=(amount,r)=>(amount*r+5000n)/10000n;
+    function draw(){
+        const holder=$('qpeBilling');holder.replaceChildren();
+        for(const r of chosen().values()){
+            const label=document.createElement('label');label.textContent=r.service.name+' - billing';const select=document.createElement('select');
+            for(const [v,t] of Object.entries(types)){const o=document.createElement('option');o.value=v;o.textContent=t;select.append(o);}
+            select.value=Object.hasOwn(types,r.billing_type)?r.billing_type:'one_time';r.billing_type=select.value;
+            select.addEventListener('change',()=>{r.billing_type=select.value;update();});label.append(select);holder.append(label);
+        }
+    }
+    function addMilestone(label='',amount=''){
+        const holder=$('qpeMilestones');if(holder.children.length>=10){notify('Maximum 10 payment milestones.','warning');return;}
+        const div=document.createElement('div');div.className='qpe-milestone';
+        const name=document.createElement('input');name.placeholder='Milestone name';name.maxLength=100;name.value=label;name.setAttribute('aria-label','Milestone name');
+        const value=document.createElement('input');value.type='number';value.min='0';value.step='0.01';value.placeholder='Amount';value.value=amount;value.setAttribute('aria-label','Milestone amount');
+        const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.addEventListener('click',()=>{div.remove();update();});div.append(name,value,remove);holder.append(div);
+    }
+    function config(){return {version:1,discount_type:$('qpeDiscountType').value,discount_value:$('qpeDiscount').value.trim(),gst_rate:$('qpeTax').value.trim(),advance_type:$('qpeAdvanceType').value,advance_value:$('qpeAdvance').value.trim(),terms:$('qpeTerms').value.trim(),milestones:Array.from($('qpeMilestones').children).map(el=>({name:el.children[0].value.trim(),amount:el.children[1].value.trim()}))};}
+    function calculate(strict=false){
+        const cfg=config();let subtotal=0n,pending=0;
+        for(const row of rows()){
+            const r=chosen().get((row.dataset.field||'').replace(/^qde_row:/,''));if(!r)throw Error('Unknown pricing row.');
+            const rawQ=(row.cells[3]?.textContent||'').trim();if(!/^\d{1,7}$/.test(rawQ)||Number(rawQ)<1||Number(rawQ)>1000000)throw Error('Enter a valid quantity for '+r.service.name+'.');
+            const raw=(row.cells[4]?.textContent||'').trim().replace(/[\u20b9,]/g,'');if(!raw)pending++;
+            subtotal+=parse(raw,'price for '+r.service.name)*BigInt(rawQ);
+        }
+        if(subtotal>=MAX)throw Error('Subtotal exceeds the supported limit.');
+        const discount=cfg.discount_type==='percent'?percent(subtotal,rate(cfg.discount_value,'discount')):parse(cfg.discount_value,'discount');
+        if(discount>subtotal)throw Error('Discount cannot exceed subtotal.');
+        const taxable=subtotal-discount;const tax=percent(taxable,rate(cfg.gst_rate,'GST rate'));const total=taxable+tax;if(total>=MAX)throw Error('Total exceeds the supported limit.');
+        const advance=cfg.advance_type==='percent'?percent(total,rate(cfg.advance_value,'advance')):parse(cfg.advance_value,'advance');if(advance>total)throw Error('Advance cannot exceed total.');
+        const balance=total-advance;let milestoneTotal=0n;
+        const milestones=cfg.milestones.map(m=>{if(strict&&!m.name)throw Error('Enter every milestone name.');const amount=parse(m.amount,'milestone amount',!strict);if(strict&&amount===0n)throw Error('Milestone amount must be greater than zero.');milestoneTotal+=amount;return {...m,amount};});
+        if(milestoneTotal>balance)throw Error('Milestones cannot exceed remaining balance.');
+        if(strict&&milestones.length&&milestoneTotal!==balance)throw Error('Milestone amounts must equal the remaining balance.');
+        return {cfg,subtotal,discount,tax,total,advance,balance,milestones,pending};
+    }
+    function billingLabels(){for(const row of rows()){
+        const r=chosen().get((row.dataset.field||'').replace(/^qde_row:/,''));if(!r||!row.cells[1])continue;
+        let tag=row.cells[1].querySelector('[data-field="qpe_billing"]');if(!tag){tag=document.createElement('span');tag.dataset.field='qpe_billing';tag.contentEditable='false';tag.style.fontSize='10px';row.cells[1].append(tag);}
+        tag.replaceChildren(document.createElement('br'),document.createTextNode(types[r.billing_type]||types.one_time));
+        if(row.cells[0])row.cells[0].contentEditable='false';
+        row.cells[1].contentEditable='false';
+    }}
+    function textLine(parent,label,value){const p=document.createElement('div');p.textContent=label+': '+value;parent.append(p);}
+    function render(calc){
+        const grand=scroll.querySelector('[data-field="grand_total"]');if(!grand)return;
+        let summary=scroll.querySelector('[data-field="qpe_summary"]');if(!summary){summary=document.createElement('div');summary.dataset.field='qpe_summary';summary.className='qpe-generated';summary.style.textAlign='right';summary.style.lineHeight='1.5';grand.before(summary);}
+        summary.replaceChildren();summary.contentEditable='false';grand.contentEditable='false';
+        textLine(summary,'Subtotal',format(calc.subtotal));if(calc.discount>0n)textLine(summary,'Discount','- '+format(calc.discount));if(calc.tax>0n)textLine(summary,'GST ('+(calc.cfg.gst_rate||'0')+'%)',format(calc.tax));
+        if(calc.pending)textLine(summary,'Pricing note',calc.pending+' service price(s) pending; total is provisional.');
+        grand.textContent='Grand Total: '+format(calc.total);
+        const notes=scroll.querySelectorAll('.quotation-a4-section');for(const s of notes){const p=s.querySelector(':scope > p');if(p&&/^\[Add any additional pricing notes, payment milestones or applicable tax information\.\]$/.test(p.textContent.trim().replace(/\s+/g,' ')))s.remove();}
+        const hasPayment=calc.advance>0n||calc.cfg.terms||calc.milestones.length;
+        let paymentPage=scroll.querySelector('[data-field="qpe_payment_page"]')?.closest('.quotation-a4-page');
+        if(!hasPayment){if(paymentPage){paymentPage.remove();refreshEditor();}return;}
+        const anchor=table()?.closest('.quotation-a4-page');if(!anchor)return;
+        if(!paymentPage){paymentPage=document.createElement('div');paymentPage.className='quotation-a4-page';paymentPage.style.zoom=anchor.style.zoom||'1';paymentPage.innerHTML='<div class="quotation-a4-content" data-field="qpe_payment_page"><div class="quotation-a4-section qpe-payment" data-field="qpe_payment"><h3>PAYMENT TERMS &amp; ADVANCE PAYMENT</h3><div data-field="qpe_payment_body"></div></div></div><div class="quotation-a4-footer"><span>CYBEXEL TECHNOLOGIES PRIVATE LIMITED</span><span></span></div>';anchor.after(paymentPage);refreshEditor();}
+        const body=paymentPage.querySelector('[data-field="qpe_payment_body"]');if(!body)return;body.replaceChildren();body.contentEditable='false';
+        textLine(body,'Quotation total',format(calc.total));textLine(body,'Advance payment',format(calc.advance));textLine(body,'Remaining balance',format(calc.balance));
+        if(calc.milestones.length){const h=document.createElement('strong');h.textContent='Payment milestones (remaining balance)';body.append(document.createElement('br'),h);for(const m of calc.milestones)textLine(body,m.name||'Milestone',format(m.amount));}
+        if(calc.cfg.terms){const p=document.createElement('div');p.style.whiteSpace='pre-line';p.textContent=calc.cfg.terms;body.append(document.createElement('br'),p);}
+    }
+    function update(){billingLabels();const s=$('qpeSummary');try{const c=calculate();s.classList.remove('qpe-error');s.textContent=`Subtotal: ${format(c.subtotal)} | Total: ${format(c.total)}\nAdvance: ${format(c.advance)} | Balance: ${format(c.balance)}${c.pending?'\nPending service prices: '+c.pending:''}`;render(c);return true;}catch(e){s.classList.add('qpe-error');s.textContent=e.message;return false;}}
+    function open(metadata){const p=metadata?.pricing_config||{};$('qpeDiscountType').value=p.discount_type==='fixed'?'fixed':'percent';$('qpeDiscount').value=p.discount_value||'';$('qpeTax').value=p.gst_rate||'';$('qpeAdvanceType').value=p.advance_type==='fixed'?'fixed':'percent';$('qpeAdvance').value=p.advance_value||'';$('qpeTerms').value=p.terms||'';$('qpeMilestones').replaceChildren();for(const m of (Array.isArray(p.milestones)?p.milestones:[]).slice(0,10))addMilestone(m.name,m.amount);draw();}
+    function beforeSave(){try{const c=calculate(true);render(c);return true;}catch(e){notify(e.message,'warning');return false;}}
+    function metadata(){const c=calculate(true);return {pricing_config:c.cfg,subtotal:decimals(c.subtotal),discount:decimals(c.discount),tax_amount:decimals(c.tax),total_amount:decimals(c.total),advance_amount:decimals(c.advance),balance_amount:decimals(c.balance)};}
+    root.addEventListener('input',e=>{if(e.target.closest('#qpeBilling'))return;update();});root.addEventListener('change',e=>{if(!e.target.closest('#qpeBilling'))update();});$('qpeAddMilestone').addEventListener('click',()=>{addMilestone();update();});
+    return {open,draw,update,beforeSave,metadata};
+};
+</script>
+
+
+<!-- DYNAMIC SERVICE SELECTION AND DOCUMENT GENERATION -->
+<style>
+#qdePanel{flex:0 0 auto;background:#211c2c;color:#eee8fa;border-bottom:1px solid #40394d;padding:9px 16px;max-height:40%;overflow:auto;min-height:0}
+#qdePanel[hidden]{display:none!important}#qdePanel summary{cursor:pointer;font-weight:600;font-size:13px}#qdePanel .qde-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:8px;margin-top:9px}#qdePanel .qde-card{border:1px solid #4c405e;border-radius:8px;padding:9px;background:#191622}#qdePanel label{display:flex;align-items:center;gap:7px;font-size:12px;line-height:1.45}#qdePanel .qde-sub{padding:7px 0 0 18px;display:grid;gap:5px}#qdePanel input[type=checkbox]{accent-color:#9974e0;flex:none}#qdePanel button{border:1px solid #665282;border-radius:7px;background:#4d3477;color:#fff;padding:7px 10px;font:inherit;font-size:12px;cursor:pointer}#qdePanel button:disabled{opacity:.5;cursor:wait}#qdePanel .qde-bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:9px 0 0}#qdePanel .qde-msg{font-size:12px;color:#c9bddc;margin:6px 0;overflow-wrap:anywhere}#qdePanel .qde-error{color:#ffaaa5}#qdePanel .qde-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:9px}#qdePanel .qde-form[hidden]{display:none}#qdePanel .qde-form label{display:grid;gap:4px}#qdePanel .qde-form :is(input:not([type=checkbox]),textarea){width:100%;box-sizing:border-box;color:#eee8fa;background:#17141e;border:1px solid #57486a;border-radius:6px;padding:7px;font:inherit;resize:vertical}#qdePanel .qde-form .qde-bar{grid-column:1/-1}#quotationEditorModal .qde-managed .quotation-section-remove,#quotationEditorModal .qde-price-section .quotation-section-remove,#quotationEditorModal .qde-price-section .quotation-row-tools{display:none!important}
+@media(max-width:640px){#qdePanel{padding:7px 10px;max-height:32%}#qdePanel .qde-grid,#qdePanel .qde-form{grid-template-columns:1fr}}
+</style>
+<script>
+/* Phase 4: use the existing editor and quotation save API. */
+window.createQuotationDynamicEditor = function({modal, scroll, refreshEditor, notify}) {
+    const listUrl = "{% url 'accounts_quotation_services' %}";
+    const panel = document.createElement('section');
+    panel.id = 'qdePanel'; panel.hidden = true;
+    panel.innerHTML = `<details open><summary>Select Services <span id="qdeCount"></span></summary>
+      <p class="qde-msg" id="qdeMessage" role="status" aria-live="polite"></p>
+      <div class="qde-grid" id="qdeList"></div>
+      <div class="qde-bar"><button type="button" id="qdeReload">Refresh Services</button><button type="button" id="qdeCustom">+ Add Custom Service</button></div>
+      <div class="qde-form" id="qdeForm" hidden></div></details>`;
+    scroll.before(panel);
+    const $ = id => panel.querySelector('#'+id);
+    const fields = [['name','Service name'],['overview','Project overview'],['objectives','Goals & objectives'],['scope','Scope of work'],['features','Features included'],['deliverables','Key deliverables'],['execution','Project execution'],['timeline','Project timeline'],['terms','Service terms']];
+    const docFields = [['overview','PROJECT OVERVIEW'],['objectives','GOALS & OBJECTIVES'],['scope','PROJECT SCOPE'],['features','FEATURES INCLUDED'],['deliverables','KEY DELIVERABLES'],['execution','PROJECT EXECUTION'],['timeline','PROJECT TIMELINE'],['terms','SERVICE TERMS & CONDITIONS']];
+    const form = $('qdeForm');
+    for (const [key,label] of fields) {
+        const l=document.createElement('label'); l.textContent=label;
+        const control=document.createElement(['name','timeline'].includes(key)?'input':'textarea');
+        control.name=key; control.maxLength=['name','timeline'].includes(key)?200:20000;
+        if(control.tagName==='TEXTAREA')control.rows=2;
+        l.append(control); form.append(l);
+    }
+    const formBar=document.createElement('div');formBar.className='qde-bar';
+    formBar.innerHTML='<label><input type="checkbox" id="qdeReusable"> Save as reusable template</label><button type="button" id="qdeAdd">Add Service</button><button type="button" id="qdeCancel">Cancel</button>';
+    form.append(formBar);
+    let catalog=[], chosen=new Map(), managed=false, legacy=false, epoch=0, pending=false, customCounter=0;
+    const clone=x=>JSON.parse(JSON.stringify(x));
+    const pageList=()=>Array.from(scroll.querySelectorAll('.quotation-a4-page'));
+    const msg=(s,error=false)=>{$('qdeMessage').textContent=s;$('qdeMessage').classList.toggle('qde-error',error);};
+    const keyOf=s=>'s'+s.id;
+    const selectionKey=x=>String(x.key);
+    function table(){return scroll.querySelector('table[data-pricing]');}
+    const pricingEditor = window.createQuotationPricingEditor({
+        panel, scroll, notify, refreshEditor,
+        chosen: () => chosen, rows: currentRows, table
+    });
+    function sectionTitle(s){return (s.querySelector(':scope > h3')?.textContent||'').trim().replace(/\s+/g,' ').toUpperCase();}
+    function initializeDocument(){
+        // New documents only. Remove the generic service placeholders, not common content.
+        const obsolete=new Set(['PROJECT OVERVIEW','GOALS & OBJECTIVES','PROJECT SCOPE & KEY DELIVERABLES:','KEY DELIVERABLES','PROJECT EXECUTION:']);
+        for(const s of scroll.querySelectorAll('.quotation-a4-section')) if(obsolete.has(sectionTitle(s)))s.remove();
+        const t=table(); if(t){t.tBodies[0]?.replaceChildren();t.closest('.quotation-a4-section')?.classList.add('qde-price-section');}
+    }
+    function record(service,key=keyOf(service),custom=false){
+        const s=clone(service); const children=Array.isArray(s.sub_services)?s.sub_services:[];
+        delete s.sub_services;
+        return {key,template_id:custom?null:service.id,is_custom:custom,service:s,available_sub_services:clone(children),selected_sub_ids:[],quantity:'1',unit_price:''};
+    }
+    function checkbox(label,checked,change){
+        const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.checked=checked;i.addEventListener('change',()=>change(i.checked));l.append(i,document.createTextNode(label));return l;
+    }
+    function draw(){
+        $('qdeCount').textContent=`(${chosen.size} selected)`;
+        const list=$('qdeList');list.replaceChildren();
+        const items=new Map(catalog.map(s=>[keyOf(s),s]));
+        for(const [key,r] of chosen) if(!items.has(key)) items.set(key,r.service);
+        for(const [key,s] of items){
+            const r=chosen.get(key),box=document.createElement('div');box.className='qde-card';
+            box.append(checkbox((r?.service.name||s.name)||'Unnamed service',!!r,on=>{
+                if(on){if(!chosen.has(key)){if([...chosen.values()].some(x=>x.service.name.toLowerCase()===s.name.toLowerCase())){msg('This service is already selected.',true);draw();return;}chosen.set(key,record(s,key));}}
+                else chosen.delete(key);
+                sync();draw();
+            }));
+            if(r){const sub=document.createElement('div');sub.className='qde-sub';
+                for(const child of r.available_sub_services||[]){const id=String(child.id);sub.append(checkbox(child.name,r.selected_sub_ids.includes(id),on=>{
+                    r.selected_sub_ids=on?[...new Set([...r.selected_sub_ids,id])]:r.selected_sub_ids.filter(x=>x!==id);sync();
+                }));}
+                if(sub.childNodes.length)box.append(sub);
+            }
+            list.append(box);
+        }
+        if(!items.size)msg('No active service templates. Add them in Manage Services, or add a custom service.');
+        pricingEditor.draw();
+    }
+    async function loadCatalog(){
+        const current=epoch;$('qdeReload').disabled=true;msg('Loading services...');
+        try{const res=await fetch(listUrl+'?active_only=1',{credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest'}});const data=await res.json();if(!res.ok||!data.success)throw Error(data.error||'Unable to load services.');if(current!==epoch)return;catalog=Array.isArray(data.services)?data.services:[];msg('Select services and the required sub-services. Prices are entered manually in the pricing table.');draw();}
+        catch(e){if(current===epoch){draw();msg(e.message,true);}}
+        finally{if(current===epoch)$('qdeReload').disabled=false;}
+    }
+    function currentRows(){const t=table();return t?Array.from(t.tBodies[0]?.rows||[]):[];}
+    function captureRows(){for(const row of currentRows()){const r=chosen.get((row.dataset.field||'').replace(/^qde_row:/,''));if(r){r.quantity=row.cells[3]?.textContent.trim()||'1';r.unit_price=row.cells[4]?.textContent.trim()||'';}}}
+    function selectedSubs(r){return (r.available_sub_services||[]).filter(s=>r.selected_sub_ids.includes(String(s.id)));}
+    function makeBlock(key,heading,name,value){
+        const s=document.createElement('div');s.className='quotation-a4-section qde-managed';s.dataset.field=key;
+        const h=document.createElement('h3');h.textContent=heading;s.append(h);
+        const p=document.createElement('p');p.className='quotation-a4-editable';p.contentEditable='true';
+        const strong=document.createElement('strong');strong.textContent=name;s.append(p);p.append(strong,document.createElement('br'));
+        String(value).split(/\r?\n/).forEach((line,i)=>{if(i)p.append(document.createElement('br'));p.append(document.createTextNode(line));});
+        return s;
+    }
+    function desiredBlocks(){
+        const result=[];
+        // Per-service and per-sub-service blocks: unrelated manually edited blocks are reused.
+        for(const [field,heading] of docFields){for(const r of chosen.values()){
+            const add=(source,prefix,name,value)=>{
+                const raw=String(value||'').trim(); if(!raw)return;
+                // Split unusually long template text at word boundaries to make A4 packing practical.
+                let rest=raw, index=0;while(rest){let cut=Math.min(1200,rest.length);if(cut<rest.length){let space=rest.lastIndexOf(' ',cut);if(space>600)cut=space;}
+                    result.push({key:`qde_block:${prefix}:${field}:${index++}`,heading,name,value:rest.slice(0,cut)});rest=rest.slice(cut).trimStart();}
+            };
+            add(r.service,r.key,r.service.name,r.service[field]);
+            for(const sub of selectedSubs(r))add(sub,r.key+'_'+sub.id,r.service.name+' / '+sub.name,field==='overview'?sub.description:sub[field]);
+        }}
+        return result;
+    }
+    function groupSectionHeadings(blocks) {
+    const displayed = new Set();
+    const headings = new Map(docFields);
+
+    for (const block of blocks) {
+        const key = block.dataset.field || '';
+
+        if (!key.startsWith('qde_block:')) continue;
+
+        const parts = key.split(':');
+        const field = parts[parts.length - 2];
+
+        if (!headings.has(field)) continue;
+
+        const heading = block.querySelector(':scope > h3');
+
+        if (displayed.has(field)) {
+            if (heading) heading.remove();
+        } else {
+            displayed.add(field);
+
+            if (!heading) {
+                const h = document.createElement('h3');
+                h.textContent = headings.get(field);
+                block.prepend(h);
+            }
+        }
+    }
+}
+    function repack(){
+        const old=new Map(),extra=[];
+        for(const page of pageList()){
+            const c=page.querySelector('.quotation-a4-content[data-field="qde_page"]');if(!c)continue;
+            for(const node of Array.from(c.children)){
+                const k=node.dataset.field||'';if(k.startsWith('qde_block:'))old.set(k,node);else if(!node.hasAttribute('data-editor-only'))extra.push(node);
+            }page.remove();
+        }
+        const anchor=table()?.closest('.quotation-a4-page');if(!anchor)return;
+        const blocks=desiredBlocks().map(b=>old.get(b.key)||makeBlock(b.key,b.heading,b.name,b.value));blocks.push(...extra);
+        groupSectionHeadings(blocks);
+        let page=null,content=null;
+        const newPage=()=>{const p=document.createElement('div');p.className='quotation-a4-page';p.style.zoom=anchor.style.zoom||'1';
+            p.innerHTML='<div class="quotation-a4-content" data-field="qde_page"></div><div class="quotation-a4-footer"><span>CYBEXEL TECHNOLOGIES PRIVATE LIMITED</span><span></span></div>';
+            anchor.before(p);return p;};
+        for(const block of blocks){if(!page){page=newPage();content=page.firstElementChild;}
+            content.append(block);const footer=page.querySelector('.quotation-a4-footer');
+            if(content.children.length>1&&content.getBoundingClientRect().bottom>footer.getBoundingClientRect().top-12){page=newPage();content=page.firstElementChild;content.append(block);}
+        }
+    }
+    function pricing(){
+        const t=table();if(!t)return;const tbody=t.tBodies[0]||t.createTBody();
+        const old=new Map(currentRows().map(row=>[row.dataset.field,row]));tbody.replaceChildren();
+        let i=0;for(const r of chosen.values()){
+            const key='qde_row:'+r.key;let row=old.get(key);const fresh=!row;if(fresh){row=document.createElement('tr');row.dataset.field=key;for(let j=0;j<5;j++)row.insertCell();}
+            row.cells[0].textContent=String(++i).padStart(2,'0');
+            if(fresh)row.cells[1].textContent=r.service.name;
+            const names=selectedSubs(r).map(s=>s.name);const features=[String(r.service.features||'').trim(),...names].filter(Boolean).join('; ');
+            if(fresh||row.dataset.meta!==names.join('|')){row.cells[2].textContent=features||'As specified in scope';row.dataset.meta=names.join('|');}
+            if(fresh){row.cells[3].textContent=r.quantity||'1';row.cells[4].textContent=r.unit_price||'';}
+            row.cells[2].contentEditable='true';
+            row.cells[3].contentEditable='true';
+            row.cells[4].contentEditable='true';
+            tbody.append(row);
+        }
+        t.contentEditable='false';
+        t.closest('.quotation-a4-section')?.classList.add('qde-price-section');
+        // Pricing and payment totals are calculated by the integrated pricing module.
+        updateTotal();
+    }
+    function updateTotal(){ if(managed) pricingEditor.update(); }
+    function sync(){if(!managed)return;captureRows();pricing();repack();refreshEditor();}
+    scroll.addEventListener('input',e=>{if(managed&&e.target.closest('table[data-pricing]')){captureRows();updateTotal();}});
+    $('qdeReload').addEventListener('click',loadCatalog);
+    $('qdeCustom').addEventListener('click',()=>{form.hidden=!form.hidden;});
+    $('qdeCancel').addEventListener('click',()=>{form.hidden=true;});
+    $('qdeAdd').addEventListener('click',async()=>{
+        if(pending)return;const current=epoch;const data={};for(const [k] of fields)data[k]=form.querySelector(`[name="${k}"]`).value.trim();
+        if(!data.name){msg('Enter a service name.',true);return;}if([...chosen.values()].some(r=>r.service.name.toLowerCase()===data.name.toLowerCase())){msg('This service is already selected.',true);return;}
+        pending=true;$('qdeAdd').disabled=true;
+        try{if($('qdeReusable').checked){const token=document.querySelector('#quotationCsrf input[name="csrfmiddlewaretoken"]')?.value;if(!token)throw Error('CSRF token missing. Refresh this page.');
+                const res=await fetch(listUrl,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRFToken':token,'X-Requested-With':'XMLHttpRequest'},body:JSON.stringify(data)});const result=await res.json();if(!res.ok||!result.success)throw Error(result.error||'Unable to save service template.');if(current!==epoch)return;const s=result.service;catalog.push(s);chosen.set(keyOf(s),record(s));}
+            else{const key='c'+Date.now()+'_'+(++customCounter);chosen.set(key,record(data,key,true));}
+            if(current!==epoch)return;for(const [k] of fields)form.querySelector(`[name="${k}"]`).value='';$('qdeReusable').checked=false;form.hidden=true;sync();draw();msg('Service added to quotation.');
+        }catch(e){if(current===epoch)msg(e.message,true);}finally{if(current===epoch){pending=false;$('qdeAdd').disabled=false;}}
+    });
+    function open({isNew,metadata}){
+        epoch++;pending=false;$('qdeAdd').disabled=false;catalog=[];chosen=new Map();form.hidden=true;for(const [k] of fields)form.querySelector(`[name="${k}"]`).value='';$('qdeReusable').checked=false;
+        legacy=!isNew&&metadata?.service_editor_version!==1;managed=!legacy;panel.hidden=legacy;
+        if(legacy)return;
+        if(isNew)initializeDocument();else for(const r of metadata.service_selection||[]){if(r&&r.key&&r.service){const copy=clone(r);copy.available_sub_services=Array.isArray(copy.available_sub_services)?copy.available_sub_services:[];copy.selected_sub_ids=Array.isArray(copy.selected_sub_ids)?copy.selected_sub_ids.map(String):[];chosen.set(selectionKey(copy),copy);}}
+        // On edit, never regenerate saved HTML merely by opening. Restore only selection state.
+        const pricingTable=table();
+        if(pricingTable){pricingTable.contentEditable='false';pricingTable.closest('.quotation-a4-section')?.classList.add('qde-price-section');}
+        for(const row of currentRows())for(const i of [2,3,4])if(row.cells[i])row.cells[i].contentEditable='true';
+        pricingEditor.open(metadata);
+        if (isNew) {
+            pricing();
+        } else {
+            groupSectionHeadings(
+                scroll.querySelectorAll('.qde-managed')
+            );
+            updateTotal();
+        }
+
+        refreshEditor();
+        draw();
+        loadCatalog();
+    }
+    function beforeSave(){
+        if(!managed)return true;if(pending){notify('Please finish adding the service first.','warning');return false;}
+        if(!chosen.size){notify('Select at least one service.','warning');return false;}
+        if(pageList().length>50){notify('Maximum 50 A4 pages allowed.','warning');return false;}
+        const rowKeys=currentRows().map(row=>(row.dataset.field||'').replace(/^qde_row:/,''));
+        if(!table()||rowKeys.length!==chosen.size||new Set(rowKeys).size!==chosen.size||rowKeys.some(k=>!chosen.has(k))||currentRows().some(r=>r.cells.length!==5)){notify('Pricing table is incomplete. Change service selection to rebuild it.','warning');return false;}
+        captureRows();let sum=0;for(const r of chosen.values()){
+            const q=Number(r.quantity);const price=String(r.unit_price||'').replace(/[₹,]/g,'');
+            if(!Number.isSafeInteger(q)||q<1||q>1000000||(price&&!/^\d+(?:\.\d{1,2})?$/.test(price))){notify('Enter a valid quantity and price for '+r.service.name+'.','warning');return false;}
+            const [w,d='']=(price||'0').split('.');sum+=(Number(w)*100+Number(d.padEnd(2,'0')))*q;
+        }
+        if(!Number.isSafeInteger(sum)||sum>=100000000000000){notify('Quotation amount exceeds the supported limit.','warning');return false;}
+        return pricingEditor.beforeSave();
+    }
+    function metadata(){
+        if(!managed)return {};
+        captureRows();
+        return {service_editor_version:1,service_selection:clone([...chosen.values()]),...pricingEditor.metadata()};
+    }
+    return {open,beforeSave,metadata};
+};
+</script>
+
+<!-- Phase 6: history and duplicate-draft helpers -->
+<style>
+#qrevDialog{box-sizing:border-box;width:min(1000px,calc(100vw - 24px));max-height:90dvh;margin:auto;padding:18px;border:1px solid #49405e;border-radius:14px;background:#171426;color:#f5f2ff;overflow:auto;font:inherit}
+#qrevDialog::backdrop{background:#090711b8}#qrevDialog [hidden]{display:none!important}#qrevDialog .qr-head,#qrevDialog .qr-row,#qrevDialog .qr-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}#qrevDialog .qr-head,#qrevDialog .qr-row{justify-content:space-between}#qrevDialog h2,#qrevDialog p{margin:0}#qrevDialog h2{font-size:18px}#qrevDialog button{border:1px solid #54466c;background:#30263f;color:white;border-radius:8px;padding:8px 12px;font:inherit;font-size:12px;cursor:pointer}#qrevDialog button:disabled{opacity:.5;cursor:not-allowed}#qrevDialog .qr-card{border:1px solid #493c60;border-radius:10px;padding:12px;margin-top:10px;overflow-wrap:anywhere}#qrevDialog .qr-muted{font-size:12px;color:#bdb3ce;line-height:1.5}#qrevDialog .qr-message{font-size:13px;padding:10px 0;white-space:pre-wrap}#qrevDialog .qr-error{color:#ffb0b0}#qrevDialog .qr-preview{margin-top:12px;overflow:auto;background:#272135;padding:8px;border-radius:8px}#qrevDialog .qr-page{margin:0 auto 12px;background:white;width:210mm;height:297mm;box-shadow:0 4px 16px #0004}#qrevDialog iframe{display:block;width:210mm;height:297mm;border:0;background:#fff}#qrevDialog .qr-primary{background:#7950d8}#qrevDialog .qr-current{color:#a1e6b5;font-size:12px}
+@media(max-width:600px){#qrevDialog{padding:12px}#qrevDialog .qr-actions{width:100%}}
+</style>
+<dialog id="qrevDialog" aria-labelledby="qrevTitle">
+  <div class="qr-head"><div><h2 id="qrevTitle">Revision History</h2><p id="qrevNumber" class="qr-muted"></p></div><button type="button" id="qrevClose">Close</button></div>
+  <p id="qrevMessage" class="qr-message" role="status" aria-live="polite"></p>
+  <div id="qrevList"></div>
+  <div id="qrevPreviewWrap" hidden><div class="qr-head"><h2 id="qrevPreviewTitle">Version preview</h2><button type="button" id="qrevBack">Back to history</button></div><div id="qrevPreview" class="qr-preview"></div></div>
+</dialog>
+<script>
+window.prepareQuotationDuplicate = function({scroll, metadata, originalPages, sourceId}) {
+    const copy=JSON.parse(JSON.stringify(metadata||{}));
+    for(const k of ['customer_name','company_name','customer_email','customer_phone','customer_address','customer_id','valid_until','project_title'])copy[k]='';
+    delete copy.quotation_number;
+    copy.duplicate_source_id=Number(sourceId);
+    const now=new Date();
+    const date=[String(now.getDate()).padStart(2,'0'),String(now.getMonth()+1).padStart(2,'0'),now.getFullYear()].join('/');
+    const parts=date.split('/');
+    const suffix=Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>n.toString(16).padStart(2,'0')).join('').toUpperCase();
+    const number='CYBQT-'+parts[2]+parts[1]+parts[0]+'-'+suffix;
+    copy.quotation_date=parts[2]+'-'+parts[1]+'-'+parts[0];
+    const template=document.createElement('template');template.innerHTML=originalPages.join('');
+    const originalCustomer=template.content.querySelector('[data-field="customer_info"]');
+    const customer=scroll.querySelector('[data-field="customer_info"]');
+    if(customer&&originalCustomer)customer.replaceWith(originalCustomer.cloneNode(true));
+    for(const [key,value] of Object.entries({quotation_number:number,quotation_date:date,valid_until:'DD/MM/YYYY',customer_id:'CUST-XXXX'})){
+        scroll.querySelectorAll(`[data-meta="${key}"]`).forEach(el=>el.textContent=value);
+    }
+    scroll.querySelectorAll('[data-field="quotation_info"]').forEach(el=>{
+        el.replaceChildren(document.createTextNode('Quotation Number: '+number),document.createElement('br'),document.createTextNode('Date: '+date),document.createElement('br'),document.createTextNode('Valid Until: DD/MM/YYYY'));
+    });
+    const findAcceptance=root=>[...root.querySelectorAll('.quotation-a4-section')].find(el=>el.querySelector(':scope > h3')?.textContent.trim().toUpperCase().replace(/:$/,'')==='CUSTOMER ACCEPTANCE');
+    const oldAcceptance=findAcceptance(scroll), defaultAcceptance=findAcceptance(template.content);
+    if(oldAcceptance&&defaultAcceptance)oldAcceptance.replaceWith(defaultAcceptance.cloneNode(true));
+    return copy;
+};
+
+window.initQuotationHistory = function({notify, refreshQuotationList, documentStyles}) {
+    const dialog=document.getElementById('qrevDialog');if(!dialog||dialog.dataset.bound)return;dialog.dataset.bound='1';
+    const $=id=>document.getElementById(id), list=$('qrevList'), preview=$('qrevPreview');
+    let endpoint='', version=0, busy=false, epoch=0;
+    function message(text, error=false){$('qrevMessage').textContent=text;$('qrevMessage').classList.toggle('qr-error',error);}
+    function setBusy(value){busy=value;dialog.querySelectorAll('button').forEach(b=>b.disabled=value||b.dataset.current==='1');}
+    function back(){preview.replaceChildren();$('qrevPreviewWrap').hidden=true;list.hidden=false;message('');}
+    function close(){if(busy)return;epoch++;dialog.close();back();}
+    $('qrevClose').addEventListener('click',close);$('qrevBack').addEventListener('click',back);dialog.addEventListener('cancel',e=>{e.preventDefault();close();});
+    async function api(url, data){
+        const options={credentials:'same-origin',cache:'no-store',headers:{'X-Requested-With':'XMLHttpRequest','Accept':'application/json'}};
+        if(data!==undefined){const csrf=document.querySelector('#quotationCsrf input[name="csrfmiddlewaretoken"]')?.value;if(!csrf)throw Error('CSRF token missing. Refresh the page.');options.method='POST';options.headers['Content-Type']='application/json';options.headers['X-CSRFToken']=csrf;options.body=JSON.stringify(data);}
+        const res=await fetch(url,options);let result;try{result=await res.json();}catch{throw Error('Unexpected server response. Check your login.');}if(!res.ok||!result.success)throw Error(result.error||'Request failed.');return result;
+    }
+    const node=(tag,text,cls)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el;};
+    const button=(text,fn,cls)=>{const b=node('button',text,cls);b.type='button';b.addEventListener('click',fn);return b;};
+    function detailUrl(id){if(!Number.isSafeInteger(Number(id))||Number(id)<1)throw Error('Invalid revision ID.');return endpoint+String(id)+'/';}
+    function fit(){const zoom=Math.min(1,Math.max(.15,(preview.clientWidth-18)/(210*96/25.4)));if(preview.clientWidth>24)preview.querySelectorAll('.qr-page').forEach(p=>p.style.zoom=String(zoom));}
+    if(typeof ResizeObserver!=='undefined')new ResizeObserver(fit).observe(preview);
+    async function view(rev){if(busy)return;setBusy(true);message('Loading revision…');try{const result=await api(detailUrl(rev.id));preview.replaceChildren();$('qrevPreviewTitle').textContent='Version '+rev.version;for(const page of result.quotation.pages){const parsed=new DOMParser().parseFromString(page,'text/html');parsed.querySelectorAll('[contenteditable]').forEach(el=>el.removeAttribute('contenteditable'));parsed.querySelectorAll('[data-editor-only]').forEach(el=>el.remove());parsed.querySelectorAll('img').forEach(el=>{el.src=new URL(el.getAttribute('src'),location.href).href;});const wrapper=node('div',undefined,'qr-page');const frame=node('iframe');frame.setAttribute('sandbox','');frame.title='Saved quotation page';frame.srcdoc=`<!doctype html><html><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: ${location.origin}; style-src 'unsafe-inline';"><style>*{box-sizing:border-box}html,body{margin:0;background:#fff;overflow:hidden}${documentStyles}.quotation-a4-page{margin:0;box-shadow:none;overflow:hidden}</style></head><body><div class="quotation-a4-page">${parsed.body.innerHTML}</div></body></html>`;wrapper.append(frame);preview.append(wrapper);}list.hidden=true;$('qrevPreviewWrap').hidden=false;fit();message('');}catch(e){message(e.message,true);}finally{setBusy(false);}}
+    async function restore(rev){if(busy||!confirm('Restore version '+rev.version+' as a draft? The current quotation will remain in revision history.'))return;setBusy(true);message('Restoring quotation…');try{const result=await api(detailUrl(rev.id)+'restore/',{expected_version:version});notify(result.message,'success');try{await refreshQuotationList();}catch(e){notify('Restored. Refresh the quotation list manually.','warning');}await load();}catch(e){message(e.message,true);}finally{setBusy(false);}}
+    async function load(){const result=await api(endpoint);version=result.current_version;$('qrevNumber').textContent=result.quotation_number;back();list.replaceChildren();if(!result.revisions.length){list.append(node('p','No revisions yet. The current quotation will be captured before its first update.','qr-muted'));return;}for(const rev of result.revisions){const card=node('div',undefined,'qr-card'), row=node('div',undefined,'qr-row'), left=node('div');left.append(node('strong','Version '+rev.version+' · '+rev.action));if(rev.version===version)left.append(node('span','  Current','qr-current'));const actions=node('div',undefined,'qr-actions');const restoreButton=button('Restore',()=>restore(rev),'qr-primary');restoreButton.dataset.current=rev.version===version?'1':'0';restoreButton.disabled=rev.version===version;actions.append(button('View',()=>view(rev)),restoreButton);row.append(left,actions);card.append(row,node('p',rev.change_summary,'qr-muted'),node('p',(rev.actor_name||'Unknown / baseline')+' · '+new Date(rev.created_at).toLocaleString(),'qr-muted'));list.append(card);}}
+    document.addEventListener('click',async e=>{const trigger=e.target.closest('.quotation-history-trigger');if(!trigger||dialog.open)return;endpoint=trigger.dataset.historyUrl;epoch++;list.replaceChildren();back();$('qrevNumber').textContent='';dialog.showModal();setBusy(true);message('Loading revision history…');try{await load();}catch(err){message(err.message,true);}finally{setBusy(false);}});
+};
+</script>

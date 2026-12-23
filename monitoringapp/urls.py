@@ -2,6 +2,7 @@ from django.urls import path, re_path
 from . import views
 from . import chat_receipts
 from . import chat_push
+from . import quotation_service_views
 
 urlpatterns = [
     path("", views.index, name="index"),
@@ -939,4 +940,59 @@ path(
     views.department_request_download_api,
     name="department_request_download_api"
 ),
+# ============================================================
+# QUOTATION SERVICE TEMPLATE MANAGEMENT
+# ============================================================
+    path(
+        "accounts/quotations/services/",
+        quotation_service_views.accounts_quotation_services,
+        name="accounts_quotation_services",
+    ),
+
+    path(
+        "accounts/quotations/services/<int:pk>/update/",
+        quotation_service_views.accounts_quotation_service_update,
+        name="accounts_quotation_service_update",
+    ),
+
+    path(
+        "accounts/quotations/services/<int:pk>/delete/",
+        quotation_service_views.accounts_quotation_service_delete,
+        name="accounts_quotation_service_delete",
+    ),
+
+    path(
+        "accounts/quotations/services/<int:pk>/sub-services/add/",
+        quotation_service_views.accounts_quotation_subservice_add,
+        name="accounts_quotation_subservice_add",
+    ),
+
+    path(
+        "accounts/quotations/sub-services/<int:pk>/update/",
+        quotation_service_views.accounts_quotation_subservice_update,
+        name="accounts_quotation_subservice_update",
+    ),
+
+    path(
+        "accounts/quotations/sub-services/<int:pk>/delete/",
+        quotation_service_views.accounts_quotation_subservice_delete,
+        name="accounts_quotation_subservice_delete",
+    ),
+    path(
+        "accounts/quotations/<int:pk>/history/",
+        quotation_service_views.accounts_quotation_history,
+        name="accounts_quotation_history",
+    ),
+
+    path(
+        "accounts/quotations/<int:pk>/history/<int:revision_id>/",
+        quotation_service_views.accounts_quotation_revision_view,
+        name="accounts_quotation_revision_view",
+    ),
+
+    path(
+        "accounts/quotations/<int:pk>/history/<int:revision_id>/restore/",
+        quotation_service_views.accounts_quotation_revision_restore,
+        name="accounts_quotation_revision_restore",
+    ),
 ]
